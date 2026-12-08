@@ -5,6 +5,8 @@ import { collection, onSnapshot, doc, updateDoc, addDoc, deleteDoc, setDoc, serv
 import './index.css'
 import AgencyAdmin from './AgencyAdmin.jsx'
 import { AGENCY_DIRECTOR, AGENCY_ROLES } from './agencyConfig.js'
+import { ChannelBadge, PayBadge, QuickAdd, CalendarView, PaymentPanel, SyncTools, EditPanel, conflictsOf, channelOf } from './BookingHub.jsx'
+import { CHANNELS } from './paymentConfig.js'
 
 const $ = {
   gold: 'var(--accent)',
@@ -812,6 +814,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
         discountAmount,
         finalPrice,
         status: '신청',
+        channel: 'app',
         createdAt: new Date().toISOString(),
         serverTime: serverTimestamp(),
       })
@@ -847,7 +850,11 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
       <div style={{ textAlign: 'center' }}>
         <div style={{ fontSize: 44, color: 'var(--accent)', marginBottom: 20 }}>✓</div>
         <h2 style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 38, letterSpacing: '.1em', marginBottom: 14 }}>예약 문의 완료</h2>
-        <p style={{ color: '#1a1a1a', marginBottom: 36, fontSize: 14 }}>빠른 시간 내에 카카오톡 또는 전화로 연락드리겠습니다.</p>
+        <p style={{ color: '#1a1a1a', marginBottom: 12, fontSize: 14 }}>빠른 시간 내에 카카오톡 또는 전화로 연락드리겠습니다.</p>
+        <p style={{ color: '#555', marginBottom: 36, fontSize: 12, lineHeight: 1.7 }}>
+          견적 확정 후 결제 안내를 보내드립니다 · 계좌이체<br />
+          International guests: card payment (Visa · Master) via PayPal is available.
+        </p>
         <button className="btn-ghost" onClick={() => setPage('landing')}>홈으로</button>
       </div>
     </div>
@@ -1958,6 +1965,9 @@ function Admin() {
   const [notifStatus, setNotifStatus] = useState('default')
   const [notifMsg, setNotifMsg] = useState('')
   const [adminTab, setAdminTab] = useState('requests')
+  const [reqView, setReqView] = useState('list') // 'list' | 'calendar'
+  const [showQuick, setShowQuick] = useState(false)
+  const [chFilter, setChFilter] = useState('all')
   // 접근 범위: 'checking' | 'full'(전체 관리자) | 'agency'(에이전시 전용)
   // 이메일 목록을 공개 코드에 두지 않기 위해, 예약 데이터 읽기 권한이 있는지로 판별 (권한 자체는 Firestore 규칙이 결정)
   const [access, setAccess] = useState('checking')
@@ -2263,22 +2273,48 @@ function Admin() {
               Firebase Console → Firestore Database → 규칙(Rules)에서 관리자 이메일을 확인하세요.
             </div>
           </div>
-        ) : requests.length === 0 ? (
+        ) : (
+          <div>
+          {/* 통합 예약: 보기 전환 · 빠른 등록 · 채널 필터 */}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
+            {[['list', '📋 목록'], ['calendar', '📅 캘린더']].map(([k, l]) => (
+              <button key={k} onClick={() => setReqView(k)} style={{ padding: '7px 14px', fontSize: 12, fontWeight: 700, borderRadius: 6, cursor: 'pointer', border: `1px solid ${reqView === k ? '#111' : '#e4e4e2'}`, background: reqView === k ? '#111' : 'transparent', color: reqView === k ? '#fff' : '#555' }}>{l}</button>
+            ))}
+            <button onClick={() => setShowQuick(v => !v)} className="btn-gold" style={{ padding: '7px 14px', fontSize: 12 }}>＋ 빠른 등록</button>
+            <SyncTools />
+            <div style={{ flex: 1 }} />
+            <select value={chFilter} onChange={e => setChFilter(e.target.value)} style={{ padding: '7px 10px', fontSize: 12, borderRadius: 6, border: '1px solid #e4e4e2', fontFamily: 'inherit' }}>
+              <option value="all">전체 채널 ({requests.length})</option>
+              {CHANNELS.map(c => <option key={c.key} value={c.key}>{c.label} ({requests.filter(r => channelOf(r).key === c.key).length})</option>)}
+              <option value="review">확인 필요 ({requests.filter(r => r.needsReview).length})</option>
+              <option value="unpaid">미입금만 ({requests.filter(r => r.paymentStatus === '미입금' && r.status !== '취소').length})</option>
+            </select>
+          </div>
+          {showQuick && <QuickAdd requests={requests} onClose={() => setShowQuick(false)} />}
+          {reqView === 'calendar' ? (
+            <CalendarView requests={requests} onPick={r => { setSelected(r); setReqView('list'); setChFilter('all') }} />
+          ) : requests.length === 0 ? (
           <div style={{ color: $.muted, textAlign: 'center', padding: 60 }}>신청 내역이 없습니다</div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {requests.map(r => (
+            {requests.filter(r => chFilter === 'all' ? true : chFilter === 'review' ? !!r.needsReview : chFilter === 'unpaid' ? (r.paymentStatus === '미입금' && r.status !== '취소') : channelOf(r).key === chFilter).map(r => (
               <div key={r.id} onClick={() => setSelected(selected?.id === r.id ? null : r)}
                 style={{ background: '#ffffff', border: `1px solid ${selected?.id === r.id ? 'var(--accent)' : '#f4f4f3'}`, borderRadius: 12, padding: '16px 20px', cursor: 'pointer', transition: 'border-color .2s' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: selected?.id === r.id ? 16 : 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <div style={{ background: STATUS_COLOR[r.status] || '#666', borderRadius: 20, padding: '3px 10px', fontSize: 11, fontWeight: 700, color: '#ffffff', whiteSpace: 'nowrap' }}>{r.status || '신청'}</div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
+                      <div style={{ background: STATUS_COLOR[r.status] || '#666', borderRadius: 20, padding: '3px 10px', fontSize: 11, fontWeight: 700, color: '#ffffff', whiteSpace: 'nowrap' }}>{r.status || '신청'}</div>
+                      <ChannelBadge r={r} />
+                      <PayBadge r={r} />
+                    </div>
                     <div>
                       <div style={{ fontWeight: 700, fontSize: 15 }}>{r.name} <span style={{ fontWeight: 400, fontSize: 12, color: $.muted }}>{r.phone}</span></div>
                       <div style={{ fontSize: 13, color: '#111111', marginTop: 2 }}>
                         📅 대여 <b>{fmtDay(r.startDate || r.date)}</b>
                         {r.endDate && r.endDate !== (r.startDate || r.date) && <> ~ <b>{fmtDay(r.endDate)}</b></>}
-                        <span style={{ color: $.muted }}> · {r.days ? `${r.days}일` : r.dur}</span>
+                        {r.startTime && <b> {r.startTime}{r.endTime ? `~${r.endTime}` : ''}</b>}
+                        {(r.days || r.dur) && <span style={{ color: $.muted }}> · {r.days ? `${r.days}일` : r.dur}</span>}
+                        {r.status !== '취소' && conflictsOf(r, requests).length > 0 && <span style={{ color: '#ef4444', fontWeight: 700 }}> · ⚠ 겹침 {conflictsOf(r, requests).length}</span>}
                       </div>
                     </div>
                   </div>
@@ -2311,7 +2347,12 @@ function Admin() {
                         </div>
                       )}
                       {r.note && <div style={{ fontSize: 13, color: '#1a1a1a' }}>메모: {r.note}</div>}
+                      {r.status !== '취소' && conflictsOf(r, requests).length > 0 && (
+                        <div style={{ fontSize: 12, color: '#b91c1c', marginTop: 8 }}>⚠ 같은 일정: {conflictsOf(r, requests).map(c => `${c.name}(${channelOf(c).label})`).join(', ')}</div>
+                      )}
                     </div>
+                    <EditPanel key={`e-${r.id}`} r={r} />
+                    <PaymentPanel key={r.id} r={r} />
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                       {STATUS.map(st => (
                         <button key={st} onClick={e => { e.stopPropagation(); updateStatus(r.id, st) }}
@@ -2330,6 +2371,8 @@ function Admin() {
                 )}
               </div>
             ))}
+          </div>
+          )}
           </div>
         )
         )}

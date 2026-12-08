@@ -1,0 +1,6 @@
+{
+  "regions": ["icn1"],
+  "crons": [
+    { "path": "/api/naver-import", "schedule": "0 0 * * *" }
+  ]
+}

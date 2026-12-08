@@ -206,11 +206,8 @@ const fmtDeadline = (hours, en) => {
     : d.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' })
 }
 
-export function paypalLink(usd) {
-  const id = PAYMENT_CONFIG.paypalMe.trim()
-  if (!id) return ''
-  const amt = Number(usd) > 0 ? `/${Number(usd).toFixed(2).replace(/\.00$/, '')}USD` : ''
-  return `https://paypal.me/${id}${amt}`
+export function paypalLink() {
+  return (PAYMENT_CONFIG.paypalLink || '').trim()
 }
 
 export function buildPaymentMessage(r, { lang, amount, usd }) {
@@ -219,14 +216,15 @@ export function buildPaymentMessage(r, { lang, amount, usd }) {
   const when = `${s}${e && e !== s ? ` ~ ${e}` : ''}${timeLabel(r)}`
   const hasBank = C.bank && C.account
   if (lang === 'en') {
-    const pp = paypalLink(usd)
+    const pp = paypalLink()
+    const usdText = Number(usd) > 0 ? `${usd} USD` : 'the USD amount above'
     return [
       '[EXTENDED STUDIO] Booking payment',
       `- Name: ${r.name}`,
       `- Date: ${when}`,
       `- Amount: ${Number(usd) > 0 ? `${usd} USD` : ''}${amount ? `${Number(usd) > 0 ? ' / ' : ''}${Number(amount).toLocaleString('en-US')} KRW` : ''}`,
-      pp ? `- Card (Visa/Master) or PayPal: ${pp}` : null,
-      hasBank ? `- Korean bank transfer (KRW): ${C.bank} ${C.account}${C.holder ? ` (${C.holder})` : ''}` : null,
+      pp ? `- Card (Visa/Master) or PayPal: ${pp}\n  → Enter ${usdText} and write your name + booking date in the note` : null,
+      hasBank ? `- Korean bank transfer (KRW): ${C.bankEn || C.bank} ${C.account}${C.holder ? ` (${C.holder})` : ''}` : null,
       `- Please pay by ${fmtDeadline(C.depositHours, true)}`,
       '',
       'Your booking is confirmed once payment is received. Please send us your name after paying. Thank you!',
@@ -255,12 +253,12 @@ export function PaymentPanel({ r }) {
     await saveAmounts()
     const text = buildPaymentMessage(r, { lang, amount: Number(String(amount).replace(/[^0-9]/g, '')) || 0, usd })
     const ok = await copyText(text)
-    if (!r.paymentStatus) save({ paymentStatus: '미입금', paymentMethod: lang === 'en' && PAYMENT_CONFIG.paypalMe ? 'PayPal' : '계좌이체', paymentRequestedAt: new Date().toISOString() })
+    if (!r.paymentStatus) save({ paymentStatus: '미입금', paymentMethod: lang === 'en' && paypalLink() ? 'PayPal' : '계좌이체', paymentRequestedAt: new Date().toISOString() })
     setMsg(ok ? `${lang === 'en' ? '영문' : '한글'} 결제 안내를 복사했습니다. 카톡·DM에 붙여넣으세요.` : '복사 실패 — 아래 내용을 직접 선택해 복사하세요:\n\n' + text)
   }
   const btn = (on, color = 'var(--accent)') => ({ border: `1px solid ${on ? color : '#e4e4e2'}`, borderRadius: 20, padding: '5px 12px', fontSize: 12, fontWeight: 700, cursor: 'pointer', background: on ? color : 'transparent', color: on ? '#fff' : '#555' })
   const inp = { width: 130, background: '#f4f4f3', border: '1px solid #e4e4e2', borderRadius: 6, padding: '7px 10px', fontSize: 13, fontFamily: 'inherit' }
-  const missing = [!PAYMENT_CONFIG.account && '계좌', !PAYMENT_CONFIG.paypalMe && 'PayPal 아이디'].filter(Boolean)
+  const missing = [!PAYMENT_CONFIG.account && '계좌', !paypalLink() && 'PayPal 링크'].filter(Boolean)
 
   return (
     <div onClick={e => e.stopPropagation()} style={{ borderTop: '1px dashed #e4e4e2', paddingTop: 14, marginBottom: 14 }}>
@@ -283,7 +281,7 @@ export function PaymentPanel({ r }) {
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         <button style={btn(false)} onClick={() => copy('ko')}>📋 결제 안내 복사 (한글·계좌)</button>
         <button style={btn(false)} onClick={() => copy('en')}>📋 Payment info (English·PayPal)</button>
-        {paypalLink(usd) && <a href={paypalLink(usd)} target="_blank" rel="noreferrer" style={{ fontSize: 11, alignSelf: 'center', color: '#555' }}>링크 확인</a>}
+        {paypalLink() && <a href={paypalLink()} target="_blank" rel="noreferrer" style={{ fontSize: 11, alignSelf: 'center', color: '#555' }}>PayPal 링크 열기</a>}
       </div>
       {missing.length > 0 && <div style={{ fontSize: 11, color: '#b45309', marginTop: 8 }}>⚠ {missing.join('·')} 정보가 비어 있습니다 (src/paymentConfig.js)</div>}
       {r.paidAt && <div style={{ fontSize: 11, color: '#555', marginTop: 8 }}>입금확인 {new Date(r.paidAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}</div>}

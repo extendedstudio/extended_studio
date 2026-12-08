@@ -24,3 +24,11 @@ export const CHANNELS = [
 
 export const PAY_METHODS = ['계좌이체', 'PayPal', '네이버페이', '현장결제', '기타']
 export const PAY_STATUS = ['미입금', '입금확인', '환불']
+
+// 일정 종류 (채널과 별개: 어디서 들어왔나 ≠ 무슨 일인가)
+export const CATEGORIES = [
+  { key: 'speaker', label: '스피커 렌탈', icon: '🔊', color: '#2563eb' },
+  { key: 'studio', label: '스튜디오', icon: '🎧', color: '#7c3aed' },
+  { key: 'event', label: '행사', icon: '🎪', color: '#ea580c' },
+  { key: 'etc', label: '기타', icon: '•', color: '#6f6f6f' },
+]

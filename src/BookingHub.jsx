@@ -2,11 +2,26 @@
 import { useState, useEffect, useRef } from 'react'
 import { db, auth } from './firebase'
 import { collection, addDoc, doc, updateDoc, deleteDoc, serverTimestamp, writeBatch } from 'firebase/firestore'
-import { PAYMENT_CONFIG, CHANNELS, PAY_METHODS, PAY_STATUS } from './paymentConfig.js'
+import { PAYMENT_CONFIG, CHANNELS, PAY_METHODS, PAY_STATUS, CATEGORIES } from './paymentConfig.js'
 
 const won = n => (Number(n) || 0).toLocaleString('ko-KR') + '원'
 const pad = n => String(n).padStart(2, '0')
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+
+// 종류: 저장된 값이 없으면 이름·메모로 추정 (스피커/렌탈 → 스피커 렌탈, 레슨/레코딩/대관/수업 → 스튜디오, 네이버 예약 → 스튜디오)
+export function categoryOf(r) {
+  const saved = CATEGORIES.find(c => c.key === r.category)
+  if (saved) return saved
+  const t = `${r.name || ''} ${r.type || ''} ${r.note || ''}`
+  const key = /스피커|speaker|라인어레이|렌탈|rental/i.test(t) ? 'speaker'
+    : /레슨|레코딩|대관|수업|연습|recording/i.test(t) || r.channel === 'naver' ? 'studio'
+    : /행사|파티|촬영|페스티벌|임직원/.test(t) ? 'event' : 'etc'
+  return CATEGORIES.find(c => c.key === key)
+}
+export function CategoryBadge({ r }) {
+  const c = categoryOf(r)
+  return <span style={{ background: c.color, color: '#fff', borderRadius: 20, padding: '2px 8px', fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap', opacity: r.category ? 1 : 0.7 }} title={r.category ? '' : '자동 추정 — 수정 창에서 바꿀 수 있습니다'}>{c.icon} {c.label}</span>
+}
 
 export const channelOf = r => CHANNELS.find(c => c.key === (r.channel || 'app')) || CHANNELS[0]
 
@@ -19,6 +34,7 @@ export function ChannelBadge({ r }) {
   const c = channelOf(r)
   return (
     <>
+      <CategoryBadge r={r} />
       <span style={{ border: `1px solid ${c.color}`, color: c.color, borderRadius: 20, padding: '2px 8px', fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap' }}>
         {c.label}{r.source === 'naver-mail' ? ' 메일' : ''}
       </span>
@@ -120,7 +136,7 @@ export function SyncTools() {
 // ─── 일정 수정 (메일에서 잘못 읽은 값 고치기) ───────────────
 export function EditPanel({ r, defaultOpen = false, onSaved }) {
   const [open, setOpen] = useState(defaultOpen || !!r.needsReview)
-  const [f, setF] = useState({ channel: r.channel || 'app', name: r.name || '', phone: r.phone || '', startDate: r.startDate || r.date || '', endDate: r.endDate || '', startTime: r.startTime || '', endTime: r.endTime || '', note: r.note || '' })
+  const [f, setF] = useState({ category: categoryOf(r).key, channel: r.channel || 'app', name: r.name || '', phone: r.phone || '', startDate: r.startDate || r.date || '', endDate: r.endDate || '', startTime: r.startTime || '', endTime: r.endTime || '', note: r.note || '' })
   const set = (k, v) => setF(p => ({ ...p, [k]: v }))
   const save = async () => {
     if (!f.startDate) return alert('날짜를 입력해주세요')
@@ -139,6 +155,7 @@ export function EditPanel({ r, defaultOpen = false, onSaved }) {
       <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>✏️ 날짜·내용 수정</div>
       {r.needsReview && <div style={{ fontSize: 12, color: '#b45309', marginBottom: 8 }}>⚠ 메일에서 일부 값을 읽지 못했습니다. 아래 메일 내용을 보고 고친 뒤 저장하세요.</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(120px, 100%), 1fr))', gap: 8 }}>
+        <label style={lab2}>종류<select style={inp} value={f.category} onChange={e => set('category', e.target.value)}>{CATEGORIES.map(c => <option key={c.key} value={c.key}>{c.icon} {c.label}</option>)}</select></label>
         <label style={lab2}>채널<select style={inp} value={f.channel} onChange={e => set('channel', e.target.value)}>{CHANNELS.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}</select></label>
         <label style={lab2}>이름<input style={inp} placeholder="이름" value={f.name} onChange={e => set('name', e.target.value)} /></label>
         <label style={lab2}>연락처<input style={inp} placeholder="연락처" value={f.phone} onChange={e => set('phone', e.target.value)} /></label>
@@ -210,7 +227,7 @@ const timeLabel = r => (r.startTime ? ` ${r.startTime}${r.endTime ? `~${r.endTim
 // ─── 빠른 등록 (네이버·DM·카톡·전화로 들어온 예약) ──────────
 export function QuickAdd({ requests, onClose }) {
   const today = ymd(new Date())
-  const [f, setF] = useState({ channel: 'kakao', name: '', phone: '', startDate: today, endDate: '', startTime: '', endTime: '', note: '', amount: '', paymentMethod: '계좌이체', paymentStatus: '미입금' })
+  const [f, setF] = useState({ category: 'speaker', channel: 'kakao', name: '', phone: '', startDate: today, endDate: '', startTime: '', endTime: '', note: '', amount: '', paymentMethod: '계좌이체', paymentStatus: '미입금' })
   const [saving, setSaving] = useState(false)
   const set = (k, v) => setF(p => ({ ...p, [k]: v }))
   const draft = { ...f, endDate: f.endDate || f.startDate }
@@ -226,6 +243,7 @@ export function QuickAdd({ requests, onClose }) {
       const amount = Number(String(f.amount).replace(/[^0-9]/g, '')) || 0
       await addDoc(collection(db, 'requests'), {
         channel: f.channel,
+        category: f.category,
         name: f.name.trim(),
         phone: f.phone.trim(),
         date: f.startDate,
@@ -262,6 +280,13 @@ export function QuickAdd({ requests, onClose }) {
         <b style={{ fontSize: 15 }}>＋ 빠른 등록</b>
         <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: '#555' }}>✕</button>
       </div>
+      <div style={{ fontSize: 11, color: '#555', marginBottom: 6 }}>종류</div>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
+        {CATEGORIES.map(c => (
+          <button key={c.key} onClick={() => set('category', c.key)} style={{ border: `1px solid ${c.color}`, borderRadius: 20, padding: '8px 14px', fontSize: 13, fontWeight: 700, cursor: 'pointer', background: f.category === c.key ? c.color : 'transparent', color: f.category === c.key ? '#fff' : c.color }}>{c.icon} {c.label}</button>
+        ))}
+      </div>
+      <div style={{ fontSize: 11, color: '#555', marginBottom: 6 }}>들어온 경로</div>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
         {CHANNELS.map(c => (
           <button key={c.key} onClick={() => setF(p => ({ ...p, channel: c.key, paymentMethod: c.key === 'naver' ? '네이버페이' : p.paymentMethod === '네이버페이' ? '계좌이체' : p.paymentMethod, paymentStatus: c.key === 'naver' ? '입금확인' : p.paymentStatus }))}
@@ -348,7 +373,7 @@ export function CalendarView({ requests, onPick }) {
               {items.slice(0, max).map(r => (
                 <div key={r.id} title={`${r.name}${timeLabel(r)}`}
                   style={{ fontSize: narrow ? 9 : 10, lineHeight: 1.3, padding: narrow ? '1px 2px' : '2px 4px', marginBottom: 2, borderRadius: 3, color: '#fff', background: channelOf(r).color, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: narrow ? 'clip' : 'ellipsis', opacity: r.paymentStatus === '미입금' ? 0.55 : 1 }}>
-                  {narrow ? r.name : `${r.startTime ? `${r.startTime} ` : ''}${r.name}`}
+                  {categoryOf(r).key === 'speaker' ? '🔊' : ''}{narrow ? r.name : `${r.startTime ? `${r.startTime} ` : ''}${r.name}`}
                 </div>
               ))}
               {items.length > max && <div style={{ fontSize: 10, color: '#555' }}>+{items.length - max}</div>}

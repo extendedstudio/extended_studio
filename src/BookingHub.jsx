@@ -1,5 +1,5 @@
 // 통합 예약 관리 — 채널 표시, 빠른 등록, 캘린더, 결제(계좌이체·PayPal) 관리
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { db, auth } from './firebase'
 import { collection, addDoc, doc, updateDoc, deleteDoc, serverTimestamp, writeBatch } from 'firebase/firestore'
 import { PAYMENT_CONFIG, CHANNELS, PAY_METHODS, PAY_STATUS } from './paymentConfig.js'
@@ -301,12 +301,28 @@ export function QuickAdd({ requests, onClose }) {
 export function CalendarView({ requests, onPick }) {
   const now = new Date()
   const [ym, setYm] = useState({ y: now.getFullYear(), m: now.getMonth() })
+  const todayStr = ymd(now)
+  const [sel, setSel] = useState(todayStr)
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < 640)
+  useEffect(() => {
+    const f = () => setNarrow(window.innerWidth < 640)
+    window.addEventListener('resize', f); return () => window.removeEventListener('resize', f)
+  }, [])
+  const agendaRef = useRef(null)
   const first = new Date(ym.y, ym.m, 1)
   const daysIn = new Date(ym.y, ym.m + 1, 0).getDate()
   const cells = [...Array(first.getDay()).fill(null), ...Array.from({ length: daysIn }, (_, i) => i + 1)]
   const list = requests.filter(active)
-  const todayStr = ymd(now)
   const move = d => setYm(({ y, m }) => { const t = new Date(y, m + d, 1); return { y: t.getFullYear(), m: t.getMonth() } })
+  const itemsOn = ds => list.filter(r => startOf(r) && startOf(r) <= ds && ds <= endOf(r))
+    .sort((a, b) => String(a.startTime || '99').localeCompare(String(b.startTime || '99')))
+  const pick = ds => {
+    setSel(ds)
+    if (narrow) setTimeout(() => agendaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+  }
+  const selItems = itemsOn(sel)
+  const selDate = new Date(`${sel}T00:00:00`)
+  const W = ['일', '월', '화', '수', '목', '금', '토']
 
   return (
     <div>
@@ -315,33 +331,69 @@ export function CalendarView({ requests, onPick }) {
         <b style={{ fontSize: 16, minWidth: 110, textAlign: 'center' }}>{ym.y}년 {ym.m + 1}월</b>
         <button onClick={() => move(1)} style={navBtn}>›</button>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
-        {['일', '월', '화', '수', '목', '금', '토'].map((d, i) => (
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: narrow ? 2 : 4 }}>
+        {W.map((d, i) => (
           <div key={d} style={{ textAlign: 'center', fontSize: 11, color: i === 0 ? '#ef4444' : '#555', padding: 4 }}>{d}</div>
         ))}
         {cells.map((day, i) => {
           if (!day) return <div key={`e${i}`} />
           const ds = `${ym.y}-${pad(ym.m + 1)}-${pad(day)}`
-          const items = list.filter(r => startOf(r) && startOf(r) <= ds && ds <= endOf(r))
-            .sort((a, b) => String(a.startTime || '').localeCompare(String(b.startTime || '')))
+          const items = itemsOn(ds)
           const clash = items.some(r => conflictsOf(r, items).length > 0)
+          const isSel = ds === sel
+          const max = narrow ? 3 : 3
           return (
-            <div key={ds} style={{ minHeight: 78, border: `1px solid ${clash ? '#ef4444' : ds === todayStr ? 'var(--accent)' : '#e4e4e2'}`, borderRadius: 6, padding: 4, background: clash ? '#fff4f4' : '#fff', overflow: 'hidden' }}>
-              <div style={{ fontSize: 11, fontWeight: ds === todayStr ? 800 : 500, marginBottom: 2 }}>{day}{clash && ' ⚠'}</div>
-              {items.slice(0, 3).map(r => (
-                <div key={r.id} onClick={() => onPick(r)} title={`${r.name}${timeLabel(r)}`}
-                  style={{ fontSize: 10, lineHeight: 1.3, padding: '2px 4px', marginBottom: 2, borderRadius: 3, cursor: 'pointer', color: '#fff', background: channelOf(r).color, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', opacity: r.paymentStatus === '미입금' ? 0.55 : 1 }}>
-                  {r.startTime ? `${r.startTime} ` : ''}{r.name}
+            <div key={ds} onClick={() => pick(ds)} style={{ minHeight: narrow ? 62 : 78, minWidth: 0, cursor: 'pointer', border: `${isSel ? 2 : 1}px solid ${isSel ? '#111' : clash ? '#ef4444' : ds === todayStr ? 'var(--accent)' : '#e4e4e2'}`, borderRadius: 6, padding: narrow ? 2 : 4, background: clash ? '#fff4f4' : '#fff', overflow: 'hidden' }}>
+              <div style={{ fontSize: 11, fontWeight: ds === todayStr || isSel ? 800 : 500, marginBottom: 2, color: new Date(`${ds}T00:00:00`).getDay() === 0 ? '#ef4444' : '#111' }}>{day}{clash && ' ⚠'}</div>
+              {items.slice(0, max).map(r => (
+                <div key={r.id} title={`${r.name}${timeLabel(r)}`}
+                  style={{ fontSize: narrow ? 9 : 10, lineHeight: 1.3, padding: narrow ? '1px 2px' : '2px 4px', marginBottom: 2, borderRadius: 3, color: '#fff', background: channelOf(r).color, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: narrow ? 'clip' : 'ellipsis', opacity: r.paymentStatus === '미입금' ? 0.55 : 1 }}>
+                  {narrow ? r.name : `${r.startTime ? `${r.startTime} ` : ''}${r.name}`}
                 </div>
               ))}
-              {items.length > 3 && <div style={{ fontSize: 10, color: '#555' }}>+{items.length - 3}</div>}
+              {items.length > max && <div style={{ fontSize: 10, color: '#555' }}>+{items.length - max}</div>}
             </div>
           )
         })}
       </div>
-      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 12, fontSize: 11, color: '#555' }}>
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 10, fontSize: 11, color: '#555' }}>
         {CHANNELS.map(c => <span key={c.key}><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: c.color, marginRight: 4, verticalAlign: -1 }} />{c.label}</span>)}
         <span>흐린 색 = 미입금 · 빨간 칸 = 시간 겹침</span>
+      </div>
+
+      {/* 선택한 날짜의 일정 목록 */}
+      <div ref={agendaRef} style={{ marginTop: 18, scrollMarginTop: 80 }}>
+        <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 10 }}>
+          {selDate.getMonth() + 1}월 {selDate.getDate()}일 ({W[selDate.getDay()]}) <span style={{ color: '#555', fontWeight: 500, fontSize: 13 }}>· {selItems.length}건</span>
+        </div>
+        {selItems.length === 0 && <div style={{ fontSize: 13, color: '#9a9a9a', padding: '18px 0', textAlign: 'center', border: '1px dashed #e4e4e2', borderRadius: 10 }}>이 날은 일정이 없습니다</div>}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {selItems.map(r => {
+            const c = channelOf(r)
+            const clashes = conflictsOf(r, selItems)
+            const multi = endOf(r) !== startOf(r)
+            return (
+              <div key={r.id} onClick={() => onPick(r)} style={{ display: 'flex', gap: 12, padding: '12px 14px', border: '1px solid #e4e4e2', borderLeft: `4px solid ${c.color}`, borderRadius: 10, cursor: 'pointer', background: '#fff' }}>
+                <div style={{ minWidth: 64, fontSize: 13, fontWeight: 800, color: '#111', lineHeight: 1.4 }}>
+                  {r.startTime ? timeLabel24(r.startTime) : '종일'}
+                  {r.endTime && <div style={{ fontSize: 11, fontWeight: 500, color: '#555' }}>~ {timeLabel24(r.endTime)}</div>}
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 4, wordBreak: 'break-word' }}>{r.name}</div>
+                  <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginBottom: r.note || multi || clashes.length ? 4 : 0 }}>
+                    <ChannelBadge r={r} /><PayBadge r={r} />
+                    <span style={{ border: '1px solid #e4e4e2', borderRadius: 20, padding: '2px 8px', fontSize: 10, fontWeight: 700, color: '#555' }}>{r.status || '신청'}</span>
+                  </div>
+                  {multi && <div style={{ fontSize: 12, color: '#555' }}>📅 {startOf(r)} ~ {endOf(r)}</div>}
+                  {r.note && <div style={{ fontSize: 12, color: '#555', wordBreak: 'break-word' }}>{r.note}</div>}
+                  {r.finalPrice > 0 && <div style={{ fontSize: 12, color: '#555' }}>{won(r.confirmedAmount || r.finalPrice)}</div>}
+                  {clashes.length > 0 && <div style={{ fontSize: 12, color: '#b91c1c' }}>⚠ 시간 겹침: {clashes.map(x => x.name).join(', ')}</div>}
+                </div>
+                <div style={{ alignSelf: 'center', color: '#9a9a9a', fontSize: 18 }}>›</div>
+              </div>
+            )
+          })}
+        </div>
       </div>
     </div>
   )

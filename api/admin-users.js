@@ -16,6 +16,24 @@ export default async function handler(req, res) {
   if (!a.ok) return res.status(a.status).json({ error: a.error })
   if (a.email !== OWNER()) return res.status(403).json({ error: '대표 계정만 관리자를 추가할 수 있습니다' })
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {})
+  if (body.action === 'telegram-add' || body.action === 'telegram-list') {
+    const ref = adminDb().collection('system').doc('notify')
+    if (body.action === 'telegram-add') {
+      const id = String(body.chatId || '').trim()
+      if (!/^-?\d{5,20}$/.test(id)) return res.status(400).json({ error: '텔레그램 채팅 ID는 숫자여야 합니다 (예: 123456789)' })
+      await ref.set({ telegramChatIds: FieldValue.arrayUnion(id), updatedAt: new Date().toISOString() }, { merge: true })
+      // 바로 확인 메시지 보내기
+      const token = process.env.TELEGRAM_BOT_TOKEN
+      let test = null
+      if (token) {
+        const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: id, text: '✅ EXTENDED STUDIO 예약 알림이 연결되었습니다.' }) })
+        const j = await r.json().catch(() => ({}))
+        test = j.ok ? 'ok' : (j.description || `HTTP ${r.status}`)
+      }
+      return res.status(200).json({ added: id, test })
+    }
+    return res.status(200).json({ chatIds: (await ref.get()).data()?.telegramChatIds || [] })
+  }
   const email = String(body.email || '').trim().toLowerCase()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: '이메일 형식이 올바르지 않습니다' })
 

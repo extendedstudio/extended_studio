@@ -8,14 +8,13 @@ const won = n => (Number(n) || 0).toLocaleString('ko-KR') + '원'
 const pad = n => String(n).padStart(2, '0')
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 
-// 종류: 저장된 값이 없으면 이름·메모로 추정 (스피커/렌탈 → 스피커 렌탈, 레슨/레코딩/대관/수업 → 스튜디오, 네이버 예약 → 스튜디오)
+// 종류: 저장된 값이 없으면 이름·메모로 추정 (스피커/렌탈/행사/파티/촬영/임직원 → 스피커 렌탈, 레슨/레코딩/대관/수업·네이버 예약 → 스튜디오)
 export function categoryOf(r) {
   const saved = CATEGORIES.find(c => c.key === r.category)
   if (saved) return saved
   const t = `${r.name || ''} ${r.type || ''} ${r.note || ''}`
-  const key = /스피커|speaker|라인어레이|렌탈|rental/i.test(t) ? 'speaker'
-    : /레슨|레코딩|대관|수업|연습|recording/i.test(t) || r.channel === 'naver' ? 'studio'
-    : /행사|파티|촬영|페스티벌|임직원/.test(t) ? 'event' : 'etc'
+  const key = /스피커|speaker|라인어레이|렌탈|rental|행사|파티|촬영|페스티벌|임직원/i.test(t) ? 'speaker'
+    : /레슨|레코딩|대관|수업|연습|recording/i.test(t) || r.channel === 'naver' ? 'studio' : 'etc'
   return CATEGORIES.find(c => c.key === key)
 }
 export function CategoryBadge({ r }) {

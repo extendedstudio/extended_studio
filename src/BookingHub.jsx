@@ -144,8 +144,8 @@ export function EditPanel({ r, defaultOpen = false, onSaved }) {
         <label style={lab2}>연락처<input style={inp} placeholder="연락처" value={f.phone} onChange={e => set('phone', e.target.value)} /></label>
         <label style={lab2}>시작일<input style={inp} type="date" value={f.startDate} onChange={e => set('startDate', e.target.value)} /></label>
         <label style={lab2}>종료일<input style={inp} type="date" value={f.endDate} onChange={e => set('endDate', e.target.value)} /></label>
-        <label style={lab2}>시작 시간<input style={inp} type="time" value={f.startTime} onChange={e => set('startTime', e.target.value)} /></label>
-        <label style={lab2}>종료 시간<input style={inp} type="time" value={f.endTime} onChange={e => set('endTime', e.target.value)} /></label>
+        <label style={lab2}>시작 시간<TimeSelect style={inp} value={f.startTime} onChange={v => set('startTime', v)} /></label>
+        <label style={lab2}>종료 시간<TimeSelect style={inp} value={f.endTime} onChange={v => set('endTime', v)} after={f.startTime} /></label>
       </div>
       <label style={{ ...lab2, marginTop: 8 }}>메모<textarea style={{ ...inp, minHeight: 50 }} value={f.note} onChange={e => set('note', e.target.value)} /></label>
       {r.mailExcerpt && <details style={{ marginTop: 8 }}><summary style={{ fontSize: 12, cursor: 'pointer' }}>원본 메일 보기 — {r.mailSubject}</summary><pre style={{ fontSize: 11, whiteSpace: 'pre-wrap', maxHeight: 240, overflow: 'auto', background: '#fafafa', padding: 8 }}>{r.mailExcerpt}</pre></details>}
@@ -170,6 +170,19 @@ export function PayBadge({ r }) {
 // 새 일정 알림 (텔레그램·앱 푸시) — 실패해도 등록에는 영향 없음
 function notifyNew(payload) {
   try { fetch('/api/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'manual', ...payload }) }).catch(() => {}) } catch { /* 무시 */ }
+}
+
+// 시간 선택: 30분 단위 목록 (오전/오후 표시). 기존 값이 30분 단위가 아니어도 목록에 넣어 보존
+const SLOTS = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
+const timeLabel24 = t => { const [h, m] = t.split(':').map(Number); return `${h < 12 ? '오전' : '오후'} ${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')}` }
+export function TimeSelect({ value, onChange, style, after }) {
+  const opts = value && !SLOTS.includes(value) ? [...SLOTS, value].sort() : SLOTS
+  return (
+    <select style={style} value={value || ''} onChange={e => onChange(e.target.value)}>
+      <option value="">시간 없음</option>
+      {opts.map(t => <option key={t} value={t}>{timeLabel24(t)}</option>)}
+    </select>
+  )
 }
 
 // ─── 일정 겹침 판정 ─────────────────────────────────────
@@ -262,8 +275,8 @@ export function QuickAdd({ requests, onClose }) {
         <div style={{ minWidth: 0 }}><label style={lab}>연락처 / 인스타 ID</label><input style={inp} value={f.phone} onChange={e => set('phone', e.target.value)} /></div>
         <div style={{ minWidth: 0 }}><label style={lab}>시작일 *</label><input type="date" style={inp} value={f.startDate} onChange={e => set('startDate', e.target.value)} /></div>
         <div style={{ minWidth: 0 }}><label style={lab}>종료일 (하루면 비워두기)</label><input type="date" style={inp} value={f.endDate} onChange={e => set('endDate', e.target.value)} /></div>
-        <div style={{ minWidth: 0 }}><label style={lab}>시작 시간 (스튜디오)</label><input type="time" style={inp} value={f.startTime} onChange={e => set('startTime', e.target.value)} /></div>
-        <div style={{ minWidth: 0 }}><label style={lab}>종료 시간</label><input type="time" style={inp} value={f.endTime} onChange={e => set('endTime', e.target.value)} /></div>
+        <div style={{ minWidth: 0 }}><label style={lab}>시작 시간 (스튜디오)</label><TimeSelect style={inp} value={f.startTime} onChange={v => set('startTime', v)} /></div>
+        <div style={{ minWidth: 0 }}><label style={lab}>종료 시간</label><TimeSelect style={inp} value={f.endTime} onChange={v => set('endTime', v)} after={f.startTime} /></div>
         <div style={{ minWidth: 0 }}><label style={lab}>금액 (원)</label><input inputMode="numeric" style={inp} value={f.amount} onChange={e => set('amount', e.target.value)} placeholder="0" /></div>
         <div style={{ minWidth: 0 }}><label style={lab}>결제수단</label>
           <select style={inp} value={f.paymentMethod} onChange={e => set('paymentMethod', e.target.value)}>{PAY_METHODS.map(m => <option key={m}>{m}</option>)}</select></div>

@@ -5,7 +5,7 @@ import { collection, onSnapshot, doc, updateDoc, addDoc, deleteDoc, setDoc, serv
 import './index.css'
 import AgencyAdmin from './AgencyAdmin.jsx'
 import { AGENCY_DIRECTOR, AGENCY_ROLES } from './agencyConfig.js'
-import { ChannelBadge, PayBadge, QuickAdd, CalendarView, PaymentPanel, SyncTools, EditPanel, BulkAdd, NaverBlock, needsNaverBlock, conflictsOf, channelOf } from './BookingHub.jsx'
+import { ChannelBadge, PayBadge, QuickAdd, CalendarView, PaymentPanel, SyncTools, EditPanel, BulkAdd, NaverBlock, needsNaverBlock, BookingModal, conflictsOf, channelOf } from './BookingHub.jsx'
 import { CHANNELS } from './paymentConfig.js'
 
 const $ = {
@@ -1965,7 +1965,8 @@ function Admin() {
   const [notifStatus, setNotifStatus] = useState('default')
   const [notifMsg, setNotifMsg] = useState('')
   const [adminTab, setAdminTab] = useState('requests')
-  const [reqView, setReqView] = useState('list') // 'list' | 'calendar'
+  const [reqView, setReqView] = useState('calendar') // 'calendar' | 'list'
+  const [modalId, setModalId] = useState(null)
   const [showQuick, setShowQuick] = useState(false)
   const [showBulk, setShowBulk] = useState(false)
   const [chFilter, setChFilter] = useState('all')
@@ -2276,16 +2277,17 @@ function Admin() {
           </div>
         ) : (
           <div>
-          {/* 통합 예약: 보기 전환 · 빠른 등록 · 채널 필터 */}
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
-            {[['list', '📋 목록'], ['calendar', '📅 캘린더']].map(([k, l]) => (
-              <button key={k} onClick={() => setReqView(k)} style={{ padding: '7px 14px', fontSize: 12, fontWeight: 700, borderRadius: 6, cursor: 'pointer', border: `1px solid ${reqView === k ? '#111' : '#e4e4e2'}`, background: reqView === k ? '#111' : 'transparent', color: reqView === k ? '#fff' : '#555' }}>{l}</button>
+          {/* ① 빠른 등록 — 가장 자주 쓰는 버튼이라 따로 크게 */}
+          <button onClick={() => { setShowQuick(v => !v); setShowBulk(false) }} style={{ width: '100%', padding: '16px', fontSize: 16, fontWeight: 800, borderRadius: 12, cursor: 'pointer', border: 'none', background: showQuick ? '#555' : '#111', color: '#fff', marginBottom: 14, letterSpacing: '.02em' }}>
+            {showQuick ? '✕ 빠른 등록 닫기' : '＋ 빠른 등록'}
+          </button>
+          {/* ② 보기 전환(캘린더 → 목록) · 필터 */}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
+            {[['calendar', '📅 캘린더'], ['list', '📋 목록']].map(([k, l]) => (
+              <button key={k} onClick={() => setReqView(k)} style={{ padding: '8px 16px', fontSize: 13, fontWeight: 700, borderRadius: 8, cursor: 'pointer', border: `1px solid ${reqView === k ? '#111' : '#e4e4e2'}`, background: reqView === k ? '#111' : 'transparent', color: reqView === k ? '#fff' : '#555' }}>{l}</button>
             ))}
-            <button onClick={() => setShowQuick(v => !v)} className="btn-gold" style={{ padding: '7px 14px', fontSize: 12 }}>＋ 빠른 등록</button>
-            <button onClick={() => setShowBulk(v => !v)} style={{ padding: '7px 12px', fontSize: 12, fontWeight: 700, borderRadius: 6, cursor: 'pointer', border: '1px solid #2f9e8f', background: 'transparent', color: '#2f9e8f' }}>⇪ 일괄 등록</button>
-            <SyncTools />
             <div style={{ flex: 1 }} />
-            <select value={chFilter} onChange={e => setChFilter(e.target.value)} style={{ padding: '7px 10px', fontSize: 12, borderRadius: 6, border: '1px solid #e4e4e2', fontFamily: 'inherit' }}>
+            <select value={chFilter} onChange={e => setChFilter(e.target.value)} style={{ padding: '8px 10px', fontSize: 12, borderRadius: 8, border: '1px solid #e4e4e2', fontFamily: 'inherit' }}>
               <option value="all">전체 채널 ({requests.length})</option>
               {CHANNELS.map(c => <option key={c.key} value={c.key}>{c.label} ({requests.filter(r => channelOf(r).key === c.key).length})</option>)}
               <option value="block">네이버 막기 필요 ({requests.filter(needsNaverBlock).length})</option>
@@ -2293,10 +2295,19 @@ function Admin() {
               <option value="unpaid">미입금만 ({requests.filter(r => r.paymentStatus === '미입금' && r.status !== '취소').length})</option>
             </select>
           </div>
+          {/* ③ 도구 — 가끔 쓰는 기능은 접어둠 */}
+          <details style={{ marginBottom: 14, border: '1px solid #eee', borderRadius: 8, padding: '8px 12px' }}>
+            <summary style={{ cursor: 'pointer', fontSize: 12, color: '#555', fontWeight: 700 }}>⚙ 도구 (네이버 메일 · 일괄 등록 · 구독 링크 · 알림 설정)</summary>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 10 }}>
+              <button onClick={() => { setShowBulk(v => !v); setShowQuick(false) }} style={{ padding: '7px 12px', fontSize: 12, fontWeight: 700, borderRadius: 6, cursor: 'pointer', border: '1px solid #2f9e8f', background: 'transparent', color: '#2f9e8f' }}>⇪ 일괄 등록</button>
+              <SyncTools />
+            </div>
+          </details>
           {showQuick && <QuickAdd requests={requests} onClose={() => setShowQuick(false)} />}
           {showBulk && <BulkAdd requests={requests} onClose={() => setShowBulk(false)} />}
+          {modalId && <BookingModal r={requests.find(x => x.id === modalId)} onClose={() => setModalId(null)} />}
           {reqView === 'calendar' ? (
-            <CalendarView requests={requests} onPick={r => { setSelected(r); setReqView('list'); setChFilter('all') }} />
+            <CalendarView requests={chFilter === 'all' ? requests : requests.filter(r => chFilter === 'block' ? needsNaverBlock(r) : chFilter === 'review' ? !!r.needsReview : chFilter === 'unpaid' ? (r.paymentStatus === '미입금' && r.status !== '취소') : channelOf(r).key === chFilter)} onPick={r => setModalId(r.id)} />
           ) : requests.length === 0 ? (
           <div style={{ color: $.muted, textAlign: 'center', padding: 60 }}>신청 내역이 없습니다</div>
         ) : (

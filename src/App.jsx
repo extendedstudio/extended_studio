@@ -5,7 +5,7 @@ import { collection, onSnapshot, doc, updateDoc, addDoc, deleteDoc, setDoc, serv
 import './index.css'
 import AgencyAdmin from './AgencyAdmin.jsx'
 import { AGENCY_DIRECTOR, AGENCY_ROLES } from './agencyConfig.js'
-import { ChannelBadge, PayBadge, QuickAdd, CalendarView, PaymentPanel, SyncTools, EditPanel, BulkAdd, NaverBlock, needsNaverBlock, BookingModal, conflictsOf, channelOf, categoryOf } from './BookingHub.jsx'
+import { ChannelBadge, PayBadge, QuickAdd, CalendarView, PaymentPanel, SyncTools, EditPanel, BulkAdd, NaverBlock, needsNaverBlock, BookingModal, Materials, conflictsOf, channelOf, categoryOf } from './BookingHub.jsx'
 import { CHANNELS, CATEGORIES } from './paymentConfig.js'
 
 const $ = {
@@ -2370,6 +2370,7 @@ function Admin() {
                     </div>
                     <NaverBlock r={r} />
                     <EditPanel key={`e-${r.id}`} r={r} />
+                    <Materials r={r} />
                     <PaymentPanel key={r.id} r={r} />
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                       {STATUS.map(st => (

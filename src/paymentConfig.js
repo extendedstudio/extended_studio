@@ -7,7 +7,9 @@ export const PAYMENT_CONFIG = {
   holder: '문준(익스텐디드 스튜디오)',
   // PayPal 결제 링크 (손님이 금액을 직접 입력하는 방식, USD)
   paypalLink: 'https://www.paypal.com/ncp/payment/SLT57DVHCGM9J',
-  depositHours: 24,  // 입금 기한 (안내 메시지 기준, 시간)
+  depositHours: 24,
+  // 네이버 예약 파트너센터 예약 캘린더 (다른 경로로 예약이 차면 여기서 막기)
+  naverCalendarUrl: 'https://partner.booking.naver.com/bizes/1047770/booking-calendar-view',  // 입금 기한 (안내 메시지 기준, 시간)
 }
 
 // 예약이 들어오는 경로

@@ -9,7 +9,7 @@ import { ImapFlow } from 'imapflow'
 import { simpleParser } from 'mailparser'
 import { createHash } from 'node:crypto'
 import { FieldValue } from 'firebase-admin/firestore'
-import { adminDb, requireAdmin, isCron } from './_lib/admin.js'
+import { adminDb, requireAdmin, isCron, derivedSecret } from './_lib/admin.js'
 import { isNaverBookingMail, parseNaverBookingMail } from './_lib/naverParse.js'
 
 export const config = { maxDuration: 60 }
@@ -22,6 +22,12 @@ function docIdFor(parsed, messageId) {
 }
 
 export default async function handler(req, res) {
+  if (req.query?.cronlink) {
+    const a = await requireAdmin(req)
+    if (!a.ok) return res.status(a.status).json({ error: a.error })
+    const host = req.headers['x-forwarded-host'] || req.headers.host
+    return res.status(200).json({ url: `https://${host}/api/naver-import?key=${derivedSecret('cron')}` })
+  }
   const cron = isCron(req)
   if (!cron) {
     const a = await requireAdmin(req)
@@ -32,7 +38,7 @@ export default async function handler(req, res) {
   if (!pass) {
     return res.status(400).json({ error: '네이버 메일 비밀번호가 없습니다. Vercel 환경변수 NAVER_IMAP_PASS 에 네이버 애플리케이션 비밀번호를 넣어주세요.' })
   }
-  if (cron && !process.env.CRON_SECRET) {
+  if (cron && !process.env.CRON_SECRET && req.query?.key === undefined) {
     // 위조된 크론 요청으로 메일 접속이 반복되지 않게 20분 간격 제한
     const ref = adminDb().collection('system').doc('naver_import')
     const last = (await ref.get()).data()?.lastCronAt || 0
@@ -96,6 +102,7 @@ export default async function handler(req, res) {
     const refs = ids.map(id => db.collection('requests').doc(id))
     const snaps = refs.length ? await db.getAll(...refs) : []
     const state = new Map(snaps.map(sn => [sn.id, sn.exists ? sn.data() : null]))
+    const events = [] // 알림 보낼 새 예약·취소
     const writes = new Map() // id → { mode: 'set' | 'update', data }
     const put = (id, mode, data) => {
       const prev = writes.get(id)
@@ -107,7 +114,7 @@ export default async function handler(req, res) {
       const cur = state.get(id)
       if (p.kind === 'cancel') {
         if (cur) {
-          if (cur.status !== '취소') { put(id, 'update', { status: '취소', cancelledAt: new Date().toISOString() }); result.cancelled++ }
+          if (cur.status !== '취소') { put(id, 'update', { status: '취소', cancelledAt: new Date().toISOString() }); events.push({ kind: 'naver-cancel', p: { ...p, name: p.name || cur.name, startDate: p.startDate || cur.startDate, startTime: p.startTime || cur.startTime }, c }); result.cancelled++ }
           else result.skipped++
         } else { put(id, 'set', baseDoc(p, c, text, '취소')); result.cancelled++ }
         continue
@@ -122,6 +129,7 @@ export default async function handler(req, res) {
       }
       const needsReview = p.missing.length > 0
       put(id, 'set', baseDoc(p, c, text, needsReview ? '확인중' : '확정'))
+      events.push({ kind: 'naver', p, c })
       result.created++
       if (needsReview) result.review++
     }
@@ -134,6 +142,20 @@ export default async function handler(req, res) {
         else batch.update(ref, w.data)
       }
       await batch.commit()
+    }
+
+    // 알림: 최근 3일 안에 받은 메일만 (1년치 가져오기 때 알림이 쏟아지지 않게), 최대 5건
+    const fresh = events.filter(e => Date.now() - new Date(e.c.date || 0).getTime() < 3 * 86400 * 1000)
+    result.notified = 0
+    const host = req.headers['x-forwarded-host'] || req.headers.host
+    for (const e of fresh.slice(0, 5)) {
+      try {
+        await fetch(`https://${host}/api/notify`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ kind: e.kind, name: e.p.name, date: [e.p.startDate, e.p.startTime && `${e.p.startTime}${e.p.endTime ? `~${e.p.endTime}` : ''}`].filter(Boolean).join(' '), type: e.p.product, note: e.p.amount ? `${e.p.amount.toLocaleString('ko-KR')}원` : '' }),
+        })
+        result.notified++
+      } catch (err) { result.errors.push('알림 실패: ' + (err?.message || err)) }
     }
   } finally {
     lock.release()

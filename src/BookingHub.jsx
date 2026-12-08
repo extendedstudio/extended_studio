@@ -10,6 +10,11 @@ const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())
 
 export const channelOf = r => CHANNELS.find(c => c.key === (r.channel || 'app')) || CHANNELS[0]
 
+const todayYmd = () => { const d = new Date(Date.now() + 9 * 3600 * 1000); return d.toISOString().slice(0, 10) }
+// 네이버 말고 다른 경로로 들어온, 아직 지나지 않은 예약 → 네이버 예약 캘린더에서 막아야 함
+export const needsNaverBlock = r => (r.channel || 'app') !== 'naver' && r.status !== '취소' && !r.naverBlocked
+  && (r.endDate || r.startDate || r.date || '') >= todayYmd()
+
 export function ChannelBadge({ r }) {
   const c = channelOf(r)
   return (
@@ -17,7 +22,8 @@ export function ChannelBadge({ r }) {
       <span style={{ border: `1px solid ${c.color}`, color: c.color, borderRadius: 20, padding: '2px 8px', fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap' }}>
         {c.label}{r.source === 'naver-mail' ? ' 메일' : ''}
       </span>
-      {r.needsReview && <span style={{ background: '#f59e0b', color: '#fff', borderRadius: 20, padding: '2px 8px', fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap' }}>⚠ 확인 필요</span>}
+      {needsNaverBlock(r) && <span title="네이버 예약 캘린더에서 이 시간을 막아야 합니다" style={{ border: '1px dashed #03c75a', color: '#03c75a', borderRadius: 20, padding: '2px 8px', fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap' }}>🔒 네이버 막기</span>}
+            {r.needsReview && <span style={{ background: '#f59e0b', color: '#fff', borderRadius: 20, padding: '2px 8px', fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap' }}>⚠ 확인 필요</span>}
     </>
   )
 }
@@ -49,11 +55,20 @@ export function SyncTools() {
       setMsg(`캘린더 구독 링크${ok ? '를 복사했습니다' : ''}:\n${j.url}\n\n아이폰: 설정 → 캘린더 → 계정 → 계정 추가 → 기타 → 구독 캘린더 추가에 붙여넣기\n구글 캘린더(PC): 다른 캘린더 + → URL로 추가\n⚠ 이 링크를 아는 사람은 예약 일정·이름을 볼 수 있으니 공유하지 마세요.`)
     } catch (e) { setMsg('링크 받기 실패: ' + e.message) } finally { setBusy('') }
   }
+  const getCronLink = async () => {
+    setBusy('cron'); setMsg('')
+    try {
+      const j = await callApi('/api/naver-import?cronlink=1')
+      const ok = await copyText(j.url)
+      setMsg(`자동 확인 링크${ok ? '를 복사했습니다' : ''}:\n${j.url}\n\n무료 서비스 cron-job.org 에 가입 → Create cronjob → URL에 붙여넣기 → 실행 간격 15분 → 저장\n그러면 15분마다 네이버 메일을 확인하고, 새 예약·취소가 있으면 텔레그램·앱 알림이 옵니다.\n⚠ 이 링크는 공유하지 마세요.`)
+    } catch (e) { setMsg('링크 받기 실패: ' + e.message) } finally { setBusy('') }
+  }
   const b = { padding: '7px 12px', fontSize: 12, fontWeight: 700, borderRadius: 6, cursor: 'pointer', border: '1px solid #03c75a', background: 'transparent', color: '#03c75a' }
   return (
     <>
       <button style={b} disabled={!!busy} onClick={() => importMail(60)}>{busy === 'mail' ? '가져오는 중...' : '📥 네이버 메일 가져오기'}</button>
       <button style={{ ...b, borderStyle: 'dashed' }} disabled={!!busy} onClick={() => confirm('BOOKING 메일함의 1년치 네이버 예약 메일을 모두 읽어옵니다. 이미 등록된 예약은 건너뜁니다.\n진행할까요?') && importMail(365)}>1년치 전체</button>
+      <button style={{ ...b, borderColor: '#555', color: '#555' }} disabled={!!busy} onClick={getCronLink}>{busy === 'cron' ? '...' : '⏱ 자동 확인 링크'}</button>
       <button style={{ ...b, borderColor: '#111', color: '#111' }} disabled={!!busy} onClick={getLink}>{busy === 'cal' ? '...' : '📆 캘린더 구독 링크'}</button>
       {msg && <div style={{ flexBasis: '100%', fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-all', padding: '10px 12px', background: '#f4f4f3', border: '1px solid #e4e4e2', borderRadius: 6 }}>{msg}</div>}
     </>
@@ -457,6 +472,27 @@ export function BulkAdd({ onClose, requests = [] }) {
       </button>
       {rows.some(r => r.clash && !keep[r.raw]) && <div style={{ marginTop: 8, fontSize: 12, color: '#555' }}>겹치는 {rows.filter(r => r.clash && !keep[r.raw]).length}건은 자동으로 뺐습니다 (네이버 예약 등으로 이미 등록됨)</div>}
       {done && <div style={{ marginTop: 8, fontSize: 12, color: '#22c55e' }}>{done}</div>}
+    </div>
+  )
+}
+
+
+// ─── 네이버 예약 캘린더에서 막기 (자동 연동 불가 → 바로가기 + 완료 체크) ───────
+export function NaverBlock({ r }) {
+  if ((r.channel || 'app') === 'naver' || r.status === '취소') return null
+  const toggle = async () => {
+    try { await updateDoc(doc(db, 'requests', r.id), { naverBlocked: !r.naverBlocked, naverBlockedAt: new Date().toISOString() }) }
+    catch (e) { alert('저장 실패: ' + (e?.message || '')) }
+  }
+  return (
+    <div onClick={e => e.stopPropagation()} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12, marginBottom: 12, padding: '8px 10px', border: '1px dashed #03c75a', borderRadius: 8 }}>
+      <span>🔒 네이버 예약 캘린더</span>
+      <a href={PAYMENT_CONFIG.naverCalendarUrl} target="_blank" rel="noreferrer" style={{ color: '#03c75a', fontWeight: 700 }}>열기 →</a>
+      <span style={{ color: '#555' }}>{(r.startDate || r.date)}{r.endDate && r.endDate !== r.startDate ? `~${r.endDate}` : ''}{r.startTime ? ` ${r.startTime}${r.endTime ? `~${r.endTime}` : ''}` : ''}</span>
+      <div style={{ flex: 1 }} />
+      <button onClick={toggle} style={{ border: `1px solid ${r.naverBlocked ? '#22c55e' : '#ccc'}`, background: r.naverBlocked ? '#22c55e' : 'transparent', color: r.naverBlocked ? '#fff' : '#555', borderRadius: 20, padding: '4px 12px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
+        {r.naverBlocked ? '✓ 막음' : '막았으면 체크'}
+      </button>
     </div>
   )
 }

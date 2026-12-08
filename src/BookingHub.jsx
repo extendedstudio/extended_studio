@@ -1,7 +1,7 @@
 // 통합 예약 관리 — 채널 표시, 빠른 등록, 캘린더, 결제(계좌이체·PayPal) 관리
 import { useState, useEffect } from 'react'
 import { db, auth } from './firebase'
-import { collection, addDoc, doc, updateDoc, serverTimestamp, writeBatch } from 'firebase/firestore'
+import { collection, addDoc, doc, updateDoc, deleteDoc, serverTimestamp, writeBatch } from 'firebase/firestore'
 import { PAYMENT_CONFIG, CHANNELS, PAY_METHODS, PAY_STATUS } from './paymentConfig.js'
 
 const won = n => (Number(n) || 0).toLocaleString('ko-KR') + '원'
@@ -118,30 +118,36 @@ export function SyncTools() {
 }
 
 // ─── 일정 수정 (메일에서 잘못 읽은 값 고치기) ───────────────
-export function EditPanel({ r }) {
-  const [open, setOpen] = useState(!!r.needsReview)
-  const [f, setF] = useState({ name: r.name || '', phone: r.phone || '', startDate: r.startDate || r.date || '', endDate: r.endDate || '', startTime: r.startTime || '', endTime: r.endTime || '' })
+export function EditPanel({ r, defaultOpen = false, onSaved }) {
+  const [open, setOpen] = useState(defaultOpen || !!r.needsReview)
+  const [f, setF] = useState({ channel: r.channel || 'app', name: r.name || '', phone: r.phone || '', startDate: r.startDate || r.date || '', endDate: r.endDate || '', startTime: r.startTime || '', endTime: r.endTime || '', note: r.note || '' })
   const set = (k, v) => setF(p => ({ ...p, [k]: v }))
   const save = async () => {
     if (!f.startDate) return alert('날짜를 입력해주세요')
     try {
+      if (f.endDate && f.endDate < f.startDate) return alert('종료일이 시작일보다 빠릅니다')
       await updateDoc(doc(db, 'requests', r.id), { ...f, date: f.startDate, endDate: f.endDate || f.startDate, needsReview: false })
       setOpen(false)
+      onSaved && onSaved()
     } catch (e) { alert('저장 실패: ' + (e?.message || '')) }
   }
-  const inp = { background: '#f4f4f3', border: '1px solid #e4e4e2', borderRadius: 6, padding: '7px 8px', fontSize: 13, fontFamily: 'inherit', width: '100%' }
-  if (!open) return <button onClick={e => { e.stopPropagation(); setOpen(true) }} style={{ background: 'none', border: 'none', color: '#555', fontSize: 12, cursor: 'pointer', padding: 0, marginBottom: 12 }}>✏️ 이름·일정 수정</button>
+  const inp = { background: '#f4f4f3', border: '1px solid #e4e4e2', borderRadius: 6, padding: '7px 8px', fontSize: 13, fontFamily: 'inherit', width: '100%', marginTop: 2 }
+  const lab2 = { fontSize: 11, color: '#555', display: 'block' }
+  if (!open) return <button onClick={e => { e.stopPropagation(); setOpen(true) }} style={{ border: '1px solid #111', background: '#fff', color: '#111', borderRadius: 20, fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: '6px 14px', marginBottom: 12 }}>✏️ 날짜·내용 수정</button>
   return (
     <div onClick={e => e.stopPropagation()} style={{ border: '1px dashed #f59e0b', borderRadius: 8, padding: 12, marginBottom: 14 }}>
+      <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>✏️ 날짜·내용 수정</div>
       {r.needsReview && <div style={{ fontSize: 12, color: '#b45309', marginBottom: 8 }}>⚠ 메일에서 일부 값을 읽지 못했습니다. 아래 메일 내용을 보고 고친 뒤 저장하세요.</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8 }}>
-        <input style={inp} placeholder="이름" value={f.name} onChange={e => set('name', e.target.value)} />
-        <input style={inp} placeholder="연락처" value={f.phone} onChange={e => set('phone', e.target.value)} />
-        <input style={inp} type="date" value={f.startDate} onChange={e => set('startDate', e.target.value)} />
-        <input style={inp} type="date" value={f.endDate} onChange={e => set('endDate', e.target.value)} />
-        <input style={inp} type="time" value={f.startTime} onChange={e => set('startTime', e.target.value)} />
-        <input style={inp} type="time" value={f.endTime} onChange={e => set('endTime', e.target.value)} />
+        <label style={lab2}>채널<select style={inp} value={f.channel} onChange={e => set('channel', e.target.value)}>{CHANNELS.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}</select></label>
+        <label style={lab2}>이름<input style={inp} placeholder="이름" value={f.name} onChange={e => set('name', e.target.value)} /></label>
+        <label style={lab2}>연락처<input style={inp} placeholder="연락처" value={f.phone} onChange={e => set('phone', e.target.value)} /></label>
+        <label style={lab2}>시작일<input style={inp} type="date" value={f.startDate} onChange={e => set('startDate', e.target.value)} /></label>
+        <label style={lab2}>종료일<input style={inp} type="date" value={f.endDate} onChange={e => set('endDate', e.target.value)} /></label>
+        <label style={lab2}>시작 시간<input style={inp} type="time" value={f.startTime} onChange={e => set('startTime', e.target.value)} /></label>
+        <label style={lab2}>종료 시간<input style={inp} type="time" value={f.endTime} onChange={e => set('endTime', e.target.value)} /></label>
       </div>
+      <label style={{ ...lab2, marginTop: 8 }}>메모<textarea style={{ ...inp, minHeight: 50 }} value={f.note} onChange={e => set('note', e.target.value)} /></label>
       {r.mailExcerpt && <details style={{ marginTop: 8 }}><summary style={{ fontSize: 12, cursor: 'pointer' }}>원본 메일 보기 — {r.mailSubject}</summary><pre style={{ fontSize: 11, whiteSpace: 'pre-wrap', maxHeight: 240, overflow: 'auto', background: '#fafafa', padding: 8 }}>{r.mailExcerpt}</pre></details>}
       <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
         <button className="btn-gold" style={{ padding: '8px 16px', fontSize: 12 }} onClick={save}>저장</button>
@@ -543,6 +549,43 @@ export function NaverBlock({ r }) {
       <button onClick={toggle} style={{ border: `1px solid ${r.naverBlocked ? '#22c55e' : '#ccc'}`, background: r.naverBlocked ? '#22c55e' : 'transparent', color: r.naverBlocked ? '#fff' : '#555', borderRadius: 20, padding: '4px 12px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
         {r.naverBlocked ? '✓ 막음' : '막았으면 체크'}
       </button>
+    </div>
+  )
+}
+
+
+// ─── 예약 상세 창 (캘린더에서 누르면 열림: 수정·결제·네이버 막기·삭제) ─────────
+export function BookingModal({ r, onClose }) {
+  if (!r) return null
+  const del = async () => {
+    if (!confirm(`"${r.name}" 일정을 삭제할까요?\n되돌릴 수 없습니다.`)) return
+    try { await deleteDoc(doc(db, 'requests', r.id)); onClose() } catch (e) { alert('삭제 실패: ' + (e?.message || '')) }
+  }
+  const setStatus = async st => { try { await updateDoc(doc(db, 'requests', r.id), { status: st }) } catch (e) { alert('저장 실패: ' + (e?.message || '')) } }
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', zIndex: 1000, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+      <div onClick={e => e.stopPropagation()} style={{ background: '#fff', width: '100%', maxWidth: 640, maxHeight: '88vh', overflow: 'auto', borderRadius: '16px 16px 0 0', padding: 20 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
+          <b style={{ fontSize: 17 }}>{r.name}</b>
+          <ChannelBadge r={r} /><PayBadge r={r} />
+          <div style={{ flex: 1 }} />
+          <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: 22, cursor: 'pointer', color: '#555' }}>✕</button>
+        </div>
+        <div style={{ fontSize: 13, color: '#333', marginBottom: 12 }}>
+          📅 {(r.startDate || r.date)}{r.endDate && r.endDate !== (r.startDate || r.date) ? ` ~ ${r.endDate}` : ''}{r.startTime ? ` ${r.startTime}${r.endTime ? `~${r.endTime}` : ''}` : ''}
+          {r.phone && <> · 📞 {r.phone}</>}
+          {r.note && <div style={{ marginTop: 4, color: '#555' }}>메모: {r.note}</div>}
+        </div>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
+          {['신청', '확인중', '확정', '취소'].map(st => (
+            <button key={st} onClick={() => setStatus(st)} style={{ border: `1px solid ${r.status === st ? '#111' : '#e4e4e2'}`, background: r.status === st ? '#111' : 'transparent', color: r.status === st ? '#fff' : '#555', borderRadius: 20, padding: '5px 12px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>{st}</button>
+          ))}
+        </div>
+        <EditPanel key={`m-${r.id}-${r.startDate}-${r.startTime}`} r={r} defaultOpen />
+        <NaverBlock r={r} />
+        <PaymentPanel key={`p-${r.id}`} r={r} />
+        <button onClick={del} style={{ border: '1px solid #ef4444', color: '#ef4444', background: 'transparent', borderRadius: 20, padding: '6px 14px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>🗑 삭제</button>
+      </div>
     </div>
   )
 }

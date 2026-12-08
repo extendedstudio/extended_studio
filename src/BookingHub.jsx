@@ -1,7 +1,7 @@
 // 통합 예약 관리 — 채널 표시, 빠른 등록, 캘린더, 결제(계좌이체·PayPal) 관리
 import { useState } from 'react'
 import { db, auth } from './firebase'
-import { collection, addDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore'
+import { collection, addDoc, doc, updateDoc, serverTimestamp, writeBatch } from 'firebase/firestore'
 import { PAYMENT_CONFIG, CHANNELS, PAY_METHODS, PAY_STATUS } from './paymentConfig.js'
 
 const won = n => (Number(n) || 0).toLocaleString('ko-KR') + '원'
@@ -10,6 +10,11 @@ const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())
 
 export const channelOf = r => CHANNELS.find(c => c.key === (r.channel || 'app')) || CHANNELS[0]
 
+const todayYmd = () => { const d = new Date(Date.now() + 9 * 3600 * 1000); return d.toISOString().slice(0, 10) }
+// 네이버 말고 다른 경로로 들어온, 아직 지나지 않은 예약 → 네이버 예약 캘린더에서 막아야 함
+export const needsNaverBlock = r => (r.channel || 'app') !== 'naver' && r.status !== '취소' && !r.naverBlocked
+  && (r.endDate || r.startDate || r.date || '') >= todayYmd()
+
 export function ChannelBadge({ r }) {
   const c = channelOf(r)
   return (
@@ -17,7 +22,8 @@ export function ChannelBadge({ r }) {
       <span style={{ border: `1px solid ${c.color}`, color: c.color, borderRadius: 20, padding: '2px 8px', fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap' }}>
         {c.label}{r.source === 'naver-mail' ? ' 메일' : ''}
       </span>
-      {r.needsReview && <span style={{ background: '#f59e0b', color: '#fff', borderRadius: 20, padding: '2px 8px', fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap' }}>⚠ 확인 필요</span>}
+      {needsNaverBlock(r) && <span title="네이버 예약 캘린더에서 이 시간을 막아야 합니다" style={{ border: '1px dashed #03c75a', color: '#03c75a', borderRadius: 20, padding: '2px 8px', fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap' }}>🔒 네이버 막기</span>}
+            {r.needsReview && <span style={{ background: '#f59e0b', color: '#fff', borderRadius: 20, padding: '2px 8px', fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap' }}>⚠ 확인 필요</span>}
     </>
   )
 }
@@ -49,11 +55,20 @@ export function SyncTools() {
       setMsg(`캘린더 구독 링크${ok ? '를 복사했습니다' : ''}:\n${j.url}\n\n아이폰: 설정 → 캘린더 → 계정 → 계정 추가 → 기타 → 구독 캘린더 추가에 붙여넣기\n구글 캘린더(PC): 다른 캘린더 + → URL로 추가\n⚠ 이 링크를 아는 사람은 예약 일정·이름을 볼 수 있으니 공유하지 마세요.`)
     } catch (e) { setMsg('링크 받기 실패: ' + e.message) } finally { setBusy('') }
   }
+  const getCronLink = async () => {
+    setBusy('cron'); setMsg('')
+    try {
+      const j = await callApi('/api/naver-import?cronlink=1')
+      const ok = await copyText(j.url)
+      setMsg(`자동 확인 링크${ok ? '를 복사했습니다' : ''}:\n${j.url}\n\n무료 서비스 cron-job.org 에 가입 → Create cronjob → URL에 붙여넣기 → 실행 간격 15분 → 저장\n그러면 15분마다 네이버 메일을 확인하고, 새 예약·취소가 있으면 텔레그램·앱 알림이 옵니다.\n⚠ 이 링크는 공유하지 마세요.`)
+    } catch (e) { setMsg('링크 받기 실패: ' + e.message) } finally { setBusy('') }
+  }
   const b = { padding: '7px 12px', fontSize: 12, fontWeight: 700, borderRadius: 6, cursor: 'pointer', border: '1px solid #03c75a', background: 'transparent', color: '#03c75a' }
   return (
     <>
       <button style={b} disabled={!!busy} onClick={() => importMail(60)}>{busy === 'mail' ? '가져오는 중...' : '📥 네이버 메일 가져오기'}</button>
       <button style={{ ...b, borderStyle: 'dashed' }} disabled={!!busy} onClick={() => confirm('BOOKING 메일함의 1년치 네이버 예약 메일을 모두 읽어옵니다. 이미 등록된 예약은 건너뜁니다.\n진행할까요?') && importMail(365)}>1년치 전체</button>
+      <button style={{ ...b, borderColor: '#555', color: '#555' }} disabled={!!busy} onClick={getCronLink}>{busy === 'cron' ? '...' : '⏱ 자동 확인 링크'}</button>
       <button style={{ ...b, borderColor: '#111', color: '#111' }} disabled={!!busy} onClick={getLink}>{busy === 'cal' ? '...' : '📆 캘린더 구독 링크'}</button>
       {msg && <div style={{ flexBasis: '100%', fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-all', padding: '10px 12px', background: '#f4f4f3', border: '1px solid #e4e4e2', borderRadius: 6 }}>{msg}</div>}
     </>
@@ -361,6 +376,123 @@ export function PaymentPanel({ r }) {
       {missing.length > 0 && <div style={{ fontSize: 11, color: '#b45309', marginTop: 8 }}>⚠ {missing.join('·')} 정보가 비어 있습니다 (src/paymentConfig.js)</div>}
       {r.paidAt && <div style={{ fontSize: 11, color: '#555', marginTop: 8 }}>입금확인 {new Date(r.paidAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}</div>}
       {msg && <div style={{ fontSize: 12, marginTop: 8, whiteSpace: 'pre-wrap', color: '#111' }}>{msg}</div>}
+    </div>
+  )
+}
+
+
+// ─── 일괄 등록 (타임트리 등에서 옮겨오기) ───────────────────
+// 한 줄에 하나:  2026-12-12~2026-12-14 14:00~18:00 브랜드 행사 / 메모
+//   날짜 형식: 2026-12-12, 2026.12.12, 12/12(올해) · 종료일·시간은 생략 가능 · '/' 뒤는 메모
+const pad2 = n => String(n).padStart(2, '0')
+function normDate(tok, year) {
+  let m = tok.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})\.?$/)
+  if (m) return `${m[1]}-${pad2(m[2])}-${pad2(m[3])}`
+  m = tok.match(/^(\d{1,2})[/.](\d{1,2})\.?$/)
+  if (m) return `${year}-${pad2(m[1])}-${pad2(m[2])}`
+  return ''
+}
+export function parseBulkLine(line, year = new Date().getFullYear()) {
+  const raw = line.trim()
+  if (!raw) return null
+  const [main, ...memo] = raw.split(' / ')
+  const toks = main.trim().split(/\s+/)
+  const dr = (toks.shift() || '').split('~')
+  const startDate = normDate(dr[0] || '', year)
+  let endDate = dr[1] ? normDate(dr[1], startDate.slice(0, 4) || year) : ''
+  if (!endDate && dr[1] && /^\d{1,2}$/.test(dr[1])) endDate = startDate.slice(0, 8) + pad2(dr[1]) // 12-12~14
+  if (endDate && endDate < startDate && dr[1] && !/^\d{4}/.test(dr[1])) endDate = `${Number(endDate.slice(0, 4)) + 1}${endDate.slice(4)}` // 12/31~1/1 → 다음 해
+  let startTime = '', endTime = ''
+  if (toks[0] && /^\d{1,2}:\d{2}(~\d{1,2}:\d{2})?$/.test(toks[0])) {
+    const [a, b] = toks.shift().split('~')
+    startTime = a.padStart(5, '0'); endTime = b ? b.padStart(5, '0') : ''
+  }
+  const name = toks.join(' ').trim()
+  const ok = !!startDate && !!name && (!endDate || endDate >= startDate)
+  return { raw, ok, startDate, endDate: endDate || startDate, startTime, endTime, name, note: memo.join(' / ').trim() }
+}
+
+// 같은 날 시간이 겹치는 기존 예약(취소 제외) 찾기 — 시간 없는 줄은 비교하지 않음
+function existingClash(r, requests) {
+  if (!r.ok || !r.startTime) return null
+  return (requests || []).find(x => x.status !== '취소' && (x.startDate || x.date) === r.startDate && x.startTime && overlaps({ ...r, id: '__bulk' }, x)) || null
+}
+
+export function BulkAdd({ onClose, requests = [] }) {
+  const [text, setText] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [done, setDone] = useState('')
+  const [keep, setKeep] = useState({}) // 겹쳐도 넣을 줄 (raw → true)
+  const rows = text.split('\n').map(l => parseBulkLine(l)).filter(Boolean).map(r => ({ ...r, clash: existingClash(r, requests) }))
+  const good = rows.filter(r => r.ok && (!r.clash || keep[r.raw]))
+  const save = async () => {
+    if (!good.length) return
+    if (!confirm(`${good.length}건을 '타임트리' 채널로 등록합니다. 진행할까요?`)) return
+    setSaving(true)
+    try {
+      for (let i = 0; i < good.length; i += 400) {
+        const batch = writeBatch(db)
+        for (const r of good.slice(i, i + 400)) {
+          batch.set(doc(collection(db, 'requests')), {
+            channel: 'timetree', manual: true, name: r.name, phone: '', gear: [],
+            date: r.startDate, startDate: r.startDate, endDate: r.endDate, startTime: r.startTime, endTime: r.endTime,
+            note: r.note, status: '확정', createdAt: new Date().toISOString(), serverTime: serverTimestamp(),
+          })
+        }
+        await batch.commit()
+      }
+      setDone(`${good.length}건 등록 완료`); setText('')
+    } catch (e) { alert('등록 실패: ' + (e?.message || '')) } finally { setSaving(false) }
+  }
+  return (
+    <div style={{ border: '1px solid #2f9e8f', borderRadius: 12, padding: 20, marginBottom: 20, background: '#fff' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+        <b style={{ fontSize: 15 }}>⇪ 일괄 등록 (타임트리 옮기기)</b>
+        <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: '#555' }}>✕</button>
+      </div>
+      <div style={{ fontSize: 12, color: '#555', lineHeight: 1.7, marginBottom: 8 }}>
+        한 줄에 하나씩 · 예) <code>2026-12-12~2026-12-14 브랜드 행사 / 라인어레이</code> · <code>12/20 18:00~23:00 연말 파티</code>
+      </div>
+      <textarea value={text} onChange={e => { setText(e.target.value); setDone('') }} placeholder="여기에 붙여넣기"
+        style={{ width: '100%', minHeight: 140, background: '#f4f4f3', border: '1px solid #e4e4e2', borderRadius: 8, padding: 10, fontSize: 13, fontFamily: 'monospace' }} />
+      {rows.length > 0 && (
+        <div style={{ marginTop: 10, maxHeight: 220, overflow: 'auto', fontSize: 12, border: '1px solid #eee', borderRadius: 8 }}>
+          {rows.map((r, i) => (
+            <div key={i} style={{ padding: '6px 10px', borderBottom: '1px solid #f2f2f2', color: r.ok ? '#111' : '#b91c1c' }}>
+              {!r.ok ? `✕ 날짜를 읽지 못함: ${r.raw}` : r.clash && !keep[r.raw] ? (
+                <span style={{ color: '#9a9a9a' }}>⊘ 제외 — 이미 있는 예약과 겹침: {r.clash.name} ({channelOf(r.clash).label}{r.clash.startTime ? ` ${r.clash.startTime}` : ''}) · {r.startDate} {r.startTime} {r.name}
+                  <button onClick={() => setKeep(k => ({ ...k, [r.raw]: true }))} style={{ marginLeft: 8, fontSize: 11, border: '1px solid #ccc', background: 'transparent', borderRadius: 4, cursor: 'pointer' }}>그래도 넣기</button></span>
+              ) : `✓ ${r.startDate}${r.endDate !== r.startDate ? ` ~ ${r.endDate}` : ''}${r.startTime ? ` ${r.startTime}${r.endTime ? `~${r.endTime}` : ''}` : ''} · ${r.name}${r.note ? ` (${r.note})` : ''}`}
+            </div>
+          ))}
+        </div>
+      )}
+      <button className="btn-gold" disabled={saving || !good.length} onClick={save} style={{ marginTop: 12, width: '100%', padding: 12 }}>
+        {saving ? '등록 중...' : `${good.length}건 등록`}
+      </button>
+      {rows.some(r => r.clash && !keep[r.raw]) && <div style={{ marginTop: 8, fontSize: 12, color: '#555' }}>겹치는 {rows.filter(r => r.clash && !keep[r.raw]).length}건은 자동으로 뺐습니다 (네이버 예약 등으로 이미 등록됨)</div>}
+      {done && <div style={{ marginTop: 8, fontSize: 12, color: '#22c55e' }}>{done}</div>}
+    </div>
+  )
+}
+
+
+// ─── 네이버 예약 캘린더에서 막기 (자동 연동 불가 → 바로가기 + 완료 체크) ───────
+export function NaverBlock({ r }) {
+  if ((r.channel || 'app') === 'naver' || r.status === '취소') return null
+  const toggle = async () => {
+    try { await updateDoc(doc(db, 'requests', r.id), { naverBlocked: !r.naverBlocked, naverBlockedAt: new Date().toISOString() }) }
+    catch (e) { alert('저장 실패: ' + (e?.message || '')) }
+  }
+  return (
+    <div onClick={e => e.stopPropagation()} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12, marginBottom: 12, padding: '8px 10px', border: '1px dashed #03c75a', borderRadius: 8 }}>
+      <span>🔒 네이버 예약 캘린더</span>
+      <a href={PAYMENT_CONFIG.naverCalendarUrl} target="_blank" rel="noreferrer" style={{ color: '#03c75a', fontWeight: 700 }}>열기 →</a>
+      <span style={{ color: '#555' }}>{(r.startDate || r.date)}{r.endDate && r.endDate !== r.startDate ? `~${r.endDate}` : ''}{r.startTime ? ` ${r.startTime}${r.endTime ? `~${r.endTime}` : ''}` : ''}</span>
+      <div style={{ flex: 1 }} />
+      <button onClick={toggle} style={{ border: `1px solid ${r.naverBlocked ? '#22c55e' : '#ccc'}`, background: r.naverBlocked ? '#22c55e' : 'transparent', color: r.naverBlocked ? '#fff' : '#555', borderRadius: 20, padding: '4px 12px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
+        {r.naverBlocked ? '✓ 막음' : '막았으면 체크'}
+      </button>
     </div>
   )
 }

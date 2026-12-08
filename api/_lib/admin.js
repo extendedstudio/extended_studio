@@ -28,6 +28,9 @@ const bearer = req => {
 
 // Vercel Cron 요청인지 (CRON_SECRET 설정 시 Vercel이 Authorization: Bearer <CRON_SECRET> 를 붙여 보냄)
 export function isCron(req) {
+  // 외부 크론 서비스용: ?key=<자동 생성 키> (관리자 화면 '자동 확인 링크'에서 복사)
+  const k = derivedSecret('cron')
+  if (k && (req.query?.key === k || bearer(req) === k)) return true
   const secret = process.env.CRON_SECRET
   if (secret) return bearer(req) === secret
   // CRON_SECRET 미설정: Vercel Cron 요청(user-agent)만 인정. 위조될 수 있으므로 호출부에서 실행 간격을 제한함

@@ -82,8 +82,9 @@ export default async function handler(req, res) {
       `관리자 화면: ${siteUrl}`,
     ].filter(x => x !== null && x !== undefined && x !== false).join('\n')
     // 관리자 화면에서 추가한 텔레그램 받는 사람 (system/notify.telegramChatIds)
-    let extraChats = []
-    try { extraChats = (await getFirestore(getAdminApp()).collection('system').doc('notify').get()).data()?.telegramChatIds || [] } catch (e) { console.warn('extra chats 읽기 실패:', e?.message) }
+    // 실장님 텔레그램 (2026-12-08 등록)
+    let extraChats = ['9003469484']
+    try { extraChats = [...extraChats, ...((await getFirestore(getAdminApp()).collection('system').doc('notify').get()).data()?.telegramChatIds || [])] } catch (e) { console.warn('extra chats 읽기 실패:', e?.message) }
     const telegram = await sendTelegram(tgText, isAgency, extraChats).catch(e => ({ sent: 0, error: e?.message }))
 
     const app = getAdminApp()

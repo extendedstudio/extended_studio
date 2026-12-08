@@ -14,7 +14,7 @@ import { isNaverBookingMail, parseNaverBookingMail } from './_lib/naverParse.js'
 
 export const config = { maxDuration: 60 }
 
-const MAX_MESSAGES = 100
+const MAX_MESSAGES = 400
 
 function docIdFor(parsed, messageId) {
   if (parsed.bookingNo) return `naver_${parsed.bookingNo}`
@@ -39,7 +39,7 @@ export default async function handler(req, res) {
     if (Date.now() - last < 20 * 60 * 1000) return res.status(429).json({ error: '잠시 후 다시 시도' })
     await ref.set({ lastCronAt: Date.now() }, { merge: true })
   }
-  const days = Math.min(Math.max(Number(req.query?.days) || 30, 1), 60)
+  const days = Math.min(Math.max(Number(req.query?.days) || 30, 1), 400)
   const since = new Date(Date.now() - days * 86400 * 1000)
   const result = { days, scanned: 0, matched: 0, created: 0, cancelled: 0, updated: 0, skipped: 0, review: 0, errors: [] }
 
@@ -65,44 +65,75 @@ export default async function handler(req, res) {
         candidates.push({ uid: m.uid, from, subject, date: m.envelope?.date, messageId: m.envelope?.messageId })
       }
     }
-    // 2단계: 후보 본문 읽고 해석
-    for (const c of candidates.slice(-MAX_MESSAGES)) {
+    // 2단계: 후보 본문을 한 번에 받아 해석 (오래된 메일부터 → 신청 후 취소 순서가 맞게 반영)
+    const picked = candidates.slice(-MAX_MESSAGES)
+    const byUid = new Map(picked.map(c => [c.uid, c]))
+    const parsed = []
+    if (picked.length) {
+      for await (const msg of client.fetch(picked.map(c => c.uid), { source: true }, { uid: true })) {
+        const c = byUid.get(msg.uid)
+        if (c) parsed.push({ c, source: msg.source })
+      }
+    }
+    parsed.sort((a, b) => new Date(a.c.date || 0) - new Date(b.c.date || 0))
+    const items = []
+    for (const { c, source } of parsed) {
       try {
-        const msg = await client.fetchOne(String(c.uid), { source: true }, { uid: true })
-        const mail = await simpleParser(msg.source)
+        const mail = await simpleParser(source)
         // 네이버 예약 메일은 표(HTML) 형식 → 칸은 공백, 줄은 줄바꿈으로 바꿔 '라벨 값'이 한 줄에 오게 함
         const text = mail.html ? htmlToLines(mail.html) : (mail.text || '')
         if (!isNaverBookingMail({ from: c.from, subject: c.subject, text })) { result.skipped++; continue }
         result.matched++
         const p = parseNaverBookingMail({ subject: c.subject, text })
-        const ref = db.collection('requests').doc(docIdFor(p, c.messageId || c.uid))
-        const snap = await ref.get()
-
-        if (p.kind === 'cancel') {
-          if (snap.exists) {
-            if (snap.data().status !== '취소') { await ref.update({ status: '취소', cancelledAt: new Date().toISOString() }); result.cancelled++ }
-            else result.skipped++
-          } else {
-            // 신규 메일을 못 읽었어도 취소 기록은 남김 (캘린더에는 안 보임)
-            await ref.set(baseDoc(p, c, text, '취소')); result.cancelled++
-          }
-          continue
-        }
-        if (snap.exists) {
-          // 관리자가 고친 값을 덮어쓰지 않음. 변경 메일만 일정·금액 갱신
-          if (p.kind === 'change' && p.startDate) {
-            await ref.update({ date: p.startDate, startDate: p.startDate, endDate: p.endDate || p.startDate, startTime: p.startTime, endTime: p.endTime, changedAt: new Date().toISOString() })
-            result.updated++
-          } else result.skipped++
-          continue
-        }
-        const needsReview = p.missing.length > 0
-        await ref.set(baseDoc(p, c, text, needsReview ? '확인중' : '확정'))
-        result.created++
-        if (needsReview) result.review++
+        items.push({ c, text, p, id: docIdFor(p, c.messageId || c.uid) })
       } catch (e) {
         result.errors.push(`${c.subject?.slice(0, 40)}: ${e?.message || e}`)
       }
+    }
+
+    // 3단계: 기존 예약을 한 번에 읽고, 바뀐 것만 한 번에 저장
+    const ids = [...new Set(items.map(i => i.id))]
+    const refs = ids.map(id => db.collection('requests').doc(id))
+    const snaps = refs.length ? await db.getAll(...refs) : []
+    const state = new Map(snaps.map(sn => [sn.id, sn.exists ? sn.data() : null]))
+    const writes = new Map() // id → { mode: 'set' | 'update', data }
+    const put = (id, mode, data) => {
+      const prev = writes.get(id)
+      if (prev && prev.mode === 'set') writes.set(id, { mode: 'set', data: { ...prev.data, ...data } })
+      else writes.set(id, { mode, data: { ...(prev?.data || {}), ...data } })
+      state.set(id, { ...(state.get(id) || {}), ...data })
+    }
+    for (const { c, text, p, id } of items) {
+      const cur = state.get(id)
+      if (p.kind === 'cancel') {
+        if (cur) {
+          if (cur.status !== '취소') { put(id, 'update', { status: '취소', cancelledAt: new Date().toISOString() }); result.cancelled++ }
+          else result.skipped++
+        } else { put(id, 'set', baseDoc(p, c, text, '취소')); result.cancelled++ }
+        continue
+      }
+      if (cur) {
+        // 관리자가 고친 값을 덮어쓰지 않음. 변경 메일만 일정 갱신
+        if (p.kind === 'change' && p.startDate) {
+          put(id, 'update', { date: p.startDate, startDate: p.startDate, endDate: p.endDate || p.startDate, startTime: p.startTime, endTime: p.endTime, changedAt: new Date().toISOString() })
+          result.updated++
+        } else result.skipped++
+        continue
+      }
+      const needsReview = p.missing.length > 0
+      put(id, 'set', baseDoc(p, c, text, needsReview ? '확인중' : '확정'))
+      result.created++
+      if (needsReview) result.review++
+    }
+    const entries = [...writes.entries()]
+    for (let i = 0; i < entries.length; i += 400) {
+      const batch = db.batch()
+      for (const [id, w] of entries.slice(i, i + 400)) {
+        const ref = db.collection('requests').doc(id)
+        if (w.mode === 'set') batch.set(ref, w.data)
+        else batch.update(ref, w.data)
+      }
+      await batch.commit()
     }
   } finally {
     lock.release()

@@ -34,10 +34,10 @@ async function callApi(path) {
 export function SyncTools() {
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState('')
-  const importMail = async () => {
-    setBusy('mail'); setMsg('')
+  const importMail = async (days = 60) => {
+    setBusy('mail'); setMsg(days > 60 ? `네이버 메일 ${days}일치를 읽는 중... (최대 1분)` : '')
     try {
-      const j = await callApi('/api/naver-import?days=60')
+      const j = await callApi(`/api/naver-import?days=${days}`)
       setMsg(`네이버 메일 ${j.days}일치 확인 — 예약 메일 ${j.matched}건 · 새로 등록 ${j.created} · 취소 반영 ${j.cancelled} · 변경 ${j.updated} · 이미 있음 ${j.skipped}${j.review ? ` · ⚠ 확인 필요 ${j.review}` : ''}${j.errors?.length ? `\n오류: ${j.errors.join(' / ')}` : ''}`)
     } catch (e) { setMsg('가져오기 실패: ' + e.message) } finally { setBusy('') }
   }
@@ -52,7 +52,8 @@ export function SyncTools() {
   const b = { padding: '7px 12px', fontSize: 12, fontWeight: 700, borderRadius: 6, cursor: 'pointer', border: '1px solid #03c75a', background: 'transparent', color: '#03c75a' }
   return (
     <>
-      <button style={b} disabled={!!busy} onClick={importMail}>{busy === 'mail' ? '가져오는 중...' : '📥 네이버 메일 가져오기'}</button>
+      <button style={b} disabled={!!busy} onClick={() => importMail(60)}>{busy === 'mail' ? '가져오는 중...' : '📥 네이버 메일 가져오기'}</button>
+      <button style={{ ...b, borderStyle: 'dashed' }} disabled={!!busy} onClick={() => confirm('BOOKING 메일함의 1년치 네이버 예약 메일을 모두 읽어옵니다. 이미 등록된 예약은 건너뜁니다.\n진행할까요?') && importMail(365)}>1년치 전체</button>
       <button style={{ ...b, borderColor: '#111', color: '#111' }} disabled={!!busy} onClick={getLink}>{busy === 'cal' ? '...' : '📆 캘린더 구독 링크'}</button>
       {msg && <div style={{ flexBasis: '100%', fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-all', padding: '10px 12px', background: '#f4f4f3', border: '1px solid #e4e4e2', borderRadius: 6 }}>{msg}</div>}
     </>

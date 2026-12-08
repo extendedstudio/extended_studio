@@ -51,7 +51,11 @@ export async function requireAdmin(req) {
   try {
     const decoded = await getAuth(getAdminApp()).verifyIdToken(token)
     const email = String(decoded.email || '').toLowerCase()
-    if (!adminEmails().includes(email)) return { ok: false, status: 403, error: '권한이 없습니다' }
+    if (!adminEmails().includes(email)) {
+      // 관리자 화면에서 추가한 관리자 (system/admins)
+      const extra = (await adminDb().collection('system').doc('admins').get()).data()?.emails || []
+      if (!extra.map(e => String(e).toLowerCase()).includes(email)) return { ok: false, status: 403, error: '권한이 없습니다' }
+    }
     return { ok: true, email }
   } catch (e) {
     return { ok: false, status: 401, error: '로그인 확인 실패: ' + (e?.message || '') }

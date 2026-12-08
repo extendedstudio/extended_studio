@@ -1,5 +1,5 @@
 // 통합 예약 관리 — 채널 표시, 빠른 등록, 캘린더, 결제(계좌이체·PayPal) 관리
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { db, auth } from './firebase'
 import { collection, addDoc, doc, updateDoc, serverTimestamp, writeBatch } from 'firebase/firestore'
 import { PAYMENT_CONFIG, CHANNELS, PAY_METHODS, PAY_STATUS } from './paymentConfig.js'
@@ -29,9 +29,9 @@ export function ChannelBadge({ r }) {
 }
 
 // ─── 네이버 메일 가져오기 · 캘린더 구독 링크 ───────────────
-async function callApi(path) {
+async function callApi(path, body) {
   const token = await auth.currentUser?.getIdToken()
-  const r = await fetch(path, { method: 'POST', headers: { Authorization: `Bearer ${token || ''}` } })
+  const r = await fetch(path, { method: 'POST', headers: { Authorization: `Bearer ${token || ''}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined })
   const j = await r.json().catch(() => ({ error: `서버 응답 오류 (HTTP ${r.status}) — 이 주소에서는 서버 기능이 없을 수 있습니다 (Vercel 배포에서만 동작)` }))
   if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`)
   return j
@@ -40,6 +40,16 @@ async function callApi(path) {
 export function SyncTools() {
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState('')
+  // 관리자 화면을 열 때 최근 7일 네이버 메일 자동 확인 (기기당 10분에 한 번)
+  useEffect(() => {
+    let last = 0
+    try { last = Number(localStorage.getItem('naver_auto_import') || 0) } catch { /* 저장소 없음 */ }
+    if (Date.now() - last < 10 * 60 * 1000) return
+    try { localStorage.setItem('naver_auto_import', String(Date.now())) } catch { /* 무시 */ }
+    callApi('/api/naver-import?days=7').then(j => {
+      if (j.created || j.cancelled || j.updated) setMsg(`네이버 메일 자동 확인 — 새 예약 ${j.created} · 취소 ${j.cancelled} · 변경 ${j.updated}`)
+    }).catch(() => { /* 조용히 실패 (버튼으로 다시 시도 가능) */ })
+  }, [])
   const importMail = async (days = 60) => {
     setBusy('mail'); setMsg(days > 60 ? `네이버 메일 ${days}일치를 읽는 중... (최대 1분)` : '')
     try {
@@ -63,11 +73,32 @@ export function SyncTools() {
       setMsg(`자동 확인 링크${ok ? '를 복사했습니다' : ''}:\n${j.url}\n\n무료 서비스 cron-job.org 에 가입 → Create cronjob → URL에 붙여넣기 → 실행 간격 15분 → 저장\n그러면 15분마다 네이버 메일을 확인하고, 새 예약·취소가 있으면 텔레그램·앱 알림이 옵니다.\n⚠ 이 링크는 공유하지 마세요.`)
     } catch (e) { setMsg('링크 받기 실패: ' + e.message) } finally { setBusy('') }
   }
+  const addAdmin = async () => {
+    const email = (prompt('관리자로 추가할 이메일 (이 사람은 예약·결제·연락처를 모두 보고 수정할 수 있습니다)') || '').trim()
+    if (!email) return
+    setBusy('admin'); setMsg('')
+    try {
+      const pv = await callApi('/api/admin-users', { action: 'preview', email })
+      if (pv.already) {
+        if (!confirm(`${email} 은(는) 이미 보안 규칙에 있습니다. 로그인 계정 확인과 비밀번호 설정 링크만 만들까요?`)) return
+      } else if (!pv.found) {
+        setMsg('보안 규칙에서 관리자 이메일 목록을 찾지 못해 자동으로 추가할 수 없습니다. Firebase 콘솔에서 규칙을 직접 고쳐야 합니다.\n\n현재 규칙:\n' + pv.before)
+        return
+      } else {
+        const changed = pv.after.split('\n').filter((l, i) => l !== pv.before.split('\n')[i]).join('\n')
+        if (!confirm(`Firestore 보안 규칙에 ${email} 을(를) 관리자로 추가합니다.\n\n바뀌는 줄:\n${changed}\n\n진행할까요?`)) return
+      }
+      const j = await callApi('/api/admin-users', { action: 'apply', email })
+      const ok = await copyText(j.resetLink)
+      setMsg(`✓ ${email} 관리자 등록 완료${j.created ? ' (새 로그인 계정 생성)' : ''}${j.rulesChanged ? ' · 보안 규칙 반영' : ''}\n\n비밀번호 설정 링크${ok ? '를 복사했습니다' : ''} — 실장님께 카톡으로 보내주세요:\n${j.resetLink}\n\n실장님: 링크에서 비밀번호 정하기 → extended-studio.vercel.app/?page=admin 에서 이메일·비밀번호로 로그인 → 🔔 알림 활성화\n⚠ 링크는 일정 시간이 지나면 만료됩니다. 만료되면 이 버튼을 다시 누르세요.`)
+    } catch (e) { setMsg('관리자 추가 실패: ' + e.message) } finally { setBusy('') }
+  }
   const b = { padding: '7px 12px', fontSize: 12, fontWeight: 700, borderRadius: 6, cursor: 'pointer', border: '1px solid #03c75a', background: 'transparent', color: '#03c75a' }
   return (
     <>
       <button style={b} disabled={!!busy} onClick={() => importMail(60)}>{busy === 'mail' ? '가져오는 중...' : '📥 네이버 메일 가져오기'}</button>
       <button style={{ ...b, borderStyle: 'dashed' }} disabled={!!busy} onClick={() => confirm('BOOKING 메일함의 1년치 네이버 예약 메일을 모두 읽어옵니다. 이미 등록된 예약은 건너뜁니다.\n진행할까요?') && importMail(365)}>1년치 전체</button>
+      <button style={{ ...b, borderColor: '#555', color: '#555' }} disabled={!!busy} onClick={addAdmin}>{busy === 'admin' ? '...' : '👤 관리자 추가'}</button>
       <button style={{ ...b, borderColor: '#555', color: '#555' }} disabled={!!busy} onClick={getCronLink}>{busy === 'cron' ? '...' : '⏱ 자동 확인 링크'}</button>
       <button style={{ ...b, borderColor: '#111', color: '#111' }} disabled={!!busy} onClick={getLink}>{busy === 'cal' ? '...' : '📆 캘린더 구독 링크'}</button>
       {msg && <div style={{ flexBasis: '100%', fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-all', padding: '10px 12px', background: '#f4f4f3', border: '1px solid #e4e4e2', borderRadius: 6 }}>{msg}</div>}
@@ -117,6 +148,11 @@ export function PayBadge({ r }) {
       {r.paymentStatus}{r.paymentMethod ? ` · ${r.paymentMethod}` : ''}
     </span>
   )
+}
+
+// 새 일정 알림 (텔레그램·앱 푸시) — 실패해도 등록에는 영향 없음
+function notifyNew(payload) {
+  try { fetch('/api/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'manual', ...payload }) }).catch(() => {}) } catch { /* 무시 */ }
 }
 
 // ─── 일정 겹침 판정 ─────────────────────────────────────
@@ -179,6 +215,8 @@ export function QuickAdd({ requests, onClose }) {
         serverTime: serverTimestamp(),
         manual: true,
       })
+      const ch = CHANNELS.find(c => c.key === f.channel)
+      notifyNew({ name: `${f.name.trim()} (${ch?.label || f.channel})`, date: `${f.startDate}${draft.endDate !== f.startDate ? `~${draft.endDate}` : ''}${f.startTime ? ` ${f.startTime}${f.endTime ? `~${f.endTime}` : ''}` : ''}`, note: f.note.trim(), ...(f.channel === 'naver' ? { kind: 'naver' } : {}) })
       onClose()
     } catch (e) {
       alert('등록 실패: ' + (e?.message || ''))
@@ -441,6 +479,7 @@ export function BulkAdd({ onClose, requests = [] }) {
         }
         await batch.commit()
       }
+      notifyNew({ name: `일괄 등록 ${good.length}건`, date: `${good[0].startDate} ~ ${good[good.length - 1].startDate}`, note: good.slice(0, 6).map(r => `${r.startDate.slice(5)} ${r.name}`).join(' / ') + (good.length > 6 ? ` 외 ${good.length - 6}건` : '') })
       setDone(`${good.length}건 등록 완료`); setText('')
     } catch (e) { alert('등록 실패: ' + (e?.message || '')) } finally { setSaving(false) }
   }

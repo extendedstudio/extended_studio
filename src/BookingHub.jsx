@@ -1,7 +1,7 @@
 // 통합 예약 관리 — 채널 표시, 빠른 등록, 캘린더, 결제(계좌이체·PayPal) 관리
 import { useState } from 'react'
 import { db, auth } from './firebase'
-import { collection, addDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore'
+import { collection, addDoc, doc, updateDoc, serverTimestamp, writeBatch } from 'firebase/firestore'
 import { PAYMENT_CONFIG, CHANNELS, PAY_METHODS, PAY_STATUS } from './paymentConfig.js'
 
 const won = n => (Number(n) || 0).toLocaleString('ko-KR') + '원'
@@ -361,6 +361,91 @@ export function PaymentPanel({ r }) {
       {missing.length > 0 && <div style={{ fontSize: 11, color: '#b45309', marginTop: 8 }}>⚠ {missing.join('·')} 정보가 비어 있습니다 (src/paymentConfig.js)</div>}
       {r.paidAt && <div style={{ fontSize: 11, color: '#555', marginTop: 8 }}>입금확인 {new Date(r.paidAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}</div>}
       {msg && <div style={{ fontSize: 12, marginTop: 8, whiteSpace: 'pre-wrap', color: '#111' }}>{msg}</div>}
+    </div>
+  )
+}
+
+
+// ─── 일괄 등록 (타임트리 등에서 옮겨오기) ───────────────────
+// 한 줄에 하나:  2026-12-12~2026-12-14 14:00~18:00 브랜드 행사 / 메모
+//   날짜 형식: 2026-12-12, 2026.12.12, 12/12(올해) · 종료일·시간은 생략 가능 · '/' 뒤는 메모
+const pad2 = n => String(n).padStart(2, '0')
+function normDate(tok, year) {
+  let m = tok.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})\.?$/)
+  if (m) return `${m[1]}-${pad2(m[2])}-${pad2(m[3])}`
+  m = tok.match(/^(\d{1,2})[/.](\d{1,2})\.?$/)
+  if (m) return `${year}-${pad2(m[1])}-${pad2(m[2])}`
+  return ''
+}
+export function parseBulkLine(line, year = new Date().getFullYear()) {
+  const raw = line.trim()
+  if (!raw) return null
+  const [main, ...memo] = raw.split(' / ')
+  const toks = main.trim().split(/\s+/)
+  const dr = (toks.shift() || '').split('~')
+  const startDate = normDate(dr[0] || '', year)
+  let endDate = dr[1] ? normDate(dr[1], startDate.slice(0, 4) || year) : ''
+  if (!endDate && dr[1] && /^\d{1,2}$/.test(dr[1])) endDate = startDate.slice(0, 8) + pad2(dr[1]) // 12-12~14
+  if (endDate && endDate < startDate && dr[1] && !/^\d{4}/.test(dr[1])) endDate = `${Number(endDate.slice(0, 4)) + 1}${endDate.slice(4)}` // 12/31~1/1 → 다음 해
+  let startTime = '', endTime = ''
+  if (toks[0] && /^\d{1,2}:\d{2}(~\d{1,2}:\d{2})?$/.test(toks[0])) {
+    const [a, b] = toks.shift().split('~')
+    startTime = a.padStart(5, '0'); endTime = b ? b.padStart(5, '0') : ''
+  }
+  const name = toks.join(' ').trim()
+  const ok = !!startDate && !!name && (!endDate || endDate >= startDate)
+  return { raw, ok, startDate, endDate: endDate || startDate, startTime, endTime, name, note: memo.join(' / ').trim() }
+}
+
+export function BulkAdd({ onClose }) {
+  const [text, setText] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [done, setDone] = useState('')
+  const rows = text.split('\n').map(l => parseBulkLine(l)).filter(Boolean)
+  const good = rows.filter(r => r.ok)
+  const save = async () => {
+    if (!good.length) return
+    if (!confirm(`${good.length}건을 '타임트리' 채널로 등록합니다. 진행할까요?`)) return
+    setSaving(true)
+    try {
+      for (let i = 0; i < good.length; i += 400) {
+        const batch = writeBatch(db)
+        for (const r of good.slice(i, i + 400)) {
+          batch.set(doc(collection(db, 'requests')), {
+            channel: 'timetree', manual: true, name: r.name, phone: '', gear: [],
+            date: r.startDate, startDate: r.startDate, endDate: r.endDate, startTime: r.startTime, endTime: r.endTime,
+            note: r.note, status: '확정', createdAt: new Date().toISOString(), serverTime: serverTimestamp(),
+          })
+        }
+        await batch.commit()
+      }
+      setDone(`${good.length}건 등록 완료`); setText('')
+    } catch (e) { alert('등록 실패: ' + (e?.message || '')) } finally { setSaving(false) }
+  }
+  return (
+    <div style={{ border: '1px solid #2f9e8f', borderRadius: 12, padding: 20, marginBottom: 20, background: '#fff' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+        <b style={{ fontSize: 15 }}>⇪ 일괄 등록 (타임트리 옮기기)</b>
+        <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: '#555' }}>✕</button>
+      </div>
+      <div style={{ fontSize: 12, color: '#555', lineHeight: 1.7, marginBottom: 8 }}>
+        한 줄에 하나씩 · 예) <code>2026-12-12~2026-12-14 브랜드 행사 / 라인어레이</code> · <code>12/20 18:00~23:00 연말 파티</code>
+      </div>
+      <textarea value={text} onChange={e => { setText(e.target.value); setDone('') }} placeholder="여기에 붙여넣기"
+        style={{ width: '100%', minHeight: 140, background: '#f4f4f3', border: '1px solid #e4e4e2', borderRadius: 8, padding: 10, fontSize: 13, fontFamily: 'monospace' }} />
+      {rows.length > 0 && (
+        <div style={{ marginTop: 10, maxHeight: 220, overflow: 'auto', fontSize: 12, border: '1px solid #eee', borderRadius: 8 }}>
+          {rows.map((r, i) => (
+            <div key={i} style={{ padding: '6px 10px', borderBottom: '1px solid #f2f2f2', color: r.ok ? '#111' : '#b91c1c' }}>
+              {r.ok ? `✓ ${r.startDate}${r.endDate !== r.startDate ? ` ~ ${r.endDate}` : ''}${r.startTime ? ` ${r.startTime}${r.endTime ? `~${r.endTime}` : ''}` : ''} · ${r.name}${r.note ? ` (${r.note})` : ''}` : `✕ 날짜를 읽지 못함: ${r.raw}`}
+            </div>
+          ))}
+        </div>
+      )}
+      <button className="btn-gold" disabled={saving || !good.length} onClick={save} style={{ marginTop: 12, width: '100%', padding: 12 }}>
+        {saving ? '등록 중...' : `${good.length}건 등록`}
+      </button>
+      {done && <div style={{ marginTop: 8, fontSize: 12, color: '#22c55e' }}>{done}</div>}
     </div>
   )
 }

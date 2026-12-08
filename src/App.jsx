@@ -5,7 +5,7 @@ import { collection, onSnapshot, doc, updateDoc, addDoc, deleteDoc, setDoc, serv
 import './index.css'
 import AgencyAdmin from './AgencyAdmin.jsx'
 import { AGENCY_DIRECTOR, AGENCY_ROLES } from './agencyConfig.js'
-import { ChannelBadge, PayBadge, QuickAdd, CalendarView, PaymentPanel, SyncTools, EditPanel, conflictsOf, channelOf } from './BookingHub.jsx'
+import { ChannelBadge, PayBadge, QuickAdd, CalendarView, PaymentPanel, SyncTools, EditPanel, BulkAdd, conflictsOf, channelOf } from './BookingHub.jsx'
 import { CHANNELS } from './paymentConfig.js'
 
 const $ = {
@@ -1967,6 +1967,7 @@ function Admin() {
   const [adminTab, setAdminTab] = useState('requests')
   const [reqView, setReqView] = useState('list') // 'list' | 'calendar'
   const [showQuick, setShowQuick] = useState(false)
+  const [showBulk, setShowBulk] = useState(false)
   const [chFilter, setChFilter] = useState('all')
   // 접근 범위: 'checking' | 'full'(전체 관리자) | 'agency'(에이전시 전용)
   // 이메일 목록을 공개 코드에 두지 않기 위해, 예약 데이터 읽기 권한이 있는지로 판별 (권한 자체는 Firestore 규칙이 결정)
@@ -2281,6 +2282,7 @@ function Admin() {
               <button key={k} onClick={() => setReqView(k)} style={{ padding: '7px 14px', fontSize: 12, fontWeight: 700, borderRadius: 6, cursor: 'pointer', border: `1px solid ${reqView === k ? '#111' : '#e4e4e2'}`, background: reqView === k ? '#111' : 'transparent', color: reqView === k ? '#fff' : '#555' }}>{l}</button>
             ))}
             <button onClick={() => setShowQuick(v => !v)} className="btn-gold" style={{ padding: '7px 14px', fontSize: 12 }}>＋ 빠른 등록</button>
+            <button onClick={() => setShowBulk(v => !v)} style={{ padding: '7px 12px', fontSize: 12, fontWeight: 700, borderRadius: 6, cursor: 'pointer', border: '1px solid #2f9e8f', background: 'transparent', color: '#2f9e8f' }}>⇪ 일괄 등록</button>
             <SyncTools />
             <div style={{ flex: 1 }} />
             <select value={chFilter} onChange={e => setChFilter(e.target.value)} style={{ padding: '7px 10px', fontSize: 12, borderRadius: 6, border: '1px solid #e4e4e2', fontFamily: 'inherit' }}>
@@ -2291,6 +2293,7 @@ function Admin() {
             </select>
           </div>
           {showQuick && <QuickAdd requests={requests} onClose={() => setShowQuick(false)} />}
+          {showBulk && <BulkAdd onClose={() => setShowBulk(false)} />}
           {reqView === 'calendar' ? (
             <CalendarView requests={requests} onPick={r => { setSelected(r); setReqView('list'); setChFilter('all') }} />
           ) : requests.length === 0 ? (

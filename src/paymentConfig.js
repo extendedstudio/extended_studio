@@ -17,6 +17,7 @@ export const CHANNELS = [
   { key: 'instagram', label: '인스타 DM', color: '#d62976' },
   { key: 'kakao', label: '카톡', color: '#c9a400' },
   { key: 'phone', label: '전화·기타', color: '#6f6f6f' },
+  { key: 'timetree', label: '타임트리', color: '#2f9e8f' },
 ]
 
 export const PAY_METHODS = ['계좌이체', 'PayPal', '네이버페이', '현장결제', '기타']

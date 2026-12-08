@@ -58,12 +58,16 @@ export function parseNaverBookingMail({ subject = '', text = '' }) {
   name = name.replace(/\s*(고객님|님)(\s.*)?$/, '').replace(/\s{2,}.*/, '').replace(/[|,].*$/, '').trim().slice(0, 30)
   const phone = (field(t, ['연락처', '전화\\s*번호', '휴대폰\\s*번호?', '휴대전화'], '(0\\d{1,2}[\\- .]?[\\d*]{3,4}[\\- .]?\\d{4})') || '').replace(/[ .]/g, '-')
   const product = field(t, ['예약\\s*상품', '상품\\s*명', '이용\\s*상품', '예약\\s*메뉴', '상품'])
-  const amountStr = field(t, ['총\\s*결제\\s*금액', '결제\\s*예정\\s*금액', '결제\\s*금액', '이용\\s*금액', '금액'], '([\\d,]+)\\s*원')
-  const amount = Number(amountStr.replace(/,/g, '')) || 0
+  // 예: '결제금액 YOUTUBE RECORDING POST(1) 50,000원 = 50,000원' → 줄의 마지막 금액(합계)
+  const amountLine = field(t, ['총\\s*결제\\s*금액', '결제\\s*예정\\s*금액', '결제\\s*금액', '이용\\s*금액', '금액'], '([^\\n\\r]{1,200})')
+  const wons = [...amountLine.matchAll(/([\d,]+)\s*원/g)].map(m => Number(m[1].replace(/,/g, '')) || 0)
+  const amount = wons.length ? wons[wons.length - 1] : 0
+  const request = field(t, ['요청\\s*사항'], '([^\\n\\r]{1,200})').replace(/^-$/, '')
+  const payMethod = field(t, ['결제\\s*수단'], '([^\\n\\r]{1,40})')
   const whenLine = field(t, ['이용\\s*일시', '예약\\s*일시', '방문\\s*일시', '이용\\s*일자', '이용\\s*일', '예약\\s*일자', '일시', '일정'], '([^\\n\\r]{4,80})')
   let when = parseWhen(whenLine)
   if (!when.startDate) when = parseWhen(t) // 라벨을 못 찾으면 본문 첫 날짜
-  const paid = /(결제\s*완료|결제가\s*완료|결제완료|선결제)/.test(t)
+  const paid = /(결제\s*상태\s*[:：]?\s*결제\s*완료|결제가\s*완료|선결제)/.test(t) || (/결제\s*완료/.test(t) && !/(미결제|결제\s*대기|현장\s*결제)/.test(t))
   const missing = ['startDate', 'name'].filter(k => !(k === 'startDate' ? when.startDate : name))
-  return { kind, bookingNo, name, phone, product, amount, paid, ...when, missing }
+  return { kind, bookingNo, name, phone, product, amount, paid, request, payMethod, ...when, missing }
 }

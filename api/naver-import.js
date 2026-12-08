@@ -14,7 +14,7 @@ import { isNaverBookingMail, parseNaverBookingMail } from './_lib/naverParse.js'
 
 export const config = { maxDuration: 60 }
 
-const MAX_MESSAGES = 60
+const MAX_MESSAGES = 100
 
 function docIdFor(parsed, messageId) {
   if (parsed.bookingNo) return `naver_${parsed.bookingNo}`
@@ -32,7 +32,7 @@ export default async function handler(req, res) {
   if (!user || !pass) {
     return res.status(400).json({ error: '네이버 메일 설정이 없습니다. Vercel 환경변수 NAVER_IMAP_USER, NAVER_IMAP_PASS 를 넣어주세요.' })
   }
-  const days = Math.min(Math.max(Number(req.query?.days) || 14, 1), 60)
+  const days = Math.min(Math.max(Number(req.query?.days) || 30, 1), 60)
   const since = new Date(Date.now() - days * 86400 * 1000)
   const result = { days, scanned: 0, matched: 0, created: 0, cancelled: 0, updated: 0, skipped: 0, review: 0, errors: [] }
 
@@ -54,7 +54,7 @@ export default async function handler(req, res) {
       result.scanned++
       const from = (m.envelope?.from || []).map(f => `${f.name || ''} <${f.address || ''}>`).join(', ')
       const subject = m.envelope?.subject || ''
-      if (/예약/.test(subject) && (/naver|navercorp/i.test(from) || /네이버/.test(subject))) {
+      if (/naverbooking/i.test(from) || (/예약/.test(subject) && (/naver|navercorp/i.test(from) || /네이버/.test(subject)))) {
         candidates.push({ uid: m.uid, from, subject, date: m.envelope?.date, messageId: m.envelope?.messageId })
       }
     }
@@ -63,7 +63,8 @@ export default async function handler(req, res) {
       try {
         const msg = await client.fetchOne(String(c.uid), { source: true }, { uid: true })
         const mail = await simpleParser(msg.source)
-        const text = mail.text || String(mail.html || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|tr|li|h\d)>/gi, '\n').replace(/<[^>]+>/g, ' ')
+        // 네이버 예약 메일은 표(HTML) 형식 → 칸은 공백, 줄은 줄바꿈으로 바꿔 '라벨 값'이 한 줄에 오게 함
+        const text = mail.html ? htmlToLines(mail.html) : (mail.text || '')
         if (!isNaverBookingMail({ from: c.from, subject: c.subject, text })) { result.skipped++; continue }
         result.matched++
         const p = parseNaverBookingMail({ subject: c.subject, text })
@@ -103,6 +104,17 @@ export default async function handler(req, res) {
   return res.status(200).json(result)
 }
 
+export function htmlToLines(html) {
+  return String(html)
+    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|tr|li|h\d|table|dt|dd)>/gi, '\n')
+    .replace(/<\/t[dh]>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n))
+    .split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n')
+}
+
 function baseDoc(p, c, text, status) {
   const mailDate = c.date ? new Date(c.date) : new Date()
   return {
@@ -118,10 +130,11 @@ function baseDoc(p, c, text, status) {
     endTime: p.endTime || '',
     type: p.product || '',
     gear: [],
-    note: p.product ? `네이버 예약: ${p.product}` : '네이버 예약',
+    note: [p.product ? `네이버 예약: ${p.product}` : '네이버 예약', p.request && `요청: ${p.request}`].filter(Boolean).join(' · '),
     finalPrice: p.amount || 0,
     confirmedAmount: p.amount || 0,
     paymentMethod: '네이버페이',
+    payDetail: p.payMethod || '',
     ...(p.paid ? { paymentStatus: '입금확인', paidAt: mailDate.toISOString() } : {}),
     status,
     needsReview: p.missing.length > 0,

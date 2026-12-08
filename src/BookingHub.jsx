@@ -37,7 +37,7 @@ export function SyncTools() {
   const importMail = async () => {
     setBusy('mail'); setMsg('')
     try {
-      const j = await callApi('/api/naver-import?days=14')
+      const j = await callApi('/api/naver-import?days=60')
       setMsg(`네이버 메일 ${j.days}일치 확인 — 예약 메일 ${j.matched}건 · 새로 등록 ${j.created} · 취소 반영 ${j.cancelled} · 변경 ${j.updated} · 이미 있음 ${j.skipped}${j.review ? ` · ⚠ 확인 필요 ${j.review}` : ''}${j.errors?.length ? `\n오류: ${j.errors.join(' / ')}` : ''}`)
     } catch (e) { setMsg('가져오기 실패: ' + e.message) } finally { setBusy('') }
   }

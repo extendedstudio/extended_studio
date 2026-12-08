@@ -47,7 +47,7 @@ export function buildIcs(rows, { name = 'EXTENDED STUDIO 예약', now = new Date
       ev.push(`DTSTART;VALUE=DATE:${dayOnly(start)}`, `DTEND;VALUE=DATE:${nextDay(end)}`)
     }
     ev.push(`SUMMARY:${esc(`[${ch}] ${r.name || ''}${what ? ` · ${what}` : ''}${unpaid}`)}`)
-    ev.push(`DESCRIPTION:${esc([r.status && `상태: ${r.status}`, r.paymentStatus && `결제: ${r.paymentStatus}${r.paymentMethod ? ` (${r.paymentMethod})` : ''}`, r.finalPrice ? `금액: ${Number(r.finalPrice).toLocaleString('ko-KR')}원` : ''].filter(Boolean).join('\n'))}`)
+    ev.push(`DESCRIPTION:${esc([r.status && `상태: ${r.status}`, r.paymentStatus && `결제: ${r.paymentStatus}${r.paymentMethod ? ` (${r.paymentMethod})` : ''}`, r.finalPrice ? `금액: ${Number(r.finalPrice).toLocaleString('ko-KR')}원` : '', r.mapUrl && `지도: ${r.mapUrl}`, ...(r.links || [])].filter(Boolean).join('\n'))}`)
     ev.push('END:VEVENT')
     lines.push(...ev)
   }

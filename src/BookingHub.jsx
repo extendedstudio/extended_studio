@@ -1,7 +1,7 @@
 // 통합 예약 관리 — 채널 표시, 빠른 등록, 캘린더, 결제(계좌이체·PayPal) 관리
 import { useState, useEffect, useRef } from 'react'
 import { db, auth } from './firebase'
-import { collection, addDoc, doc, updateDoc, deleteDoc, serverTimestamp, writeBatch } from 'firebase/firestore'
+import { collection, addDoc, doc, updateDoc, deleteDoc, serverTimestamp, writeBatch, query, where, getDocs } from 'firebase/firestore'
 import { PAYMENT_CONFIG, CHANNELS, PAY_METHODS, PAY_STATUS, CATEGORIES } from './paymentConfig.js'
 
 const won = n => (Number(n) || 0).toLocaleString('ko-KR') + '원'
@@ -38,15 +38,16 @@ export function ChannelBadge({ r }) {
         {c.label}{r.source === 'naver-mail' ? ' 메일' : ''}
       </span>
       {needsNaverBlock(r) && <span title="네이버 예약 캘린더에서 이 시간을 막아야 합니다" style={{ border: '1px dashed #03c75a', color: '#03c75a', borderRadius: 20, padding: '2px 8px', fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap' }}>🔒 네이버 막기</span>}
-            {r.needsReview && <span style={{ background: '#f59e0b', color: '#fff', borderRadius: 20, padding: '2px 8px', fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap' }}>⚠ 확인 필요</span>}
+            {r.seriesId && <span style={{ border: '1px solid #555', color: '#555', borderRadius: 20, padding: '2px 8px', fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap' }}>🔁 {seriesLabel(r)}</span>}
+      {r.needsReview && <span style={{ background: '#f59e0b', color: '#fff', borderRadius: 20, padding: '2px 8px', fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap' }}>⚠ 확인 필요</span>}
     </>
   )
 }
 
 // ─── 네이버 메일 가져오기 · 캘린더 구독 링크 ───────────────
-async function callApi(path, body) {
+async function callApi(path, body, method) {
   const token = await auth.currentUser?.getIdToken()
-  const r = await fetch(path, { method: 'POST', headers: { Authorization: `Bearer ${token || ''}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined })
+  const r = await fetch(path, { method: method || 'POST', headers: { Authorization: `Bearer ${token || ''}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined })
   const j = await r.json().catch(() => ({ error: `서버 응답 오류 (HTTP ${r.status}) — 이 주소에서는 서버 기능이 없을 수 있습니다 (Vercel 배포에서만 동작)` }))
   if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`)
   return j
@@ -135,13 +136,24 @@ export function SyncTools() {
 // ─── 일정 수정 (메일에서 잘못 읽은 값 고치기) ───────────────
 export function EditPanel({ r, defaultOpen = false, onSaved }) {
   const [open, setOpen] = useState(defaultOpen || !!r.needsReview)
-  const [f, setF] = useState({ category: categoryOf(r).key, channel: r.channel || 'app', name: r.name || '', phone: r.phone || '', startDate: r.startDate || r.date || '', endDate: r.endDate || '', startTime: r.startTime || '', endTime: r.endTime || '', note: r.note || '' })
+  const [toAll, setToAll] = useState(false)
+  const [f, setF] = useState({ mapUrl: r.mapUrl || '', links: (r.links || []).join('\n'), category: categoryOf(r).key, channel: r.channel || 'app', name: r.name || '', phone: r.phone || '', startDate: r.startDate || r.date || '', endDate: r.endDate || '', startTime: r.startTime || '', endTime: r.endTime || '', note: r.note || '' })
   const set = (k, v) => setF(p => ({ ...p, [k]: v }))
   const save = async () => {
     if (!f.startDate) return alert('날짜를 입력해주세요')
     try {
       if (f.endDate && f.endDate < f.startDate) return alert('종료일이 시작일보다 빠릅니다')
-      await updateDoc(doc(db, 'requests', r.id), { ...f, date: f.startDate, endDate: f.endDate || f.startDate, needsReview: false })
+      const g = { ...f, mapUrl: f.mapUrl.trim(), links: f.links.split(/\s*\n\s*/).map(x => x.trim()).filter(Boolean) }
+      if (r.seriesId && toAll) {
+        // 이후 반복분: 날짜는 각자 유지, 나머지(종류·채널·이름·연락처·시간·메모)만 맞춤
+        const { startDate, endDate, ...rest } = g
+        const docs = await seriesFrom(r)
+        const batch = writeBatch(db)
+        docs.forEach(d => batch.update(d.ref, d.id === r.id ? { ...g, date: g.startDate, endDate: g.endDate || g.startDate, needsReview: false } : rest))
+        await batch.commit()
+      } else {
+        await updateDoc(doc(db, 'requests', r.id), { ...g, date: g.startDate, endDate: g.endDate || g.startDate, needsReview: false })
+      }
       setOpen(false)
       onSaved && onSaved()
     } catch (e) { alert('저장 실패: ' + (e?.message || '')) }
@@ -164,7 +176,14 @@ export function EditPanel({ r, defaultOpen = false, onSaved }) {
         <label style={lab2}>종료 시간<TimeSelect style={inp} value={f.endTime} onChange={v => set('endTime', v)} after={f.startTime} /></label>
       </div>
       <label style={{ ...lab2, marginTop: 8 }}>메모<textarea style={{ ...inp, minHeight: 50 }} value={f.note} onChange={e => set('note', e.target.value)} /></label>
+      <label style={{ ...lab2, marginTop: 8 }}>📍 지도 링크 (구글·네이버 지도 주소 붙여넣기)<input style={inp} placeholder="https://maps.app.goo.gl/…" value={f.mapUrl} onChange={e => set('mapUrl', e.target.value)} /></label>
+      <label style={{ ...lab2, marginTop: 8 }}>🔗 링크 (영상·자료·드라이브 — 한 줄에 하나)<textarea style={{ ...inp, minHeight: 50 }} placeholder={'https://youtu.be/…\nhttps://drive.google.com/…'} value={f.links} onChange={e => set('links', e.target.value)} /></label>
       {r.mailExcerpt && <details style={{ marginTop: 8 }}><summary style={{ fontSize: 12, cursor: 'pointer' }}>원본 메일 보기 — {r.mailSubject}</summary><pre style={{ fontSize: 11, whiteSpace: 'pre-wrap', maxHeight: 240, overflow: 'auto', background: '#fafafa', padding: 8 }}>{r.mailExcerpt}</pre></details>}
+      {r.seriesId && <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 13, marginTop: 10, padding: '8px 10px', background: '#f6f7ff', borderRadius: 8 }}>
+        <span style={{ fontWeight: 700 }}>🔁 반복 일정</span>
+        <label style={{ cursor: 'pointer' }}><input type="radio" checked={!toAll} onChange={() => setToAll(false)} /> 이 일정만 수정</label>
+        <label style={{ cursor: 'pointer' }}><input type="radio" checked={toAll} onChange={() => setToAll(true)} /> 이후 반복 전체 <span style={{ color: '#9a9a9a' }}>(날짜 제외)</span></label>
+      </div>}
       <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
         <button className="btn-gold" style={{ padding: '8px 16px', fontSize: 12 }} onClick={save}>저장</button>
         <button onClick={() => setOpen(false)} style={{ padding: '8px 16px', fontSize: 12, border: '1px solid #e4e4e2', background: 'transparent', borderRadius: 6, cursor: 'pointer' }}>닫기</button>
@@ -204,7 +223,7 @@ export function TimeSelect({ value, onChange, style, after }) {
 // ─── 일정 겹침 판정 ─────────────────────────────────────
 const startOf = r => r.startDate || r.date || ''
 const endOf = r => r.endDate || startOf(r)
-const toMin = t => { const [h, m] = String(t || '').split(':').map(Number); return Number.isFinite(h) ? h * 60 + (m || 0) : null }
+const toMin = t => { if (!t || !/^\d{1,2}:\d{2}/.test(t)) return null; const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0) }
 
 export function overlaps(a, b) {
   const as = startOf(a), ae = endOf(a), bs = startOf(b), be = endOf(b)
@@ -212,8 +231,10 @@ export function overlaps(a, b) {
   if (as > be || bs > ae) return false
   // 둘 다 같은 하루짜리이고 시간이 있으면 시간까지 비교 (스튜디오 시간 예약)
   if (as === ae && bs === be && as === bs) {
-    const a1 = toMin(a.startTime), a2 = toMin(a.endTime), b1 = toMin(b.startTime), b2 = toMin(b.endTime)
-    if (a1 !== null && a2 !== null && b1 !== null && b2 !== null) return a1 < b2 && b1 < a2
+    const a1 = toMin(a.startTime), b1 = toMin(b.startTime)
+    // 종료 시간이 없거나 시작보다 이르면(자정 넘김) 시작 + 1시간 / 자정까지로 봄
+    const end = (st, en) => { const e = toMin(en); return e === null ? st + 60 : e <= st ? 24 * 60 : e }
+    if (a1 !== null && b1 !== null) return a1 < end(b1, b.endTime) && b1 < end(a1, a.endTime)
   }
   return true
 }
@@ -223,14 +244,39 @@ export const conflictsOf = (r, list) => list.filter(x => x.id !== r.id && active
 
 const timeLabel = r => (r.startTime ? ` ${r.startTime}${r.endTime ? `~${r.endTime}` : ''}` : '')
 
+// ─── 반복 일정 ─────────────────────────────────────────
+const WEEK = ['일', '월', '화', '수', '목', '금', '토']
+const dowOf = ds => new Date(`${ds}T00:00:00`).getDay()
+const addDays = (ds, n) => { const d = new Date(`${ds}T00:00:00`); d.setDate(d.getDate() + n); return ymd(d) }
+// 시작일부터 weeks주 동안, 고른 요일마다 날짜 목록 (시작일 이전은 제외)
+export function weeklyDates(startDate, weekdays, weeks) {
+  const base = addDays(startDate, -dowOf(startDate)) // 그 주 일요일
+  const out = []
+  for (let w = 0; w < weeks; w++) for (const d of [...weekdays].sort()) {
+    const ds = addDays(base, w * 7 + d)
+    if (ds >= startDate) out.push(ds)
+  }
+  return out
+}
+// 같은 반복 묶음 중 이 일정과 그 이후 일정 (반복 수정·삭제용)
+async function seriesFrom(r) {
+  const snap = await getDocs(query(collection(db, 'requests'), where('seriesId', '==', r.seriesId)))
+  return snap.docs.filter(d => (d.data().startDate || '') >= (r.startDate || r.date || ''))
+}
+export const seriesLabel = r => r.seriesRule ? `매주 ${(r.seriesRule.weekdays || []).map(d => WEEK[d]).join('·')}` : '반복'
+
 // ─── 빠른 등록 (네이버·DM·카톡·전화로 들어온 예약) ──────────
 export function QuickAdd({ requests, onClose }) {
   const today = ymd(new Date())
   const [f, setF] = useState({ category: 'speaker', channel: 'kakao', name: '', phone: '', startDate: today, endDate: '', startTime: '', endTime: '', note: '', amount: '', paymentMethod: '계좌이체', paymentStatus: '미입금' })
   const [saving, setSaving] = useState(false)
+  const [rep, setRep] = useState({ on: false, weekdays: [dowOf(today)], weeks: 12 })
   const set = (k, v) => setF(p => ({ ...p, [k]: v }))
   const draft = { ...f, endDate: f.endDate || f.startDate }
-  const clashes = conflictsOf({ ...draft, id: '__new' }, requests)
+  const repDates = rep.on ? weeklyDates(f.startDate, rep.weekdays.length ? rep.weekdays : [dowOf(f.startDate)], rep.weeks) : [f.startDate]
+  const clashes = rep.on
+    ? repDates.flatMap(ds => conflictsOf({ ...f, startDate: ds, endDate: ds, id: '__new' }, requests))
+    : conflictsOf({ ...draft, id: '__new' }, requests)
 
   const save = async () => {
     if (!f.name.trim()) return alert('이름을 입력해주세요')
@@ -240,6 +286,26 @@ export function QuickAdd({ requests, onClose }) {
     setSaving(true)
     try {
       const amount = Number(String(f.amount).replace(/[^0-9]/g, '')) || 0
+      if (rep.on) {
+        if (!repDates.length) { setSaving(false); return alert('반복 날짜가 없습니다. 요일을 확인해주세요') }
+        const seriesId = `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+        const seriesRule = { freq: 'weekly', weekdays: rep.weekdays.length ? rep.weekdays : [dowOf(f.startDate)], weeks: rep.weeks }
+        for (let i = 0; i < repDates.length; i += 400) {
+          const batch = writeBatch(db)
+          for (const ds of repDates.slice(i, i + 400)) {
+            batch.set(doc(collection(db, 'requests')), {
+              channel: f.channel, category: f.category, name: f.name.trim(), phone: f.phone.trim(),
+              date: ds, startDate: ds, endDate: ds, startTime: f.startTime, endTime: f.endTime, note: f.note.trim(), gear: [],
+              finalPrice: amount, confirmedAmount: amount, paymentMethod: f.paymentMethod, paymentStatus: f.paymentStatus,
+              status: '확정', createdAt: new Date().toISOString(), serverTime: serverTimestamp(), manual: true, seriesId, seriesRule,
+            })
+          }
+          await batch.commit()
+        }
+        notifyNew({ name: `${f.name.trim()} (${seriesLabel({ seriesRule })} · ${repDates.length}회)`, date: `${repDates[0]} ~ ${repDates[repDates.length - 1]}${f.startTime ? ` ${f.startTime}${f.endTime ? `~${f.endTime}` : ''}` : ''}`, note: f.note.trim() })
+        onClose()
+        return
+      }
       await addDoc(collection(db, 'requests'), {
         channel: f.channel,
         category: f.category,
@@ -307,15 +373,39 @@ export function QuickAdd({ requests, onClose }) {
         <div style={{ minWidth: 0 }}><label style={lab}>입금 상태</label>
           <select style={inp} value={f.paymentStatus} onChange={e => set('paymentStatus', e.target.value)}>{PAY_STATUS.map(m => <option key={m}>{m}</option>)}</select></div>
       </div>
+      <div style={{ marginTop: 12, padding: 12, border: '1px solid #e4e4e2', borderRadius: 10, background: rep.on ? '#f6f7ff' : '#fff' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>
+          <input type="checkbox" checked={rep.on} onChange={e => setRep(r => ({ ...r, on: e.target.checked, weekdays: r.weekdays.length ? r.weekdays : [dowOf(f.startDate)] }))} style={{ width: 18, height: 18 }} />
+          🔁 매주 반복
+        </label>
+        {rep.on && <>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '10px 0' }}>
+            {WEEK.map((w, d) => {
+              const on = rep.weekdays.includes(d)
+              return <button key={d} onClick={() => setRep(r => ({ ...r, weekdays: on ? r.weekdays.filter(x => x !== d) : [...r.weekdays, d] }))}
+                style={{ width: 40, height: 40, borderRadius: 20, border: `1px solid ${on ? '#111' : '#ddd'}`, background: on ? '#111' : '#fff', color: on ? '#fff' : d === 0 ? '#ef4444' : '#333', fontWeight: 700, cursor: 'pointer' }}>{w}</button>
+            })}
+          </div>
+          <label style={{ fontSize: 13 }}>기간&nbsp;
+            <select value={rep.weeks} onChange={e => setRep(r => ({ ...r, weeks: Number(e.target.value) }))} style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid #ddd', fontFamily: 'inherit' }}>
+              {[4, 8, 12, 16, 24, 52].map(w => <option key={w} value={w}>{w}주 ({w >= 52 ? '1년' : `약 ${Math.round(w / 4.3)}개월`})</option>)}
+            </select>
+          </label>
+          <div style={{ fontSize: 12, color: '#555', marginTop: 8 }}>
+            총 <b>{repDates.length}회</b> 등록 · {repDates[0] || '-'} ~ {repDates[repDates.length - 1] || '-'}
+            <div style={{ color: '#9a9a9a' }}>하루짜리 일정만 반복됩니다 (종료일은 무시). 나중에 수정·삭제할 때 '이후 반복 전체'를 고를 수 있습니다.</div>
+          </div>
+        </>}
+      </div>
       <div style={{ marginTop: 10 }}><label style={lab}>내용 (장비·용도·메모)</label>
         <textarea style={{ ...inp, minHeight: 60 }} value={f.note} onChange={e => set('note', e.target.value)} /></div>
       {clashes.length > 0 && (
         <div style={{ marginTop: 12, padding: '10px 12px', borderRadius: 8, background: '#fff4f4', border: '1px solid #ef4444', fontSize: 12, color: '#b91c1c' }}>
-          ⚠ 같은 시간대 예약 {clashes.length}건: {clashes.slice(0, 4).map(c => `${c.name}(${channelOf(c).label}${timeLabel(c)})`).join(', ')}
+          ⚠ 같은 시간대 예약 {clashes.length}건: {clashes.slice(0, 4).map(c => `${(c.startDate || '').slice(5)} ${c.name}(${channelOf(c).label}${timeLabel(c)})`).join(', ')}{clashes.length > 4 ? ' …' : ''}
         </div>
       )}
       <button className="btn-gold" disabled={saving} onClick={save} style={{ marginTop: 14, width: '100%', padding: 12 }}>
-        {saving ? '저장 중...' : '등록'}
+        {saving ? '저장 중...' : rep.on ? `${repDates.length}회 반복 등록` : '등록'}
       </button>
     </div>
   )
@@ -410,6 +500,7 @@ export function CalendarView({ requests, onPick }) {
                   </div>
                   {multi && <div style={{ fontSize: 12, color: '#555' }}>📅 {startOf(r)} ~ {endOf(r)}</div>}
                   {r.note && <div style={{ fontSize: 12, color: '#555', wordBreak: 'break-word' }}>{r.note}</div>}
+                  {(r.mapUrl || (r.links || []).length > 0) && <div style={{ fontSize: 12, color: '#555' }}>{r.mapUrl ? '📍 지도 ' : ''}{(r.links || []).length ? `🔗 링크 ${r.links.length}` : ''}</div>}
                   {r.finalPrice > 0 && <div style={{ fontSize: 12, color: '#555' }}>{won(r.confirmedAmount || r.finalPrice)}</div>}
                   {clashes.length > 0 && <div style={{ fontSize: 12, color: '#b91c1c' }}>⚠ 시간 겹침: {clashes.map(x => x.name).join(', ')}</div>}
                 </div>
@@ -646,9 +737,18 @@ export function NaverBlock({ r }) {
 // ─── 예약 상세 창 (캘린더에서 누르면 열림: 수정·결제·네이버 막기·삭제) ─────────
 export function BookingModal({ r, onClose }) {
   if (!r) return null
-  const del = async () => {
-    if (!confirm(`"${r.name}" 일정을 삭제할까요?\n되돌릴 수 없습니다.`)) return
-    try { await deleteDoc(doc(db, 'requests', r.id)); onClose() } catch (e) { alert('삭제 실패: ' + (e?.message || '')) }
+  const del = async (all = false) => {
+    try {
+      if (all) {
+        const docs = await seriesFrom(r)
+        if (!confirm(`"${r.name}" 반복 일정 중 ${r.startDate} 이후 ${docs.length}건을 모두 삭제할까요?\n되돌릴 수 없습니다.`)) return
+        const batch = writeBatch(db); docs.forEach(d => batch.delete(d.ref)); await batch.commit()
+      } else {
+        if (!confirm(`"${r.name}" (${r.startDate || r.date}) 일정을 삭제할까요?\n되돌릴 수 없습니다.`)) return
+        await deleteDoc(doc(db, 'requests', r.id))
+      }
+      onClose()
+    } catch (e) { alert('삭제 실패: ' + (e?.message || '')) }
   }
   const setStatus = async st => { try { await updateDoc(doc(db, 'requests', r.id), { status: st }) } catch (e) { alert('저장 실패: ' + (e?.message || '')) } }
   return (
@@ -663,7 +763,7 @@ export function BookingModal({ r, onClose }) {
         <div style={{ fontSize: 13, color: '#333', marginBottom: 12 }}>
           📅 {(r.startDate || r.date)}{r.endDate && r.endDate !== (r.startDate || r.date) ? ` ~ ${r.endDate}` : ''}{r.startTime ? ` ${r.startTime}${r.endTime ? `~${r.endTime}` : ''}` : ''}
           {r.phone && <> · 📞 {r.phone}</>}
-          {r.note && <div style={{ marginTop: 4, color: '#555' }}>메모: {r.note}</div>}
+          {r.note && <div style={{ marginTop: 4, color: '#555', whiteSpace: 'pre-wrap' }}>메모: {linkify(r.note)}</div>}
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
           {['신청', '확인중', '확정', '취소'].map(st => (
@@ -671,10 +771,93 @@ export function BookingModal({ r, onClose }) {
           ))}
         </div>
         <EditPanel key={`m-${r.id}-${r.startDate}-${r.startTime}`} r={r} defaultOpen />
+        <Materials r={r} />
         <NaverBlock r={r} />
         <PaymentPanel key={`p-${r.id}`} r={r} />
-        <button onClick={del} style={{ border: '1px solid #ef4444', color: '#ef4444', background: 'transparent', borderRadius: 20, padding: '6px 14px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>🗑 삭제</button>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button onClick={() => del(false)} style={{ border: '1px solid #ef4444', color: '#ef4444', background: 'transparent', borderRadius: 20, padding: '6px 14px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>🗑 {r.seriesId ? '이 날만 삭제' : '삭제'}</button>
+          {r.seriesId && <button onClick={() => del(true)} style={{ border: '1px solid #ef4444', color: '#fff', background: '#ef4444', borderRadius: 20, padding: '6px 14px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>🗑 이후 반복 전체 삭제</button>}
+        </div>
       </div>
+    </div>
+  )
+}
+
+
+// ─── 행사 자료: 지도·링크·사진 ────────────────────────────
+const linkify = text => String(text || '').split(/(https?:\/\/[^\s]+)/g).map((part, i) =>
+  /^https?:\/\//.test(part) ? <a key={i} href={part} target="_blank" rel="noreferrer" style={{ color: '#2563eb', wordBreak: 'break-all' }}>{part}</a> : part)
+export { linkify }
+
+const linkIcon = u => /youtu\.?be|vimeo|instagram\.com\/reel|tiktok/.test(u) ? '🎬' : /drive\.google|docs\.google|dropbox|notion/.test(u) ? '📁' : '🔗'
+
+// 사진을 브라우저에서 줄여서 JPEG로 (긴 변 1600px, 900KB 이하가 될 때까지 화질 낮춤)
+async function shrinkImage(file) {
+  const bmp = await createImageBitmap(file)
+  const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height))
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale)
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height)
+  for (const q of [0.85, 0.75, 0.6, 0.45]) {
+    const url = c.toDataURL('image/jpeg', q)
+    if (url.length < 900 * 1024 * 1.33) return url
+  }
+  throw new Error('사진을 충분히 줄이지 못했습니다')
+}
+
+export function Materials({ r }) {
+  const [files, setFiles] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [view, setView] = useState(null)
+  const load = async () => {
+    try { const j = await callApi(`/api/attachments?requestId=${encodeURIComponent(r.id)}`, undefined, 'GET'); setFiles(j.files || []) }
+    catch (e) { setFiles([]); console.warn(e) }
+  }
+  useEffect(() => { load() }, [r.id])
+  const upload = async e => {
+    const list = [...(e.target.files || [])]; e.target.value = ''
+    if (!list.length) return
+    setBusy(true)
+    try {
+      for (const file of list) {
+        if (!file.type.startsWith('image/')) { alert(`${file.name}: 사진만 올릴 수 있습니다. 영상은 링크로 넣어주세요.`); continue }
+        const dataUrl = await shrinkImage(file)
+        await callApi('/api/attachments', { requestId: r.id, name: file.name, dataUrl })
+      }
+      await load()
+    } catch (err) { alert('사진 올리기 실패: ' + err.message) } finally { setBusy(false) }
+  }
+  const remove = async id => {
+    if (!confirm('이 사진을 삭제할까요?')) return
+    try { await callApi(`/api/attachments?id=${encodeURIComponent(id)}`, undefined, 'DELETE'); setView(null); await load() } catch (err) { alert('삭제 실패: ' + err.message) }
+  }
+  return (
+    <div onClick={e => e.stopPropagation()} style={{ borderTop: '1px dashed #e4e4e2', paddingTop: 12, marginBottom: 14 }}>
+      <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 8 }}>📎 행사 자료</div>
+      {r.mapUrl && <a href={r.mapUrl} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginBottom: 8, padding: '6px 12px', border: '1px solid #ea4335', color: '#ea4335', borderRadius: 20, fontSize: 12, fontWeight: 700 }}>📍 지도 열기</a>}
+      {(r.links || []).length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 8 }}>
+        {r.links.map((u, i) => <a key={i} href={u} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: '#2563eb', wordBreak: 'break-all' }}>{linkIcon(u)} {u}</a>)}
+      </div>}
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+        {(files || []).map(f => (
+          <img key={f.id} src={f.dataUrl} alt={f.name} onClick={() => setView(f)} style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 8, cursor: 'pointer', border: '1px solid #eee' }} />
+        ))}
+        <label style={{ width: 72, height: 72, borderRadius: 8, border: '1px dashed #bbb', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', fontSize: 11, color: '#555', cursor: busy ? 'wait' : 'pointer', textAlign: 'center' }}>
+          {busy ? '올리는 중…' : <><span style={{ fontSize: 20 }}>＋</span>사진</>}
+          <input type="file" accept="image/*" multiple onChange={upload} disabled={busy} style={{ display: 'none' }} />
+        </label>
+      </div>
+      {files === null && <div style={{ fontSize: 11, color: '#9a9a9a', marginTop: 6 }}>사진 불러오는 중…</div>}
+      {!r.mapUrl && !(r.links || []).length && <div style={{ fontSize: 11, color: '#9a9a9a', marginTop: 6 }}>지도·영상·자료 링크는 위 ✏️ 수정에서 넣을 수 있습니다</div>}
+      {view && (
+        <div onClick={() => setView(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.85)', zIndex: 1100, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+          <img src={view.dataUrl} alt={view.name} style={{ maxWidth: '100%', maxHeight: '80vh', borderRadius: 8 }} />
+          <div style={{ display: 'flex', gap: 10, marginTop: 12 }} onClick={e => e.stopPropagation()}>
+            <a href={view.dataUrl} download={view.name || 'photo.jpg'} style={{ color: '#fff', border: '1px solid #fff', borderRadius: 20, padding: '6px 14px', fontSize: 12 }}>저장</a>
+            <button onClick={() => remove(view.id)} style={{ color: '#fff', background: '#ef4444', border: 'none', borderRadius: 20, padding: '6px 14px', fontSize: 12, cursor: 'pointer' }}>삭제</button>
+            <button onClick={() => setView(null)} style={{ color: '#fff', background: 'transparent', border: '1px solid #fff', borderRadius: 20, padding: '6px 14px', fontSize: 12, cursor: 'pointer' }}>닫기</button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

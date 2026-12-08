@@ -2496,6 +2496,34 @@ function Nav({ page, setPage, cartCount = 0 }) {
 }
 
 // ─── 앱 루트 ────────────────────────────────────────────
+// 새 버전 알림: 열어둔 창이 예전 화면을 계속 쓰지 않도록, 서버의 최신 버전과 비교해서 안내
+function UpdateBanner() {
+  const [stale, setStale] = useState(false)
+  useEffect(() => {
+    const mine = [...document.scripts].map(s => s.src).find(s => /\/assets\/index-[^/]+\.js/.test(s))
+    if (!mine) return
+    const check = async () => {
+      try {
+        const h = await (await fetch(`/?v=${Date.now()}`, { cache: 'no-store' })).text()
+        const latest = (h.match(/\/assets\/index-[^"']+\.js/) || [])[0]
+        if (latest && !mine.endsWith(latest)) setStale(true)
+      } catch { /* 오프라인 등 무시 */ }
+    }
+    const t = setInterval(check, 5 * 60 * 1000)
+    const onFocus = () => document.visibilityState === 'visible' && check()
+    document.addEventListener('visibilitychange', onFocus)
+    check()
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onFocus) }
+  }, [])
+  if (!stale) return null
+  return (
+    <div style={{ position: 'fixed', left: '50%', bottom: 20, transform: 'translateX(-50%)', zIndex: 2000, background: '#111', color: '#fff', borderRadius: 30, padding: '12px 18px', fontSize: 14, boxShadow: '0 6px 24px rgba(0,0,0,.25)', display: 'flex', gap: 12, alignItems: 'center', whiteSpace: 'nowrap' }}>
+      새 버전이 있습니다
+      <button onClick={() => location.reload()} style={{ background: '#fff', color: '#111', border: 'none', borderRadius: 20, padding: '6px 14px', fontWeight: 800, cursor: 'pointer' }}>새로고침</button>
+    </div>
+  )
+}
+
 export default function App() {
   // 주소에 ?page=rental 처럼 붙어 오면 그 화면부터 연다 (윅스 RENTAL GEAR 페이지 연결용)
   const [page, setPageRaw] = useState(() => {
@@ -2573,6 +2601,7 @@ export default function App() {
       {page === 'agency' && <Agency setPage={setPage} />}
       {page === 'booking' && <Booking setPage={setPage} cartItems={cartItems} removeFromCart={removeFromCart} clearCart={clearCart} updateCartQty={updateCartQty} />}
       {page === 'admin' && <Admin />}
+      <UpdateBanner />
       {/* Floating cart button (rental 페이지에서만 보임, 1개 이상일 때) */}
       {page === 'rental' && cartItems.length > 0 && (
         <button onClick={() => setPage('booking')} className="floating-cart">

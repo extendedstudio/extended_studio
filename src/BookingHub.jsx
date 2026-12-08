@@ -136,7 +136,7 @@ export function SyncTools() {
 // ─── 일정 수정 (메일에서 잘못 읽은 값 고치기) ───────────────
 export function EditPanel({ r, defaultOpen = false, onSaved }) {
   const [open, setOpen] = useState(defaultOpen || !!r.needsReview)
-  const [toAll, setToAll] = useState(false)
+  const [scope, setScope] = useState('one') // 'one' | 'after' | 'all'
   const [mk, setMk] = useState({ on: false, weekdays: [dowOf(r.startDate || r.date || ymd(new Date()))], weeks: 12 })
   const [busyRep, setBusyRep] = useState(false)
   // 이 일정을 매주 반복으로 만들기 / 반복 늘리기: 이 일정을 그대로 복사해 다음 주들에 추가
@@ -186,10 +186,11 @@ export function EditPanel({ r, defaultOpen = false, onSaved }) {
     try {
       if (f.endDate && f.endDate < f.startDate) return alert('종료일이 시작일보다 빠릅니다')
       const g = { ...f, mapUrl: f.mapUrl.trim(), links: f.links.split(/\s*\n\s*/).map(x => x.trim()).filter(Boolean) }
-      if (r.seriesId && toAll) {
-        // 이후 반복분: 날짜는 각자 유지, 나머지(종류·채널·이름·연락처·시간·메모)만 맞춤
+      if (r.seriesId && scope !== 'one') {
+        // 반복분: 날짜는 각자 유지, 나머지(종류·채널·이름·연락처·시간·메모·지도·링크)만 맞춤
         const { startDate, endDate, ...rest } = g
-        const docs = await seriesFrom(r)
+        const docs = await seriesFrom(r, scope)
+        if (!confirm(`반복 일정 ${docs.length}건에 같은 내용을 적용합니다 (날짜는 그대로). 진행할까요?`)) return
         const batch = writeBatch(db)
         docs.forEach(d => batch.update(d.ref, d.id === r.id ? { ...g, date: g.startDate, endDate: g.endDate || g.startDate, needsReview: false } : rest))
         await batch.commit()
@@ -244,9 +245,11 @@ export function EditPanel({ r, defaultOpen = false, onSaved }) {
         </>}
       </div>
       {r.seriesId && <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 13, marginTop: 10, padding: '8px 10px', background: '#f6f7ff', borderRadius: 8 }}>
-        <span style={{ fontWeight: 700 }}>🔁 반복 일정</span>
-        <label style={{ cursor: 'pointer' }}><input type="radio" checked={!toAll} onChange={() => setToAll(false)} /> 이 일정만 수정</label>
-        <label style={{ cursor: 'pointer' }}><input type="radio" checked={toAll} onChange={() => setToAll(true)} /> 이후 반복 전체 <span style={{ color: '#9a9a9a' }}>(날짜 제외)</span></label>
+        <span style={{ fontWeight: 700 }}>🔁 저장 범위</span>
+        {[['one', '이 일정만'], ['after', '이 일정부터 이후 전체'], ['all', '반복 전체']].map(([k, l]) => (
+          <label key={k} style={{ cursor: 'pointer' }}><input type="radio" checked={scope === k} onChange={() => setScope(k)} /> {l}</label>
+        ))}
+        <span style={{ color: '#9a9a9a', fontSize: 11, width: '100%' }}>여러 건에 적용할 때 날짜는 각자 그대로 두고 시간·이름·메모 등만 바뀝니다</span>
       </div>}
       <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
         <button className="btn-gold" style={{ padding: '8px 16px', fontSize: 12 }} onClick={save}>저장</button>
@@ -325,9 +328,13 @@ export function weeklyDates(startDate, weekdays, weeks) {
   return out
 }
 // 같은 반복 묶음 중 이 일정과 그 이후 일정 (반복 수정·삭제용)
-async function seriesFrom(r) {
+async function seriesAll(r) {
   const snap = await getDocs(query(collection(db, 'requests'), where('seriesId', '==', r.seriesId)))
-  return snap.docs.filter(d => (d.data().startDate || '') >= (r.startDate || r.date || ''))
+  return snap.docs
+}
+async function seriesFrom(r, scope = 'after') {
+  const docs = await seriesAll(r)
+  return scope === 'all' ? docs : docs.filter(d => (d.data().startDate || '') >= (r.startDate || r.date || ''))
 }
 export const seriesLabel = r => r.seriesRule ? `매주 ${(r.seriesRule.weekdays || []).map(d => WEEK[d]).join('·')}` : '반복'
 
@@ -845,11 +852,11 @@ export function NaverBlock({ r }) {
 // ─── 예약 상세 창 (캘린더에서 누르면 열림: 수정·결제·네이버 막기·삭제) ─────────
 export function BookingModal({ r, onClose }) {
   if (!r) return null
-  const del = async (all = false) => {
+  const del = async (scope = 'one') => {
     try {
-      if (all) {
-        const docs = await seriesFrom(r)
-        if (!confirm(`"${r.name}" 반복 일정 중 ${r.startDate} 이후 ${docs.length}건을 모두 삭제할까요?\n되돌릴 수 없습니다.`)) return
+      if (scope !== 'one') {
+        const docs = await seriesFrom(r, scope)
+        if (!confirm(`"${r.name}" 반복 일정 ${scope === 'all' ? '전체' : `중 ${r.startDate} 이후`} ${docs.length}건을 모두 삭제할까요?\n되돌릴 수 없습니다.`)) return
         const batch = writeBatch(db); docs.forEach(d => batch.delete(d.ref)); await batch.commit()
       } else {
         if (!confirm(`"${r.name}" (${r.startDate || r.date}) 일정을 삭제할까요?\n되돌릴 수 없습니다.`)) return
@@ -873,6 +880,7 @@ export function BookingModal({ r, onClose }) {
           {r.phone && <> · 📞 {r.phone}</>}
           {r.note && <div style={{ marginTop: 4, color: '#555', whiteSpace: 'pre-wrap' }}>메모: {linkify(r.note)}</div>}
         </div>
+        {r.seriesId && <SeriesInfo r={r} />}
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
           {['신청', '확인중', '확정', '취소'].map(st => (
             <button key={st} onClick={() => setStatus(st)} style={{ border: `1px solid ${r.status === st ? '#111' : '#e4e4e2'}`, background: r.status === st ? '#111' : 'transparent', color: r.status === st ? '#fff' : '#555', borderRadius: 20, padding: '5px 12px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>{st}</button>
@@ -883,8 +891,9 @@ export function BookingModal({ r, onClose }) {
         <NaverBlock r={r} />
         <PaymentPanel key={`p-${r.id}`} r={r} />
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button onClick={() => del(false)} style={{ border: '1px solid #ef4444', color: '#ef4444', background: 'transparent', borderRadius: 20, padding: '6px 14px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>🗑 {r.seriesId ? '이 날만 삭제' : '삭제'}</button>
-          {r.seriesId && <button onClick={() => del(true)} style={{ border: '1px solid #ef4444', color: '#fff', background: '#ef4444', borderRadius: 20, padding: '6px 14px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>🗑 이후 반복 전체 삭제</button>}
+          <button onClick={() => del('one')} style={{ border: '1px solid #ef4444', color: '#ef4444', background: 'transparent', borderRadius: 20, padding: '6px 14px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>🗑 {r.seriesId ? '이 날만 삭제' : '삭제'}</button>
+          {r.seriesId && <button onClick={() => del('after')} style={{ border: '1px solid #ef4444', color: '#ef4444', background: '#fff4f4', borderRadius: 20, padding: '6px 14px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>🗑 이 날부터 이후 전체</button>}
+          {r.seriesId && <button onClick={() => del('all')} style={{ border: '1px solid #ef4444', color: '#fff', background: '#ef4444', borderRadius: 20, padding: '6px 14px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>🗑 반복 전체 삭제</button>}
         </div>
       </div>
     </div>
@@ -982,6 +991,28 @@ export function Materials({ r }) {
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+
+// 반복 묶음 정보 (몇 회, 기간)
+function SeriesInfo({ r }) {
+  const [info, setInfo] = useState(null)
+  useEffect(() => {
+    let live = true
+    seriesAll(r).then(docs => {
+      if (!live) return
+      const ds = docs.map(d => d.data()).filter(x => x.status !== '취소').map(x => x.startDate).sort()
+      const idx = ds.indexOf(r.startDate) + 1
+      setInfo({ n: ds.length, first: ds[0], last: ds[ds.length - 1], idx })
+    }).catch(() => setInfo(null))
+    return () => { live = false }
+  }, [r.id, r.seriesId])
+  return (
+    <div style={{ fontSize: 12, padding: '8px 12px', background: '#f6f7ff', borderRadius: 8, marginBottom: 12 }}>
+      🔁 <b>{seriesLabel(r)}</b> 반복 {info ? <>· 총 {info.n}회 ({info.first} ~ {info.last}){info.idx > 0 && <> · 이번이 {info.idx}회차</>}</> : '…'}
+      <div style={{ color: '#555', marginTop: 2 }}>아래 ✏️ 수정에서 '반복 전체'를 고르면 한 번에 바뀌고, 맨 아래에서 한 번에 삭제할 수 있습니다.</div>
     </div>
   )
 }

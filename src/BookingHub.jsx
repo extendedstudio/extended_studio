@@ -397,12 +397,19 @@ export function parseBulkLine(line, year = new Date().getFullYear()) {
   return { raw, ok, startDate, endDate: endDate || startDate, startTime, endTime, name, note: memo.join(' / ').trim() }
 }
 
-export function BulkAdd({ onClose }) {
+// 같은 날 시간이 겹치는 기존 예약(취소 제외) 찾기 — 시간 없는 줄은 비교하지 않음
+function existingClash(r, requests) {
+  if (!r.ok || !r.startTime) return null
+  return (requests || []).find(x => x.status !== '취소' && (x.startDate || x.date) === r.startDate && x.startTime && overlaps({ ...r, id: '__bulk' }, x)) || null
+}
+
+export function BulkAdd({ onClose, requests = [] }) {
   const [text, setText] = useState('')
   const [saving, setSaving] = useState(false)
   const [done, setDone] = useState('')
-  const rows = text.split('\n').map(l => parseBulkLine(l)).filter(Boolean)
-  const good = rows.filter(r => r.ok)
+  const [keep, setKeep] = useState({}) // 겹쳐도 넣을 줄 (raw → true)
+  const rows = text.split('\n').map(l => parseBulkLine(l)).filter(Boolean).map(r => ({ ...r, clash: existingClash(r, requests) }))
+  const good = rows.filter(r => r.ok && (!r.clash || keep[r.raw]))
   const save = async () => {
     if (!good.length) return
     if (!confirm(`${good.length}건을 '타임트리' 채널로 등록합니다. 진행할까요?`)) return
@@ -437,7 +444,10 @@ export function BulkAdd({ onClose }) {
         <div style={{ marginTop: 10, maxHeight: 220, overflow: 'auto', fontSize: 12, border: '1px solid #eee', borderRadius: 8 }}>
           {rows.map((r, i) => (
             <div key={i} style={{ padding: '6px 10px', borderBottom: '1px solid #f2f2f2', color: r.ok ? '#111' : '#b91c1c' }}>
-              {r.ok ? `✓ ${r.startDate}${r.endDate !== r.startDate ? ` ~ ${r.endDate}` : ''}${r.startTime ? ` ${r.startTime}${r.endTime ? `~${r.endTime}` : ''}` : ''} · ${r.name}${r.note ? ` (${r.note})` : ''}` : `✕ 날짜를 읽지 못함: ${r.raw}`}
+              {!r.ok ? `✕ 날짜를 읽지 못함: ${r.raw}` : r.clash && !keep[r.raw] ? (
+                <span style={{ color: '#9a9a9a' }}>⊘ 제외 — 이미 있는 예약과 겹침: {r.clash.name} ({channelOf(r.clash).label}{r.clash.startTime ? ` ${r.clash.startTime}` : ''}) · {r.startDate} {r.startTime} {r.name}
+                  <button onClick={() => setKeep(k => ({ ...k, [r.raw]: true }))} style={{ marginLeft: 8, fontSize: 11, border: '1px solid #ccc', background: 'transparent', borderRadius: 4, cursor: 'pointer' }}>그래도 넣기</button></span>
+              ) : `✓ ${r.startDate}${r.endDate !== r.startDate ? ` ~ ${r.endDate}` : ''}${r.startTime ? ` ${r.startTime}${r.endTime ? `~${r.endTime}` : ''}` : ''} · ${r.name}${r.note ? ` (${r.note})` : ''}`}
             </div>
           ))}
         </div>
@@ -445,6 +455,7 @@ export function BulkAdd({ onClose }) {
       <button className="btn-gold" disabled={saving || !good.length} onClick={save} style={{ marginTop: 12, width: '100%', padding: 12 }}>
         {saving ? '등록 중...' : `${good.length}건 등록`}
       </button>
+      {rows.some(r => r.clash && !keep[r.raw]) && <div style={{ marginTop: 8, fontSize: 12, color: '#555' }}>겹치는 {rows.filter(r => r.clash && !keep[r.raw]).length}건은 자동으로 뺐습니다 (네이버 예약 등으로 이미 등록됨)</div>}
       {done && <div style={{ marginTop: 8, fontSize: 12, color: '#22c55e' }}>{done}</div>}
     </div>
   )

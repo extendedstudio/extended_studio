@@ -2293,7 +2293,7 @@ function Admin() {
             </select>
           </div>
           {showQuick && <QuickAdd requests={requests} onClose={() => setShowQuick(false)} />}
-          {showBulk && <BulkAdd onClose={() => setShowBulk(false)} />}
+          {showBulk && <BulkAdd requests={requests} onClose={() => setShowBulk(false)} />}
           {reqView === 'calendar' ? (
             <CalendarView requests={requests} onPick={r => { setSelected(r); setReqView('list'); setChFilter('all') }} />
           ) : requests.length === 0 ? (

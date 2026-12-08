@@ -271,6 +271,7 @@ export function QuickAdd({ requests, onClose }) {
   const [f, setF] = useState({ category: 'speaker', channel: 'kakao', name: '', phone: '', startDate: today, endDate: '', startTime: '', endTime: '', note: '', amount: '', paymentMethod: '계좌이체', paymentStatus: '미입금' })
   const [saving, setSaving] = useState(false)
   const [rep, setRep] = useState({ on: false, weekdays: [dowOf(today)], weeks: 12 })
+  const [extra, setExtra] = useState({ mapUrl: '', links: '', photos: [] })
   const set = (k, v) => setF(p => ({ ...p, [k]: v }))
   const draft = { ...f, endDate: f.endDate || f.startDate }
   const repDates = rep.on ? weeklyDates(f.startDate, rep.weekdays.length ? rep.weekdays : [dowOf(f.startDate)], rep.weeks) : [f.startDate]
@@ -286,14 +287,25 @@ export function QuickAdd({ requests, onClose }) {
     setSaving(true)
     try {
       const amount = Number(String(f.amount).replace(/[^0-9]/g, '')) || 0
+      const extraFields = { mapUrl: extra.mapUrl.trim(), links: extra.links.split(/\s*\n\s*/).map(x => x.trim()).filter(Boolean) }
+      const uploadPhotos = async requestId => {
+        for (const file of extra.photos) {
+          try { await callApi('/api/attachments', { requestId, name: file.name, dataUrl: await shrinkImage(file) }) }
+          catch (err) { alert(`사진 ${file.name} 올리기 실패: ${err.message}\n일정은 저장됐으니 일정을 열어 다시 올려주세요.`) }
+        }
+      }
       if (rep.on) {
         if (!repDates.length) { setSaving(false); return alert('반복 날짜가 없습니다. 요일을 확인해주세요') }
         const seriesId = `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+        let firstId = null
         const seriesRule = { freq: 'weekly', weekdays: rep.weekdays.length ? rep.weekdays : [dowOf(f.startDate)], weeks: rep.weeks }
         for (let i = 0; i < repDates.length; i += 400) {
           const batch = writeBatch(db)
           for (const ds of repDates.slice(i, i + 400)) {
-            batch.set(doc(collection(db, 'requests')), {
+            const nref = doc(collection(db, 'requests'))
+            if (!firstId) firstId = nref.id
+            batch.set(nref, {
+              ...extraFields,
               channel: f.channel, category: f.category, name: f.name.trim(), phone: f.phone.trim(),
               date: ds, startDate: ds, endDate: ds, startTime: f.startTime, endTime: f.endTime, note: f.note.trim(), gear: [],
               finalPrice: amount, confirmedAmount: amount, paymentMethod: f.paymentMethod, paymentStatus: f.paymentStatus,
@@ -302,11 +314,13 @@ export function QuickAdd({ requests, onClose }) {
           }
           await batch.commit()
         }
+        if (firstId && extra.photos.length) await uploadPhotos(firstId)
         notifyNew({ name: `${f.name.trim()} (${seriesLabel({ seriesRule })} · ${repDates.length}회)`, date: `${repDates[0]} ~ ${repDates[repDates.length - 1]}${f.startTime ? ` ${f.startTime}${f.endTime ? `~${f.endTime}` : ''}` : ''}`, note: f.note.trim() })
         onClose()
         return
       }
-      await addDoc(collection(db, 'requests'), {
+      const ref = await addDoc(collection(db, 'requests'), {
+        ...extraFields,
         channel: f.channel,
         category: f.category,
         name: f.name.trim(),
@@ -328,6 +342,7 @@ export function QuickAdd({ requests, onClose }) {
         serverTime: serverTimestamp(),
         manual: true,
       })
+      if (extra.photos.length) await uploadPhotos(ref.id)
       const ch = CHANNELS.find(c => c.key === f.channel)
       notifyNew({ name: `${f.name.trim()} (${ch?.label || f.channel})`, date: `${f.startDate}${draft.endDate !== f.startDate ? `~${draft.endDate}` : ''}${f.startTime ? ` ${f.startTime}${f.endTime ? `~${f.endTime}` : ''}` : ''}`, note: f.note.trim(), ...(f.channel === 'naver' ? { kind: 'naver' } : {}) })
       onClose()
@@ -399,6 +414,26 @@ export function QuickAdd({ requests, onClose }) {
       </div>
       <div style={{ marginTop: 10 }}><label style={lab}>내용 (장비·용도·메모)</label>
         <textarea style={{ ...inp, minHeight: 60 }} value={f.note} onChange={e => set('note', e.target.value)} /></div>
+      <div style={{ marginTop: 10, padding: 12, border: '1px solid #e4e4e2', borderRadius: 10 }}>
+        <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 8 }}>📎 행사 자료 (선택)</div>
+        <label style={lab}>📍 지도 링크 (구글·네이버 지도 공유 주소)</label>
+        <input style={inp} placeholder="https://maps.app.goo.gl/…" value={extra.mapUrl} onChange={e => setExtra(x => ({ ...x, mapUrl: e.target.value }))} />
+        <label style={{ ...lab, marginTop: 8 }}>🔗 링크 (영상·드라이브 자료 — 한 줄에 하나)</label>
+        <textarea style={{ ...inp, minHeight: 50 }} placeholder={'https://youtu.be/…\nhttps://drive.google.com/…'} value={extra.links} onChange={e => setExtra(x => ({ ...x, links: e.target.value }))} />
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
+          {extra.photos.map((file, k) => (
+            <div key={k} style={{ position: 'relative' }}>
+              <img src={URL.createObjectURL(file)} alt="" style={{ width: 60, height: 60, objectFit: 'cover', borderRadius: 8, border: '1px solid #eee' }} />
+              <button onClick={() => setExtra(x => ({ ...x, photos: x.photos.filter((_, n) => n !== k) }))} style={{ position: 'absolute', top: -6, right: -6, width: 20, height: 20, borderRadius: 10, border: 'none', background: '#111', color: '#fff', fontSize: 11, cursor: 'pointer' }}>✕</button>
+            </div>
+          ))}
+          <label style={{ width: 60, height: 60, borderRadius: 8, border: '1px dashed #bbb', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', fontSize: 11, color: '#555', cursor: 'pointer' }}>
+            <span style={{ fontSize: 18 }}>＋</span>사진
+            <input type="file" accept="image/*" multiple style={{ display: 'none' }} onChange={e => { const fs = [...(e.target.files || [])].filter(x => x.type.startsWith('image/')); e.target.value = ''; setExtra(x => ({ ...x, photos: [...x.photos, ...fs] })) }} />
+          </label>
+        </div>
+        {rep.on && extra.photos.length > 0 && <div style={{ fontSize: 11, color: '#9a9a9a', marginTop: 6 }}>반복 일정이면 사진은 첫 회차에만 붙습니다 (지도·링크는 모든 회차)</div>}
+      </div>
       {clashes.length > 0 && (
         <div style={{ marginTop: 12, padding: '10px 12px', borderRadius: 8, background: '#fff4f4', border: '1px solid #ef4444', fontSize: 12, color: '#b91c1c' }}>
           ⚠ 같은 시간대 예약 {clashes.length}건: {clashes.slice(0, 4).map(c => `${(c.startDate || '').slice(5)} ${c.name}(${channelOf(c).label}${timeLabel(c)})`).join(', ')}{clashes.length > 4 ? ' …' : ''}

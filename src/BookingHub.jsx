@@ -131,14 +131,14 @@ export function EditPanel({ r, defaultOpen = false, onSaved }) {
       onSaved && onSaved()
     } catch (e) { alert('저장 실패: ' + (e?.message || '')) }
   }
-  const inp = { background: '#f4f4f3', border: '1px solid #e4e4e2', borderRadius: 6, padding: '7px 8px', fontSize: 13, fontFamily: 'inherit', width: '100%', marginTop: 2 }
+  const inp = { background: '#f4f4f3', border: '1px solid #e4e4e2', borderRadius: 6, padding: '7px 8px', fontSize: 13, fontFamily: 'inherit', width: '100%', boxSizing: 'border-box', minWidth: 0, marginTop: 2 }
   const lab2 = { fontSize: 11, color: '#555', display: 'block' }
   if (!open) return <button onClick={e => { e.stopPropagation(); setOpen(true) }} style={{ border: '1px solid #111', background: '#fff', color: '#111', borderRadius: 20, fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: '6px 14px', marginBottom: 12 }}>✏️ 날짜·내용 수정</button>
   return (
     <div onClick={e => e.stopPropagation()} style={{ border: '1px dashed #f59e0b', borderRadius: 8, padding: 12, marginBottom: 14 }}>
       <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>✏️ 날짜·내용 수정</div>
       {r.needsReview && <div style={{ fontSize: 12, color: '#b45309', marginBottom: 8 }}>⚠ 메일에서 일부 값을 읽지 못했습니다. 아래 메일 내용을 보고 고친 뒤 저장하세요.</div>}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(120px, 100%), 1fr))', gap: 8 }}>
         <label style={lab2}>채널<select style={inp} value={f.channel} onChange={e => set('channel', e.target.value)}>{CHANNELS.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}</select></label>
         <label style={lab2}>이름<input style={inp} placeholder="이름" value={f.name} onChange={e => set('name', e.target.value)} /></label>
         <label style={lab2}>연락처<input style={inp} placeholder="연락처" value={f.phone} onChange={e => set('phone', e.target.value)} /></label>
@@ -197,7 +197,7 @@ const timeLabel = r => (r.startTime ? ` ${r.startTime}${r.endTime ? `~${r.endTim
 // ─── 빠른 등록 (네이버·DM·카톡·전화로 들어온 예약) ──────────
 export function QuickAdd({ requests, onClose }) {
   const today = ymd(new Date())
-  const [f, setF] = useState({ channel: 'naver', name: '', phone: '', startDate: today, endDate: '', startTime: '', endTime: '', note: '', amount: '', paymentMethod: '네이버페이', paymentStatus: '입금확인' })
+  const [f, setF] = useState({ channel: 'kakao', name: '', phone: '', startDate: today, endDate: '', startTime: '', endTime: '', note: '', amount: '', paymentMethod: '계좌이체', paymentStatus: '미입금' })
   const [saving, setSaving] = useState(false)
   const set = (k, v) => setF(p => ({ ...p, [k]: v }))
   const draft = { ...f, endDate: f.endDate || f.startDate }
@@ -240,7 +240,7 @@ export function QuickAdd({ requests, onClose }) {
     } finally { setSaving(false) }
   }
 
-  const inp = { width: '100%', background: '#f4f4f3', border: '1px solid #e4e4e2', borderRadius: 8, padding: '10px 12px', fontSize: 14, fontFamily: 'inherit', color: '#111' }
+  const inp = { width: '100%', boxSizing: 'border-box', minWidth: 0, background: '#f4f4f3', border: '1px solid #e4e4e2', borderRadius: 8, padding: '10px 12px', fontSize: 14, fontFamily: 'inherit', color: '#111' }
   const lab = { fontSize: 11, color: '#555', marginBottom: 4, display: 'block' }
 
   return (
@@ -257,17 +257,17 @@ export function QuickAdd({ requests, onClose }) {
           </button>
         ))}
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
-        <div><label style={lab}>이름 *</label><input style={inp} value={f.name} onChange={e => set('name', e.target.value)} /></div>
-        <div><label style={lab}>연락처 / 인스타 ID</label><input style={inp} value={f.phone} onChange={e => set('phone', e.target.value)} /></div>
-        <div><label style={lab}>시작일 *</label><input type="date" style={inp} value={f.startDate} onChange={e => set('startDate', e.target.value)} /></div>
-        <div><label style={lab}>종료일 (하루면 비워두기)</label><input type="date" style={inp} value={f.endDate} onChange={e => set('endDate', e.target.value)} /></div>
-        <div><label style={lab}>시작 시간 (스튜디오)</label><input type="time" style={inp} value={f.startTime} onChange={e => set('startTime', e.target.value)} /></div>
-        <div><label style={lab}>종료 시간</label><input type="time" style={inp} value={f.endTime} onChange={e => set('endTime', e.target.value)} /></div>
-        <div><label style={lab}>금액 (원)</label><input inputMode="numeric" style={inp} value={f.amount} onChange={e => set('amount', e.target.value)} placeholder="0" /></div>
-        <div><label style={lab}>결제수단</label>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(140px, 100%), 1fr))', gap: 10 }}>
+        <div style={{ minWidth: 0 }}><label style={lab}>이름 *</label><input style={inp} value={f.name} onChange={e => set('name', e.target.value)} /></div>
+        <div style={{ minWidth: 0 }}><label style={lab}>연락처 / 인스타 ID</label><input style={inp} value={f.phone} onChange={e => set('phone', e.target.value)} /></div>
+        <div style={{ minWidth: 0 }}><label style={lab}>시작일 *</label><input type="date" style={inp} value={f.startDate} onChange={e => set('startDate', e.target.value)} /></div>
+        <div style={{ minWidth: 0 }}><label style={lab}>종료일 (하루면 비워두기)</label><input type="date" style={inp} value={f.endDate} onChange={e => set('endDate', e.target.value)} /></div>
+        <div style={{ minWidth: 0 }}><label style={lab}>시작 시간 (스튜디오)</label><input type="time" style={inp} value={f.startTime} onChange={e => set('startTime', e.target.value)} /></div>
+        <div style={{ minWidth: 0 }}><label style={lab}>종료 시간</label><input type="time" style={inp} value={f.endTime} onChange={e => set('endTime', e.target.value)} /></div>
+        <div style={{ minWidth: 0 }}><label style={lab}>금액 (원)</label><input inputMode="numeric" style={inp} value={f.amount} onChange={e => set('amount', e.target.value)} placeholder="0" /></div>
+        <div style={{ minWidth: 0 }}><label style={lab}>결제수단</label>
           <select style={inp} value={f.paymentMethod} onChange={e => set('paymentMethod', e.target.value)}>{PAY_METHODS.map(m => <option key={m}>{m}</option>)}</select></div>
-        <div><label style={lab}>입금 상태</label>
+        <div style={{ minWidth: 0 }}><label style={lab}>입금 상태</label>
           <select style={inp} value={f.paymentStatus} onChange={e => set('paymentStatus', e.target.value)}>{PAY_STATUS.map(m => <option key={m}>{m}</option>)}</select></div>
       </div>
       <div style={{ marginTop: 10 }}><label style={lab}>내용 (장비·용도·메모)</label>

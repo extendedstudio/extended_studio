@@ -304,7 +304,9 @@ export function overlaps(a, b) {
 }
 
 const active = r => r.status !== '취소'
-export const conflictsOf = (r, list) => list.filter(x => x.id !== r.id && active(x) && active(r) && overlaps(r, x))
+// 겹침은 같은 종류끼리만 (스튜디오 예약 ↔ 스튜디오 예약). 외부 렌탈은 스튜디오 시간과 겹쳐도 문제 아님
+const sameKind = (a, b) => categoryOf(a).key === categoryOf(b).key
+export const conflictsOf = (r, list) => list.filter(x => x.id !== r.id && active(x) && active(r) && sameKind(r, x) && overlaps(r, x))
 
 const timeLabel = r => (r.startTime ? ` ${r.startTime}${r.endTime ? `~${r.endTime}` : ''}` : '')
 
@@ -354,7 +356,7 @@ export function QuickAdd({ requests, onClose }) {
       const extraFields = { mapUrl: extra.mapUrl.trim(), links: extra.links.split(/\s*\n\s*/).map(x => x.trim()).filter(Boolean) }
       const uploadPhotos = async requestId => {
         for (const file of extra.photos) {
-          try { await callApi('/api/attachments', { requestId, name: file.name, dataUrl: await shrinkImage(file) }) }
+          try { const dataUrl = await shrinkImage(file); await callApi('/api/attachments', { requestId, name: file.name, dataUrl, thumb: await makeThumb(dataUrl) }) }
           catch (err) { alert(`사진 ${file.name} 올리기 실패: ${err.message}\n일정은 저장됐으니 일정을 열어 다시 올려주세요.`) }
         }
       }
@@ -599,7 +601,14 @@ export function CalendarView({ requests, onPick }) {
                   </div>
                   {multi && <div style={{ fontSize: 12, color: '#555' }}>📅 {startOf(r)} ~ {endOf(r)}</div>}
                   {r.note && <div style={{ fontSize: 12, color: '#555', wordBreak: 'break-word' }}>{r.note}</div>}
-                  {(r.mapUrl || (r.links || []).length > 0) && <div style={{ fontSize: 12, color: '#555' }}>{r.mapUrl ? '📍 지도 ' : ''}{(r.links || []).length ? `🔗 링크 ${r.links.length}` : ''}</div>}
+                  {(r.mapUrl || (r.links || []).length > 0) && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+                    {r.mapUrl && <a href={r.mapUrl} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} style={{ fontSize: 12, fontWeight: 700, color: '#ea4335', border: '1px solid #ea4335', borderRadius: 20, padding: '4px 10px' }}>📍 지도 열기</a>}
+                    {(r.links || []).map((u, k) => <a key={k} href={u} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} style={{ fontSize: 12, fontWeight: 700, color: '#2563eb', border: '1px solid #2563eb', borderRadius: 20, padding: '4px 10px', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{linkIcon(u)} {linkName(u)}</a>)}
+                  </div>}
+                  {(r.photoThumbs || []).length > 0 && <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+                    {r.photoThumbs.map(p => <img key={p.id} src={p.t} alt="" style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 8, border: '1px solid #eee' }} />)}
+                    {r.photoCount > r.photoThumbs.length && <div style={{ width: 64, height: 64, borderRadius: 8, background: '#f4f4f3', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: '#555' }}>+{r.photoCount - r.photoThumbs.length}</div>}
+                  </div>}
                   {r.finalPrice > 0 && <div style={{ fontSize: 12, color: '#555' }}>{won(r.confirmedAmount || r.finalPrice)}</div>}
                   {clashes.length > 0 && <div style={{ fontSize: 12, color: '#b91c1c' }}>⚠ 시간 겹침: {clashes.map(x => x.name).join(', ')}</div>}
                 </div>
@@ -888,6 +897,7 @@ const linkify = text => String(text || '').split(/(https?:\/\/[^\s]+)/g).map((pa
   /^https?:\/\//.test(part) ? <a key={i} href={part} target="_blank" rel="noreferrer" style={{ color: '#2563eb', wordBreak: 'break-all' }}>{part}</a> : part)
 export { linkify }
 
+const linkName = u => { try { const h = new URL(u).hostname.replace(/^www\./, ''); return /youtu/.test(h) ? '유튜브' : /drive\.google|docs\.google/.test(h) ? '구글 드라이브' : /instagram/.test(h) ? '인스타그램' : /naver/.test(h) ? '네이버' : h } catch { return '링크' } }
 const linkIcon = u => /youtu\.?be|vimeo|instagram\.com\/reel|tiktok/.test(u) ? '🎬' : /drive\.google|docs\.google|dropbox|notion/.test(u) ? '📁' : '🔗'
 
 // 사진을 브라우저에서 줄여서 JPEG로 (긴 변 1600px, 900KB 이하가 될 때까지 화질 낮춤)
@@ -903,12 +913,27 @@ async function shrinkImage(file) {
   throw new Error('사진을 충분히 줄이지 못했습니다')
 }
 
+async function makeThumb(src) {
+  const img = typeof src === 'string' ? await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src }) : await createImageBitmap(src)
+  const w = img.width || img.naturalWidth, h = img.height || img.naturalHeight
+  const scale = 200 / Math.max(w, h)
+  const c = document.createElement('canvas'); c.width = Math.round(w * scale); c.height = Math.round(h * scale)
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
+  return c.toDataURL('image/jpeg', 0.7)
+}
+
 export function Materials({ r }) {
   const [files, setFiles] = useState(null)
   const [busy, setBusy] = useState(false)
   const [view, setView] = useState(null)
   const load = async () => {
-    try { const j = await callApi(`/api/attachments?requestId=${encodeURIComponent(r.id)}`, undefined, 'GET'); setFiles(j.files || []) }
+    try {
+      const j = await callApi(`/api/attachments?requestId=${encodeURIComponent(r.id)}`, undefined, 'GET'); setFiles(j.files || [])
+      const have = new Set((r.photoThumbs || []).map(x => x.id))
+      for (const f of (j.files || []).filter(f => !have.has(f.id)).slice(0, 4)) {
+        try { await callApi('/api/attachments', { requestId: r.id, id: f.id, thumb: await makeThumb(f.dataUrl) }, 'PATCH') } catch { /* 미리보기 실패는 무시 */ }
+      }
+    }
     catch (e) { setFiles([]); console.warn(e) }
   }
   useEffect(() => { load() }, [r.id])
@@ -920,7 +945,7 @@ export function Materials({ r }) {
       for (const file of list) {
         if (!file.type.startsWith('image/')) { alert(`${file.name}: 사진만 올릴 수 있습니다. 영상은 링크로 넣어주세요.`); continue }
         const dataUrl = await shrinkImage(file)
-        await callApi('/api/attachments', { requestId: r.id, name: file.name, dataUrl })
+        await callApi('/api/attachments', { requestId: r.id, name: file.name, dataUrl, thumb: await makeThumb(dataUrl) })
       }
       await load()
     } catch (err) { alert('사진 올리기 실패: ' + err.message) } finally { setBusy(false) }

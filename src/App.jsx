@@ -105,7 +105,7 @@ function PfModal({ item, onClose }) {
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-content" onClick={e => e.stopPropagation()} style={{ position: 'relative' }}>
         <button className="modal-close" onClick={onClose}>✕</button>
-        <img className="modal-img" src={item.img} alt={item.title} />
+        <img className="modal-img" src={item.img} alt={item.title} referrerPolicy="no-referrer" />
         <div className="modal-body">
           <div style={{ fontSize: 10, color: 'var(--accent)', letterSpacing: '.2em', marginBottom: 8 }}>{item.cat.toUpperCase()}</div>
           <h2 style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 32, letterSpacing: '.06em', marginBottom: 6 }}>{item.title}</h2>
@@ -137,7 +137,7 @@ function Portfolio({ setPage }) {
         <div className="pf-grid">
           {filtered.map((item, i) => (
             <div key={i} className="pf-card" onClick={() => setModal(item)}>
-              <img src={item.img} alt={item.title} loading="lazy" />
+              <img src={item.img} alt={item.title} loading="lazy" referrerPolicy="no-referrer" />
               <div className="pf-overlay">
                 <div className="pf-cat">{item.cat.toUpperCase()}</div>
                 <h3 className="pf-title">{item.title}</h3>
@@ -1485,7 +1485,7 @@ function Landing({ setPage, goToRental }) {
         <div className="wk-grid">
           {pf.slice(0, 15).map((p, i) => (
             <figure className="wk-tile" key={i} onClick={() => setPage('portfolio')}>
-              <div className="wk-tile-img">{p.img && <img src={p.img} alt={p.title || ''} loading="lazy" />}</div>
+              <div className="wk-tile-img">{p.img && <img src={p.img} alt={p.title || ''} loading="lazy" referrerPolicy="no-referrer" />}</div>
               <figcaption><b>{p.title}</b><span>{p.venue}</span></figcaption>
             </figure>
           ))}

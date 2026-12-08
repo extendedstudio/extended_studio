@@ -972,3 +972,16 @@ body:has(.mobile-menu) .back-btn { display: none; }
 .ag-rep { margin-top: 18px; font-size: 13px; color: var(--wk-sub); font-family: 'Pretendard Variable', Pretendard, sans-serif; }
 .ag-rep a { color: var(--wk-ink); text-decoration: none; margin-left: 6px; font-variant-numeric: tabular-nums; }
 @media (max-width: 480px) { .ag-btn { flex: 1 1 100%; } }
+
+/* iOS Safari: 날짜·시간 입력칸이 고유 최소 폭 때문에 칸을 넘어 겹치는 문제 방지 */
+input[type="date"], input[type="time"], input[type="datetime-local"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  display: block;
+  text-align: left;
+}
+input[type="date"]::-webkit-date-and-time-value,
+input[type="time"]::-webkit-date-and-time-value { text-align: left; }

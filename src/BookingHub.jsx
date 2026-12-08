@@ -29,9 +29,9 @@ export function ChannelBadge({ r }) {
 }
 
 // ─── 네이버 메일 가져오기 · 캘린더 구독 링크 ───────────────
-async function callApi(path) {
+async function callApi(path, body) {
   const token = await auth.currentUser?.getIdToken()
-  const r = await fetch(path, { method: 'POST', headers: { Authorization: `Bearer ${token || ''}` } })
+  const r = await fetch(path, { method: 'POST', headers: { Authorization: `Bearer ${token || ''}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined })
   const j = await r.json().catch(() => ({ error: `서버 응답 오류 (HTTP ${r.status}) — 이 주소에서는 서버 기능이 없을 수 있습니다 (Vercel 배포에서만 동작)` }))
   if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`)
   return j
@@ -73,11 +73,32 @@ export function SyncTools() {
       setMsg(`자동 확인 링크${ok ? '를 복사했습니다' : ''}:\n${j.url}\n\n무료 서비스 cron-job.org 에 가입 → Create cronjob → URL에 붙여넣기 → 실행 간격 15분 → 저장\n그러면 15분마다 네이버 메일을 확인하고, 새 예약·취소가 있으면 텔레그램·앱 알림이 옵니다.\n⚠ 이 링크는 공유하지 마세요.`)
     } catch (e) { setMsg('링크 받기 실패: ' + e.message) } finally { setBusy('') }
   }
+  const addAdmin = async () => {
+    const email = (prompt('관리자로 추가할 이메일 (이 사람은 예약·결제·연락처를 모두 보고 수정할 수 있습니다)') || '').trim()
+    if (!email) return
+    setBusy('admin'); setMsg('')
+    try {
+      const pv = await callApi('/api/admin-users', { action: 'preview', email })
+      if (pv.already) {
+        if (!confirm(`${email} 은(는) 이미 보안 규칙에 있습니다. 로그인 계정 확인과 비밀번호 설정 링크만 만들까요?`)) return
+      } else if (!pv.found) {
+        setMsg('보안 규칙에서 관리자 이메일 목록을 찾지 못해 자동으로 추가할 수 없습니다. Firebase 콘솔에서 규칙을 직접 고쳐야 합니다.\n\n현재 규칙:\n' + pv.before)
+        return
+      } else {
+        const changed = pv.after.split('\n').filter((l, i) => l !== pv.before.split('\n')[i]).join('\n')
+        if (!confirm(`Firestore 보안 규칙에 ${email} 을(를) 관리자로 추가합니다.\n\n바뀌는 줄:\n${changed}\n\n진행할까요?`)) return
+      }
+      const j = await callApi('/api/admin-users', { action: 'apply', email })
+      const ok = await copyText(j.resetLink)
+      setMsg(`✓ ${email} 관리자 등록 완료${j.created ? ' (새 로그인 계정 생성)' : ''}${j.rulesChanged ? ' · 보안 규칙 반영' : ''}\n\n비밀번호 설정 링크${ok ? '를 복사했습니다' : ''} — 실장님께 카톡으로 보내주세요:\n${j.resetLink}\n\n실장님: 링크에서 비밀번호 정하기 → extended-studio.vercel.app/?page=admin 에서 이메일·비밀번호로 로그인 → 🔔 알림 활성화\n⚠ 링크는 일정 시간이 지나면 만료됩니다. 만료되면 이 버튼을 다시 누르세요.`)
+    } catch (e) { setMsg('관리자 추가 실패: ' + e.message) } finally { setBusy('') }
+  }
   const b = { padding: '7px 12px', fontSize: 12, fontWeight: 700, borderRadius: 6, cursor: 'pointer', border: '1px solid #03c75a', background: 'transparent', color: '#03c75a' }
   return (
     <>
       <button style={b} disabled={!!busy} onClick={() => importMail(60)}>{busy === 'mail' ? '가져오는 중...' : '📥 네이버 메일 가져오기'}</button>
       <button style={{ ...b, borderStyle: 'dashed' }} disabled={!!busy} onClick={() => confirm('BOOKING 메일함의 1년치 네이버 예약 메일을 모두 읽어옵니다. 이미 등록된 예약은 건너뜁니다.\n진행할까요?') && importMail(365)}>1년치 전체</button>
+      <button style={{ ...b, borderColor: '#555', color: '#555' }} disabled={!!busy} onClick={addAdmin}>{busy === 'admin' ? '...' : '👤 관리자 추가'}</button>
       <button style={{ ...b, borderColor: '#555', color: '#555' }} disabled={!!busy} onClick={getCronLink}>{busy === 'cron' ? '...' : '⏱ 자동 확인 링크'}</button>
       <button style={{ ...b, borderColor: '#111', color: '#111' }} disabled={!!busy} onClick={getLink}>{busy === 'cal' ? '...' : '📆 캘린더 구독 링크'}</button>
       {msg && <div style={{ flexBasis: '100%', fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-all', padding: '10px 12px', background: '#f4f4f3', border: '1px solid #e4e4e2', borderRadius: 6 }}>{msg}</div>}

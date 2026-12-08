@@ -1,6 +1,6 @@
 // 통합 예약 관리 — 채널 표시, 빠른 등록, 캘린더, 결제(계좌이체·PayPal) 관리
 import { useState } from 'react'
-import { db } from './firebase'
+import { db, auth } from './firebase'
 import { collection, addDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore'
 import { PAYMENT_CONFIG, CHANNELS, PAY_METHODS, PAY_STATUS } from './paymentConfig.js'
 
@@ -13,9 +13,83 @@ export const channelOf = r => CHANNELS.find(c => c.key === (r.channel || 'app'))
 export function ChannelBadge({ r }) {
   const c = channelOf(r)
   return (
-    <span style={{ border: `1px solid ${c.color}`, color: c.color, borderRadius: 20, padding: '2px 8px', fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap' }}>
-      {c.label}
-    </span>
+    <>
+      <span style={{ border: `1px solid ${c.color}`, color: c.color, borderRadius: 20, padding: '2px 8px', fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap' }}>
+        {c.label}{r.source === 'naver-mail' ? ' 메일' : ''}
+      </span>
+      {r.needsReview && <span style={{ background: '#f59e0b', color: '#fff', borderRadius: 20, padding: '2px 8px', fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap' }}>⚠ 확인 필요</span>}
+    </>
+  )
+}
+
+// ─── 네이버 메일 가져오기 · 캘린더 구독 링크 ───────────────
+async function callApi(path) {
+  const token = await auth.currentUser?.getIdToken()
+  const r = await fetch(path, { method: 'POST', headers: { Authorization: `Bearer ${token || ''}` } })
+  const j = await r.json().catch(() => ({ error: `서버 응답 오류 (HTTP ${r.status}) — 이 주소에서는 서버 기능이 없을 수 있습니다 (Vercel 배포에서만 동작)` }))
+  if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`)
+  return j
+}
+
+export function SyncTools() {
+  const [busy, setBusy] = useState('')
+  const [msg, setMsg] = useState('')
+  const importMail = async () => {
+    setBusy('mail'); setMsg('')
+    try {
+      const j = await callApi('/api/naver-import?days=14')
+      setMsg(`네이버 메일 ${j.days}일치 확인 — 예약 메일 ${j.matched}건 · 새로 등록 ${j.created} · 취소 반영 ${j.cancelled} · 변경 ${j.updated} · 이미 있음 ${j.skipped}${j.review ? ` · ⚠ 확인 필요 ${j.review}` : ''}${j.errors?.length ? `\n오류: ${j.errors.join(' / ')}` : ''}`)
+    } catch (e) { setMsg('가져오기 실패: ' + e.message) } finally { setBusy('') }
+  }
+  const getLink = async () => {
+    setBusy('cal'); setMsg('')
+    try {
+      const j = await callApi('/api/calendar?link=1')
+      const ok = await copyText(j.url)
+      setMsg(`캘린더 구독 링크${ok ? '를 복사했습니다' : ''}:\n${j.url}\n\n아이폰: 설정 → 캘린더 → 계정 → 계정 추가 → 기타 → 구독 캘린더 추가에 붙여넣기\n구글 캘린더(PC): 다른 캘린더 + → URL로 추가\n⚠ 이 링크를 아는 사람은 예약 일정·이름을 볼 수 있으니 공유하지 마세요.`)
+    } catch (e) { setMsg('링크 받기 실패: ' + e.message) } finally { setBusy('') }
+  }
+  const b = { padding: '7px 12px', fontSize: 12, fontWeight: 700, borderRadius: 6, cursor: 'pointer', border: '1px solid #03c75a', background: 'transparent', color: '#03c75a' }
+  return (
+    <>
+      <button style={b} disabled={!!busy} onClick={importMail}>{busy === 'mail' ? '가져오는 중...' : '📥 네이버 메일 가져오기'}</button>
+      <button style={{ ...b, borderColor: '#111', color: '#111' }} disabled={!!busy} onClick={getLink}>{busy === 'cal' ? '...' : '📆 캘린더 구독 링크'}</button>
+      {msg && <div style={{ flexBasis: '100%', fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-all', padding: '10px 12px', background: '#f4f4f3', border: '1px solid #e4e4e2', borderRadius: 6 }}>{msg}</div>}
+    </>
+  )
+}
+
+// ─── 일정 수정 (메일에서 잘못 읽은 값 고치기) ───────────────
+export function EditPanel({ r }) {
+  const [open, setOpen] = useState(!!r.needsReview)
+  const [f, setF] = useState({ name: r.name || '', phone: r.phone || '', startDate: r.startDate || r.date || '', endDate: r.endDate || '', startTime: r.startTime || '', endTime: r.endTime || '' })
+  const set = (k, v) => setF(p => ({ ...p, [k]: v }))
+  const save = async () => {
+    if (!f.startDate) return alert('날짜를 입력해주세요')
+    try {
+      await updateDoc(doc(db, 'requests', r.id), { ...f, date: f.startDate, endDate: f.endDate || f.startDate, needsReview: false })
+      setOpen(false)
+    } catch (e) { alert('저장 실패: ' + (e?.message || '')) }
+  }
+  const inp = { background: '#f4f4f3', border: '1px solid #e4e4e2', borderRadius: 6, padding: '7px 8px', fontSize: 13, fontFamily: 'inherit', width: '100%' }
+  if (!open) return <button onClick={e => { e.stopPropagation(); setOpen(true) }} style={{ background: 'none', border: 'none', color: '#555', fontSize: 12, cursor: 'pointer', padding: 0, marginBottom: 12 }}>✏️ 이름·일정 수정</button>
+  return (
+    <div onClick={e => e.stopPropagation()} style={{ border: '1px dashed #f59e0b', borderRadius: 8, padding: 12, marginBottom: 14 }}>
+      {r.needsReview && <div style={{ fontSize: 12, color: '#b45309', marginBottom: 8 }}>⚠ 메일에서 일부 값을 읽지 못했습니다. 아래 메일 내용을 보고 고친 뒤 저장하세요.</div>}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8 }}>
+        <input style={inp} placeholder="이름" value={f.name} onChange={e => set('name', e.target.value)} />
+        <input style={inp} placeholder="연락처" value={f.phone} onChange={e => set('phone', e.target.value)} />
+        <input style={inp} type="date" value={f.startDate} onChange={e => set('startDate', e.target.value)} />
+        <input style={inp} type="date" value={f.endDate} onChange={e => set('endDate', e.target.value)} />
+        <input style={inp} type="time" value={f.startTime} onChange={e => set('startTime', e.target.value)} />
+        <input style={inp} type="time" value={f.endTime} onChange={e => set('endTime', e.target.value)} />
+      </div>
+      {r.mailExcerpt && <details style={{ marginTop: 8 }}><summary style={{ fontSize: 12, cursor: 'pointer' }}>원본 메일 보기 — {r.mailSubject}</summary><pre style={{ fontSize: 11, whiteSpace: 'pre-wrap', maxHeight: 240, overflow: 'auto', background: '#fafafa', padding: 8 }}>{r.mailExcerpt}</pre></details>}
+      <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+        <button className="btn-gold" style={{ padding: '8px 16px', fontSize: 12 }} onClick={save}>저장</button>
+        <button onClick={() => setOpen(false)} style={{ padding: '8px 16px', fontSize: 12, border: '1px solid #e4e4e2', background: 'transparent', borderRadius: 6, cursor: 'pointer' }}>닫기</button>
+      </div>
+    </div>
   )
 }
 

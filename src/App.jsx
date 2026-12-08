@@ -5,7 +5,7 @@ import { collection, onSnapshot, doc, updateDoc, addDoc, deleteDoc, setDoc, serv
 import './index.css'
 import AgencyAdmin from './AgencyAdmin.jsx'
 import { AGENCY_DIRECTOR, AGENCY_ROLES } from './agencyConfig.js'
-import { ChannelBadge, PayBadge, QuickAdd, CalendarView, PaymentPanel, conflictsOf, channelOf } from './BookingHub.jsx'
+import { ChannelBadge, PayBadge, QuickAdd, CalendarView, PaymentPanel, SyncTools, EditPanel, conflictsOf, channelOf } from './BookingHub.jsx'
 import { CHANNELS } from './paymentConfig.js'
 
 const $ = {
@@ -2281,10 +2281,12 @@ function Admin() {
               <button key={k} onClick={() => setReqView(k)} style={{ padding: '7px 14px', fontSize: 12, fontWeight: 700, borderRadius: 6, cursor: 'pointer', border: `1px solid ${reqView === k ? '#111' : '#e4e4e2'}`, background: reqView === k ? '#111' : 'transparent', color: reqView === k ? '#fff' : '#555' }}>{l}</button>
             ))}
             <button onClick={() => setShowQuick(v => !v)} className="btn-gold" style={{ padding: '7px 14px', fontSize: 12 }}>＋ 빠른 등록</button>
+            <SyncTools />
             <div style={{ flex: 1 }} />
             <select value={chFilter} onChange={e => setChFilter(e.target.value)} style={{ padding: '7px 10px', fontSize: 12, borderRadius: 6, border: '1px solid #e4e4e2', fontFamily: 'inherit' }}>
               <option value="all">전체 채널 ({requests.length})</option>
               {CHANNELS.map(c => <option key={c.key} value={c.key}>{c.label} ({requests.filter(r => channelOf(r).key === c.key).length})</option>)}
+              <option value="review">확인 필요 ({requests.filter(r => r.needsReview).length})</option>
               <option value="unpaid">미입금만 ({requests.filter(r => r.paymentStatus === '미입금' && r.status !== '취소').length})</option>
             </select>
           </div>
@@ -2295,7 +2297,7 @@ function Admin() {
           <div style={{ color: $.muted, textAlign: 'center', padding: 60 }}>신청 내역이 없습니다</div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {requests.filter(r => chFilter === 'all' ? true : chFilter === 'unpaid' ? (r.paymentStatus === '미입금' && r.status !== '취소') : channelOf(r).key === chFilter).map(r => (
+            {requests.filter(r => chFilter === 'all' ? true : chFilter === 'review' ? !!r.needsReview : chFilter === 'unpaid' ? (r.paymentStatus === '미입금' && r.status !== '취소') : channelOf(r).key === chFilter).map(r => (
               <div key={r.id} onClick={() => setSelected(selected?.id === r.id ? null : r)}
                 style={{ background: '#ffffff', border: `1px solid ${selected?.id === r.id ? 'var(--accent)' : '#f4f4f3'}`, borderRadius: 12, padding: '16px 20px', cursor: 'pointer', transition: 'border-color .2s' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: selected?.id === r.id ? 16 : 0 }}>
@@ -2349,6 +2351,7 @@ function Admin() {
                         <div style={{ fontSize: 12, color: '#b91c1c', marginTop: 8 }}>⚠ 같은 일정: {conflictsOf(r, requests).map(c => `${c.name}(${channelOf(c).label})`).join(', ')}</div>
                       )}
                     </div>
+                    <EditPanel key={`e-${r.id}`} r={r} />
                     <PaymentPanel key={r.id} r={r} />
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                       {STATUS.map(st => (

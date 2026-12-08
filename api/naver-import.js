@@ -1,9 +1,9 @@
 // Vercel Serverless Function: 네이버 메일(IMAP)에서 네이버 예약 알림을 읽어 requests 에 자동 등록
 // 환경변수 (Vercel → Settings → Environment Variables):
-//   NAVER_IMAP_USER     — 예약 메일을 받는 네이버 메일 주소 (예: extended.booking@naver.com)
+//   NAVER_IMAP_USER     — 예약 메일을 받는 네이버 메일 주소 (선택, 기본 insidecore@naver.com)
 //   NAVER_IMAP_PASS     — 네이버 비밀번호 또는 2단계 인증의 '애플리케이션 비밀번호'
-//   NAVER_IMAP_MAILBOX  — 읽을 메일함 (선택, 기본 INBOX)
-//   CRON_SECRET         — 매일 자동 실행(Vercel Cron)용 비밀값 (선택)
+//   NAVER_IMAP_MAILBOX  — 읽을 메일함 (선택, 기본 BOOKING)
+//   CRON_SECRET         — 매일 자동 실행(Vercel Cron)용 비밀값 (선택 — 없으면 Vercel Cron 요청만 받고 20분 간격 제한)
 //   ADMIN_EMAILS        — 버튼을 누를 수 있는 관리자 이메일, 쉼표 구분 (선택, 기본 insidecore@naver.com)
 import { ImapFlow } from 'imapflow'
 import { simpleParser } from 'mailparser'
@@ -27,10 +27,17 @@ export default async function handler(req, res) {
     const a = await requireAdmin(req)
     if (!a.ok) return res.status(a.status).json({ error: a.error })
   }
-  const user = process.env.NAVER_IMAP_USER
+  const user = process.env.NAVER_IMAP_USER || 'insidecore@naver.com'
   const pass = process.env.NAVER_IMAP_PASS
-  if (!user || !pass) {
-    return res.status(400).json({ error: '네이버 메일 설정이 없습니다. Vercel 환경변수 NAVER_IMAP_USER, NAVER_IMAP_PASS 를 넣어주세요.' })
+  if (!pass) {
+    return res.status(400).json({ error: '네이버 메일 비밀번호가 없습니다. Vercel 환경변수 NAVER_IMAP_PASS 에 네이버 애플리케이션 비밀번호를 넣어주세요.' })
+  }
+  if (cron && !process.env.CRON_SECRET) {
+    // 위조된 크론 요청으로 메일 접속이 반복되지 않게 20분 간격 제한
+    const ref = adminDb().collection('system').doc('naver_import')
+    const last = (await ref.get()).data()?.lastCronAt || 0
+    if (Date.now() - last < 20 * 60 * 1000) return res.status(429).json({ error: '잠시 후 다시 시도' })
+    await ref.set({ lastCronAt: Date.now() }, { merge: true })
   }
   const days = Math.min(Math.max(Number(req.query?.days) || 30, 1), 60)
   const since = new Date(Date.now() - days * 86400 * 1000)
@@ -44,7 +51,7 @@ export default async function handler(req, res) {
   }
 
   const db = adminDb()
-  const lock = await client.getMailboxLock(process.env.NAVER_IMAP_MAILBOX || 'INBOX')
+  const lock = await client.getMailboxLock(process.env.NAVER_IMAP_MAILBOX || 'BOOKING')
   try {
     const uids = (await client.search({ since }, { uid: true })) || []
     const recent = uids.slice(-MAX_MESSAGES * 3)

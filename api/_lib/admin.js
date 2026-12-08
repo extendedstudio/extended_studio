@@ -2,6 +2,7 @@
 import { initializeApp, getApps, cert } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { getAuth } from 'firebase-admin/auth'
+import { createHash } from 'node:crypto'
 
 export function getAdminApp() {
   if (getApps().length) return getApps()[0]
@@ -28,7 +29,16 @@ const bearer = req => {
 // Vercel Cron 요청인지 (CRON_SECRET 설정 시 Vercel이 Authorization: Bearer <CRON_SECRET> 를 붙여 보냄)
 export function isCron(req) {
   const secret = process.env.CRON_SECRET
-  return !!secret && bearer(req) === secret
+  if (secret) return bearer(req) === secret
+  // CRON_SECRET 미설정: Vercel Cron 요청(user-agent)만 인정. 위조될 수 있으므로 호출부에서 실행 간격을 제한함
+  return /^vercel-cron\//i.test(String(req.headers?.['user-agent'] || ''))
+}
+
+// 비밀값을 따로 넣지 않아도 되도록, 이미 있는 Firebase 비밀키에서 고정된 비밀값을 만들어 씀
+export function derivedSecret(purpose) {
+  const base = process.env.FIREBASE_PRIVATE_KEY || ''
+  if (!base) return ''
+  return createHash('sha256').update(`${purpose}:${base}`).digest('base64url').slice(0, 32)
 }
 
 // 로그인한 전체 관리자인지 (Firebase ID 토큰 검증)

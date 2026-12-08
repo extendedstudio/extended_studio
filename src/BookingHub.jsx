@@ -137,6 +137,48 @@ export function SyncTools() {
 export function EditPanel({ r, defaultOpen = false, onSaved }) {
   const [open, setOpen] = useState(defaultOpen || !!r.needsReview)
   const [toAll, setToAll] = useState(false)
+  const [mk, setMk] = useState({ on: false, weekdays: [dowOf(r.startDate || r.date || ymd(new Date()))], weeks: 12 })
+  const [busyRep, setBusyRep] = useState(false)
+  // 이 일정을 매주 반복으로 만들기 / 반복 늘리기: 이 일정을 그대로 복사해 다음 주들에 추가
+  const makeRepeat = async () => {
+    const start = r.startDate || r.date
+    if (!start) return alert('날짜가 없는 일정은 반복할 수 없습니다')
+    setBusyRep(true)
+    try {
+      let seriesId = r.seriesId, seriesRule = r.seriesRule, from = start, existing = new Set([start])
+      if (seriesId) {
+        // 반복 늘리기: 이 묶음의 마지막 날짜 다음부터
+        const snap = await getDocs(query(collection(db, 'requests'), where('seriesId', '==', seriesId)))
+        snap.docs.forEach(d => existing.add(d.data().startDate))
+        from = addDays([...existing].sort().pop(), 1)
+        seriesRule = { ...(seriesRule || {}), weekdays: mk.weekdays }
+      } else {
+        seriesId = `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+        seriesRule = { freq: 'weekly', weekdays: mk.weekdays, weeks: mk.weeks }
+      }
+      const dates = weeklyDates(from, mk.weekdays.length ? mk.weekdays : [dowOf(start)], mk.weeks).filter(d => !existing.has(d))
+      if (!dates.length) { alert('추가할 날짜가 없습니다. 요일·기간을 확인해주세요'); return }
+      if (!confirm(`"${r.name}" 일정을 ${seriesLabel({ seriesRule })}로 ${dates.length}회 추가합니다.\n${dates[0]} ~ ${dates[dates.length - 1]}\n진행할까요?`)) return
+      const { id, ref, paidAt, reminded3h, serverTime, createdAt, mailExcerpt, mailSubject, bookingNo, source, naverBlocked, naverBlockedAt, ...base } = r
+      for (let i = 0; i < dates.length; i += 400) {
+        const batch = writeBatch(db)
+        if (i === 0 && !r.seriesId) batch.update(doc(db, 'requests', r.id), { seriesId, seriesRule })
+        for (const ds of dates.slice(i, i + 400)) {
+          batch.set(doc(collection(db, 'requests')), {
+            ...base, seriesId, seriesRule, date: ds, startDate: ds, endDate: ds,
+            paymentStatus: base.paymentStatus === '입금확인' ? '미입금' : (base.paymentStatus || ''),
+            status: base.status === '취소' ? '확정' : (base.status || '확정'),
+            channel: base.channel === 'naver' ? 'phone' : (base.channel || 'app'),
+            manual: true, createdAt: new Date().toISOString(), serverTime: serverTimestamp(),
+          })
+        }
+        await batch.commit()
+      }
+      notifyNew({ name: `${r.name} (${seriesLabel({ seriesRule })} · ${dates.length}회 추가)`, date: `${dates[0]} ~ ${dates[dates.length - 1]}${r.startTime ? ` ${r.startTime}` : ''}`, note: r.note || '' })
+      setMk(m => ({ ...m, on: false }))
+      alert(`${dates.length}회 추가했습니다`)
+    } catch (e) { alert('반복 추가 실패: ' + (e?.message || '')) } finally { setBusyRep(false) }
+  }
   const [f, setF] = useState({ mapUrl: r.mapUrl || '', links: (r.links || []).join('\n'), category: categoryOf(r).key, channel: r.channel || 'app', name: r.name || '', phone: r.phone || '', startDate: r.startDate || r.date || '', endDate: r.endDate || '', startTime: r.startTime || '', endTime: r.endTime || '', note: r.note || '' })
   const set = (k, v) => setF(p => ({ ...p, [k]: v }))
   const save = async () => {
@@ -179,6 +221,28 @@ export function EditPanel({ r, defaultOpen = false, onSaved }) {
       <label style={{ ...lab2, marginTop: 8 }}>📍 지도 링크 (구글·네이버 지도 주소 붙여넣기)<input style={inp} placeholder="https://maps.app.goo.gl/…" value={f.mapUrl} onChange={e => set('mapUrl', e.target.value)} /></label>
       <label style={{ ...lab2, marginTop: 8 }}>🔗 링크 (영상·자료·드라이브 — 한 줄에 하나)<textarea style={{ ...inp, minHeight: 50 }} placeholder={'https://youtu.be/…\nhttps://drive.google.com/…'} value={f.links} onChange={e => set('links', e.target.value)} /></label>
       {r.mailExcerpt && <details style={{ marginTop: 8 }}><summary style={{ fontSize: 12, cursor: 'pointer' }}>원본 메일 보기 — {r.mailSubject}</summary><pre style={{ fontSize: 11, whiteSpace: 'pre-wrap', maxHeight: 240, overflow: 'auto', background: '#fafafa', padding: 8 }}>{r.mailExcerpt}</pre></details>}
+      <div style={{ marginTop: 10, padding: '10px 12px', border: '1px solid #e4e4e2', borderRadius: 8, background: mk.on ? '#f6f7ff' : '#fff' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
+          <input type="checkbox" checked={mk.on} onChange={e => setMk(m => ({ ...m, on: e.target.checked }))} style={{ width: 16, height: 16 }} />
+          🔁 {r.seriesId ? '반복 더 늘리기' : '매주 반복으로 만들기'}
+        </label>
+        {mk.on && <>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '8px 0' }}>
+            {WEEK.map((w, d) => {
+              const on = mk.weekdays.includes(d)
+              return <button key={d} onClick={() => setMk(m => ({ ...m, weekdays: on ? m.weekdays.filter(x => x !== d) : [...m.weekdays, d] }))}
+                style={{ width: 36, height: 36, borderRadius: 18, border: `1px solid ${on ? '#111' : '#ddd'}`, background: on ? '#111' : '#fff', color: on ? '#fff' : d === 0 ? '#ef4444' : '#333', fontWeight: 700, cursor: 'pointer' }}>{w}</button>
+            })}
+          </div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 13 }}>
+            <select value={mk.weeks} onChange={e => setMk(m => ({ ...m, weeks: Number(e.target.value) }))} style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid #ddd', fontFamily: 'inherit' }}>
+              {[4, 8, 12, 16, 24, 52].map(w => <option key={w} value={w}>{w}주</option>)}
+            </select>
+            <button onClick={makeRepeat} disabled={busyRep} style={{ padding: '7px 14px', borderRadius: 6, border: 'none', background: '#111', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>{busyRep ? '추가 중…' : r.seriesId ? '반복 추가' : '반복 만들기'}</button>
+          </div>
+          <div style={{ fontSize: 11, color: '#9a9a9a', marginTop: 6 }}>{r.seriesId ? '지금 반복의 마지막 날 다음 주부터 추가됩니다.' : '이 일정을 기준으로 다음 회차들을 만듭니다 (시간·이름·메모·지도·링크 복사, 결제는 미입금으로).'} 먼저 위 내용을 저장한 뒤 누르세요.</div>
+        </>}
+      </div>
       {r.seriesId && <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 13, marginTop: 10, padding: '8px 10px', background: '#f6f7ff', borderRadius: 8 }}>
         <span style={{ fontWeight: 700 }}>🔁 반복 일정</span>
         <label style={{ cursor: 'pointer' }}><input type="radio" checked={!toAll} onChange={() => setToAll(false)} /> 이 일정만 수정</label>

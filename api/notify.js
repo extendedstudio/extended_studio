@@ -62,11 +62,12 @@ export default async function handler(req, res) {
     const NAVER_CAL = process.env.NAVER_PARTNER_CALENDAR_URL || 'https://partner.booking.naver.com/bizes/1047770/booking-calendar-view'
     const headline = kind === 'naver' ? `🟢 네이버 새 예약: ${name}`
       : kind === 'naver-cancel' ? `❌ 네이버 예약 취소: ${name}`
+      : kind === 'reminder' ? `⏰ 곧 시작하는 일정: ${name}`
       : kind === 'manual' ? `📌 새 일정 등록: ${name}`
             : isAgency ? `🤝 새 에이전시 문의: ${String(name).replace(/^\[에이전시\]\s*/, '')}`
       : `🔔 새 장비 예약: ${name}`
     // 네이버 말고 다른 경로로 들어온 예약 → 네이버 예약 캘린더에서 같은 시간을 막아야 함
-    const blockLine = !isAgency && !String(kind).startsWith('naver') && date ? `🔒 네이버에서 이 시간 막기: ${NAVER_CAL}` : null
+    const blockLine = !isAgency && !String(kind).startsWith('naver') && kind !== 'reminder' && date ? `🔒 네이버에서 이 시간 막기: ${NAVER_CAL}` : null
 
     // 텔레그램 (웹 푸시와 별개로 항상 시도 — 실패해도 웹 푸시는 계속)
     const siteUrl = `https://${req.headers.host || 'extended-studio.vercel.app'}/?page=admin`
@@ -111,7 +112,7 @@ export default async function handler(req, res) {
     } catch (e) { console.warn('badge count 실패:', e?.message) }
 
     // 메시지 내용 구성
-    const title = ['naver', 'naver-cancel', 'manual'].includes(kind) ? headline : `🔔 새 예약: ${name}`
+    const title = ['naver', 'naver-cancel', 'manual', 'reminder'].includes(kind) ? headline : `🔔 새 예약: ${name}`
     const bodyLines = [
       `${phone}${date ? ` · ${date}` : ''}${dur ? ` · ${dur}` : ''}`,
       type ? `행사: ${type}` : null,

@@ -1,0 +1,12 @@
+# 10분마다 일정 3시간 전 미리 알림 확인 (Vercel 무료 요금제는 하루 1회 실행만 가능해서 GitHub Actions로 호출)
+name: reminders
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: curl -fsS --max-time 60 https://extended-studio.vercel.app/api/reminders

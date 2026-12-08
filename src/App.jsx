@@ -110,6 +110,7 @@ function PfModal({ item, onClose }) {
           <div style={{ fontSize: 10, color: 'var(--accent)', letterSpacing: '.2em', marginBottom: 8 }}>{item.cat.toUpperCase()}</div>
           <h2 style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 32, letterSpacing: '.06em', marginBottom: 6 }}>{item.title}</h2>
           <p style={{ color: '#1a1a1a', fontSize: 13 }}>{item.venue}</p>
+          {item.link && <a href={item.link} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: 12, fontSize: 13, color: '#03c75a', fontWeight: 700 }}>블로그 현장 후기 보기 →</a>}
         </div>
       </div>
     </div>

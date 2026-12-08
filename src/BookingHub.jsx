@@ -1,5 +1,5 @@
 // 통합 예약 관리 — 채널 표시, 빠른 등록, 캘린더, 결제(계좌이체·PayPal) 관리
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { db, auth } from './firebase'
 import { collection, addDoc, doc, updateDoc, serverTimestamp, writeBatch } from 'firebase/firestore'
 import { PAYMENT_CONFIG, CHANNELS, PAY_METHODS, PAY_STATUS } from './paymentConfig.js'
@@ -40,6 +40,16 @@ async function callApi(path) {
 export function SyncTools() {
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState('')
+  // 관리자 화면을 열 때 최근 7일 네이버 메일 자동 확인 (기기당 10분에 한 번)
+  useEffect(() => {
+    let last = 0
+    try { last = Number(localStorage.getItem('naver_auto_import') || 0) } catch { /* 저장소 없음 */ }
+    if (Date.now() - last < 10 * 60 * 1000) return
+    try { localStorage.setItem('naver_auto_import', String(Date.now())) } catch { /* 무시 */ }
+    callApi('/api/naver-import?days=7').then(j => {
+      if (j.created || j.cancelled || j.updated) setMsg(`네이버 메일 자동 확인 — 새 예약 ${j.created} · 취소 ${j.cancelled} · 변경 ${j.updated}`)
+    }).catch(() => { /* 조용히 실패 (버튼으로 다시 시도 가능) */ })
+  }, [])
   const importMail = async (days = 60) => {
     setBusy('mail'); setMsg(days > 60 ? `네이버 메일 ${days}일치를 읽는 중... (최대 1분)` : '')
     try {
@@ -119,6 +129,11 @@ export function PayBadge({ r }) {
   )
 }
 
+// 새 일정 알림 (텔레그램·앱 푸시) — 실패해도 등록에는 영향 없음
+function notifyNew(payload) {
+  try { fetch('/api/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'manual', ...payload }) }).catch(() => {}) } catch { /* 무시 */ }
+}
+
 // ─── 일정 겹침 판정 ─────────────────────────────────────
 const startOf = r => r.startDate || r.date || ''
 const endOf = r => r.endDate || startOf(r)
@@ -179,6 +194,8 @@ export function QuickAdd({ requests, onClose }) {
         serverTime: serverTimestamp(),
         manual: true,
       })
+      const ch = CHANNELS.find(c => c.key === f.channel)
+      notifyNew({ name: `${f.name.trim()} (${ch?.label || f.channel})`, date: `${f.startDate}${draft.endDate !== f.startDate ? `~${draft.endDate}` : ''}${f.startTime ? ` ${f.startTime}${f.endTime ? `~${f.endTime}` : ''}` : ''}`, note: f.note.trim(), ...(f.channel === 'naver' ? { kind: 'naver' } : {}) })
       onClose()
     } catch (e) {
       alert('등록 실패: ' + (e?.message || ''))
@@ -441,6 +458,7 @@ export function BulkAdd({ onClose, requests = [] }) {
         }
         await batch.commit()
       }
+      notifyNew({ name: `일괄 등록 ${good.length}건`, date: `${good[0].startDate} ~ ${good[good.length - 1].startDate}`, note: good.slice(0, 6).map(r => `${r.startDate.slice(5)} ${r.name}`).join(' / ') + (good.length > 6 ? ` 외 ${good.length - 6}건` : '') })
       setDone(`${good.length}건 등록 완료`); setText('')
     } catch (e) { alert('등록 실패: ' + (e?.message || '')) } finally { setSaving(false) }
   }

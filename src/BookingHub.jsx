@@ -93,11 +93,22 @@ export function SyncTools() {
       setMsg(`✓ ${email} 관리자 등록 완료${j.created ? ' (새 로그인 계정 생성)' : ''}${j.rulesChanged ? ' · 보안 규칙 반영' : ''}\n\n비밀번호 설정 링크${ok ? '를 복사했습니다' : ''} — 실장님께 카톡으로 보내주세요:\n${j.resetLink}\n\n실장님: 링크에서 비밀번호 정하기 → extended-studio.vercel.app/?page=admin 에서 이메일·비밀번호로 로그인 → 🔔 알림 활성화\n⚠ 링크는 일정 시간이 지나면 만료됩니다. 만료되면 이 버튼을 다시 누르세요.`)
     } catch (e) { setMsg('관리자 추가 실패: ' + e.message) } finally { setBusy('') }
   }
+  const addTelegram = async () => {
+    const chatId = (prompt('텔레그램 알림을 받을 사람의 채팅 ID (숫자)\n※ 그 사람이 먼저 우리 알림봇에서 [시작]을 눌러야 합니다') || '').trim()
+    if (!chatId) return
+    setBusy('tg'); setMsg('')
+    try {
+      const j = await callApi('/api/admin-users', { action: 'telegram-add', chatId })
+      setMsg(j.test === 'ok' ? `✓ 텔레그램 받는 사람 추가 (${j.added}) — 확인 메시지를 보냈습니다. 받으셨는지 확인하세요.`
+        : `텔레그램 받는 사람은 추가했지만 확인 메시지 전송 실패: ${j.test || '봇 설정 없음'}\n→ 그 사람이 알림봇에서 [시작]을 눌렀는지 확인한 뒤 다시 추가해 보세요.`)
+    } catch (e) { setMsg('추가 실패: ' + e.message) } finally { setBusy('') }
+  }
   const b = { padding: '7px 12px', fontSize: 12, fontWeight: 700, borderRadius: 6, cursor: 'pointer', border: '1px solid #03c75a', background: 'transparent', color: '#03c75a' }
   return (
     <>
       <button style={b} disabled={!!busy} onClick={() => importMail(60)}>{busy === 'mail' ? '가져오는 중...' : '📥 네이버 메일 가져오기'}</button>
       <button style={{ ...b, borderStyle: 'dashed' }} disabled={!!busy} onClick={() => confirm('BOOKING 메일함의 1년치 네이버 예약 메일을 모두 읽어옵니다. 이미 등록된 예약은 건너뜁니다.\n진행할까요?') && importMail(365)}>1년치 전체</button>
+      <button style={{ ...b, borderColor: '#229ED9', color: '#229ED9' }} disabled={!!busy} onClick={addTelegram}>{busy === 'tg' ? '...' : '📨 텔레그램 받는 사람'}</button>
       <button style={{ ...b, borderColor: '#555', color: '#555' }} disabled={!!busy} onClick={addAdmin}>{busy === 'admin' ? '...' : '👤 관리자 추가'}</button>
       <button style={{ ...b, borderColor: '#555', color: '#555' }} disabled={!!busy} onClick={getCronLink}>{busy === 'cron' ? '...' : '⏱ 자동 확인 링크'}</button>
       <button style={{ ...b, borderColor: '#111', color: '#111' }} disabled={!!busy} onClick={getLink}>{busy === 'cal' ? '...' : '📆 캘린더 구독 링크'}</button>

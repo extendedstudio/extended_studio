@@ -612,10 +612,7 @@ export function CalendarView({ requests, onPick }) {
                     {r.mapUrl && <a href={r.mapUrl} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} style={{ fontSize: 12, fontWeight: 700, color: '#ea4335', border: '1px solid #ea4335', borderRadius: 20, padding: '4px 10px' }}>📍 지도 열기</a>}
                     {(r.links || []).map((u, k) => <a key={k} href={u} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} style={{ fontSize: 12, fontWeight: 700, color: '#2563eb', border: '1px solid #2563eb', borderRadius: 20, padding: '4px 10px', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{linkIcon(u)} {linkName(u)}</a>)}
                   </div>}
-                  {(r.photoThumbs || []).length > 0 && <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
-                    {r.photoThumbs.map(p => <img key={p.id} src={p.t} alt="" style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 8, border: '1px solid #eee' }} />)}
-                    {r.photoCount > r.photoThumbs.length && <div style={{ width: 64, height: 64, borderRadius: 8, background: '#f4f4f3', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: '#555' }}>+{r.photoCount - r.photoThumbs.length}</div>}
-                  </div>}
+                  {(r.photoThumbs || []).length > 0 && <AgendaPhotos r={r} />}
                   {r.finalPrice > 0 && <div style={{ fontSize: 12, color: '#555' }}>{won(r.confirmedAmount || r.finalPrice)}</div>}
                   {clashes.length > 0 && <div style={{ fontSize: 12, color: '#b91c1c' }}>⚠ 시간 겹침: {clashes.map(x => x.name).join(', ')}</div>}
                 </div>
@@ -1014,5 +1011,51 @@ function SeriesInfo({ r }) {
       🔁 <b>{seriesLabel(r)}</b> 반복 {info ? <>· 총 {info.n}회 ({info.first} ~ {info.last}){info.idx > 0 && <> · 이번이 {info.idx}회차</>}</> : '…'}
       <div style={{ color: '#555', marginTop: 2 }}>아래 ✏️ 수정에서 '반복 전체'를 고르면 한 번에 바뀌고, 맨 아래에서 한 번에 삭제할 수 있습니다.</div>
     </div>
+  )
+}
+
+
+// 목록 카드의 사진 미리보기 — 누르면 상세 창을 거치지 않고 바로 크게 보기 (좌우로 넘기기)
+function AgendaPhotos({ r }) {
+  const [files, setFiles] = useState(null)
+  const [idx, setIdx] = useState(-1)
+  const open = async (e, startId) => {
+    e.stopPropagation()
+    let list = files
+    if (!list) {
+      setIdx(0)
+      try { list = (await callApi(`/api/attachments?requestId=${encodeURIComponent(r.id)}`, undefined, 'GET')).files || [] } catch { list = [] }
+      setFiles(list)
+    }
+    const i = list.findIndex(f => f.id === startId)
+    setIdx(i >= 0 ? i : 0)
+  }
+  const close = e => { e && e.stopPropagation(); setIdx(-1) }
+  const go = (e, d) => { e.stopPropagation(); setIdx(i => (i + d + files.length) % files.length) }
+  const cur = files && idx >= 0 ? files[idx] : null
+  const btn = { background: 'rgba(255,255,255,.15)', color: '#fff', border: 'none', borderRadius: 24, width: 44, height: 44, fontSize: 22, cursor: 'pointer' }
+  return (
+    <>
+      <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+        {r.photoThumbs.map(p => <img key={p.id} src={p.t} alt="" onClick={e => open(e, p.id)} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 8, border: '1px solid #eee', cursor: 'zoom-in' }} />)}
+        {r.photoCount > r.photoThumbs.length && <div onClick={e => open(e, null)} style={{ width: 64, height: 64, borderRadius: 8, background: '#f4f4f3', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: '#555', cursor: 'zoom-in' }}>+{r.photoCount - r.photoThumbs.length}</div>}
+      </div>
+      {idx >= 0 && (
+        <div onClick={close} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.9)', zIndex: 1200, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 16, cursor: 'default' }}>
+          {!cur ? <div style={{ color: '#fff' }}>사진 불러오는 중…</div> : <>
+            <img src={cur.dataUrl} alt={cur.name} onClick={e => e.stopPropagation()} style={{ maxWidth: '100%', maxHeight: '78vh', borderRadius: 8 }} />
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginTop: 14 }} onClick={e => e.stopPropagation()}>
+              {files.length > 1 && <button style={btn} onClick={e => go(e, -1)}>‹</button>}
+              <span style={{ color: '#fff', fontSize: 13 }}>{r.name} · {idx + 1}/{files.length}</span>
+              {files.length > 1 && <button style={btn} onClick={e => go(e, 1)}>›</button>}
+            </div>
+            <div style={{ display: 'flex', gap: 10, marginTop: 10 }} onClick={e => e.stopPropagation()}>
+              <a href={cur.dataUrl} download={cur.name || 'photo.jpg'} style={{ color: '#fff', border: '1px solid #fff', borderRadius: 20, padding: '6px 14px', fontSize: 12 }}>저장</a>
+              <button onClick={close} style={{ color: '#fff', background: 'transparent', border: '1px solid #fff', borderRadius: 20, padding: '6px 14px', fontSize: 12, cursor: 'pointer' }}>닫기</button>
+            </div>
+          </>}
+        </div>
+      )}
+    </>
   )
 }

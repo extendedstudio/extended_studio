@@ -1,0 +1,293 @@
+// 통합 예약 관리 — 채널 표시, 빠른 등록, 캘린더, 결제(계좌이체·PayPal) 관리
+import { useState } from 'react'
+import { db } from './firebase'
+import { collection, addDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore'
+import { PAYMENT_CONFIG, CHANNELS, PAY_METHODS, PAY_STATUS } from './paymentConfig.js'
+
+const won = n => (Number(n) || 0).toLocaleString('ko-KR') + '원'
+const pad = n => String(n).padStart(2, '0')
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+
+export const channelOf = r => CHANNELS.find(c => c.key === (r.channel || 'app')) || CHANNELS[0]
+
+export function ChannelBadge({ r }) {
+  const c = channelOf(r)
+  return (
+    <span style={{ border: `1px solid ${c.color}`, color: c.color, borderRadius: 20, padding: '2px 8px', fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap' }}>
+      {c.label}
+    </span>
+  )
+}
+
+export function PayBadge({ r }) {
+  if (!r.paymentStatus) return null
+  const color = r.paymentStatus === '입금확인' ? '#22c55e' : r.paymentStatus === '환불' ? '#8b5cf6' : '#ef4444'
+  return (
+    <span style={{ background: color, color: '#fff', borderRadius: 20, padding: '2px 8px', fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap' }}>
+      {r.paymentStatus}{r.paymentMethod ? ` · ${r.paymentMethod}` : ''}
+    </span>
+  )
+}
+
+// ─── 일정 겹침 판정 ─────────────────────────────────────
+const startOf = r => r.startDate || r.date || ''
+const endOf = r => r.endDate || startOf(r)
+const toMin = t => { const [h, m] = String(t || '').split(':').map(Number); return Number.isFinite(h) ? h * 60 + (m || 0) : null }
+
+export function overlaps(a, b) {
+  const as = startOf(a), ae = endOf(a), bs = startOf(b), be = endOf(b)
+  if (!as || !bs) return false
+  if (as > be || bs > ae) return false
+  // 둘 다 같은 하루짜리이고 시간이 있으면 시간까지 비교 (스튜디오 시간 예약)
+  if (as === ae && bs === be && as === bs) {
+    const a1 = toMin(a.startTime), a2 = toMin(a.endTime), b1 = toMin(b.startTime), b2 = toMin(b.endTime)
+    if (a1 !== null && a2 !== null && b1 !== null && b2 !== null) return a1 < b2 && b1 < a2
+  }
+  return true
+}
+
+const active = r => r.status !== '취소'
+export const conflictsOf = (r, list) => list.filter(x => x.id !== r.id && active(x) && active(r) && overlaps(r, x))
+
+const timeLabel = r => (r.startTime ? ` ${r.startTime}${r.endTime ? `~${r.endTime}` : ''}` : '')
+
+// ─── 빠른 등록 (네이버·DM·카톡·전화로 들어온 예약) ──────────
+export function QuickAdd({ requests, onClose }) {
+  const today = ymd(new Date())
+  const [f, setF] = useState({ channel: 'naver', name: '', phone: '', startDate: today, endDate: '', startTime: '', endTime: '', note: '', amount: '', paymentMethod: '네이버페이', paymentStatus: '입금확인' })
+  const [saving, setSaving] = useState(false)
+  const set = (k, v) => setF(p => ({ ...p, [k]: v }))
+  const draft = { ...f, endDate: f.endDate || f.startDate }
+  const clashes = conflictsOf({ ...draft, id: '__new' }, requests)
+
+  const save = async () => {
+    if (!f.name.trim()) return alert('이름을 입력해주세요')
+    if (!f.startDate) return alert('날짜를 선택해주세요')
+    if (f.endDate && f.endDate < f.startDate) return alert('종료일이 시작일보다 빠릅니다')
+    if (clashes.length && !confirm(`같은 시간대에 예약 ${clashes.length}건이 있습니다.\n그래도 등록할까요?`)) return
+    setSaving(true)
+    try {
+      const amount = Number(String(f.amount).replace(/[^0-9]/g, '')) || 0
+      await addDoc(collection(db, 'requests'), {
+        channel: f.channel,
+        name: f.name.trim(),
+        phone: f.phone.trim(),
+        date: f.startDate,
+        startDate: f.startDate,
+        endDate: draft.endDate,
+        startTime: f.startTime,
+        endTime: f.endTime,
+        note: f.note.trim(),
+        gear: [],
+        finalPrice: amount,
+        confirmedAmount: amount,
+        paymentMethod: f.paymentMethod,
+        paymentStatus: f.paymentStatus,
+        ...(f.paymentStatus === '입금확인' ? { paidAt: new Date().toISOString() } : {}),
+        status: '확정',
+        createdAt: new Date().toISOString(),
+        serverTime: serverTimestamp(),
+        manual: true,
+      })
+      onClose()
+    } catch (e) {
+      alert('등록 실패: ' + (e?.message || ''))
+    } finally { setSaving(false) }
+  }
+
+  const inp = { width: '100%', background: '#f4f4f3', border: '1px solid #e4e4e2', borderRadius: 8, padding: '10px 12px', fontSize: 14, fontFamily: 'inherit', color: '#111' }
+  const lab = { fontSize: 11, color: '#555', marginBottom: 4, display: 'block' }
+
+  return (
+    <div style={{ border: '1px solid var(--accent)', borderRadius: 12, padding: 20, marginBottom: 20, background: '#fff' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+        <b style={{ fontSize: 15 }}>＋ 빠른 등록</b>
+        <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: '#555' }}>✕</button>
+      </div>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
+        {CHANNELS.map(c => (
+          <button key={c.key} onClick={() => setF(p => ({ ...p, channel: c.key, paymentMethod: c.key === 'naver' ? '네이버페이' : p.paymentMethod === '네이버페이' ? '계좌이체' : p.paymentMethod, paymentStatus: c.key === 'naver' ? '입금확인' : p.paymentStatus }))}
+            style={{ border: `1px solid ${c.color}`, borderRadius: 20, padding: '6px 14px', fontSize: 12, fontWeight: 700, cursor: 'pointer', background: f.channel === c.key ? c.color : 'transparent', color: f.channel === c.key ? '#fff' : c.color }}>
+            {c.label}
+          </button>
+        ))}
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
+        <div><label style={lab}>이름 *</label><input style={inp} value={f.name} onChange={e => set('name', e.target.value)} /></div>
+        <div><label style={lab}>연락처 / 인스타 ID</label><input style={inp} value={f.phone} onChange={e => set('phone', e.target.value)} /></div>
+        <div><label style={lab}>시작일 *</label><input type="date" style={inp} value={f.startDate} onChange={e => set('startDate', e.target.value)} /></div>
+        <div><label style={lab}>종료일 (하루면 비워두기)</label><input type="date" style={inp} value={f.endDate} onChange={e => set('endDate', e.target.value)} /></div>
+        <div><label style={lab}>시작 시간 (스튜디오)</label><input type="time" style={inp} value={f.startTime} onChange={e => set('startTime', e.target.value)} /></div>
+        <div><label style={lab}>종료 시간</label><input type="time" style={inp} value={f.endTime} onChange={e => set('endTime', e.target.value)} /></div>
+        <div><label style={lab}>금액 (원)</label><input inputMode="numeric" style={inp} value={f.amount} onChange={e => set('amount', e.target.value)} placeholder="0" /></div>
+        <div><label style={lab}>결제수단</label>
+          <select style={inp} value={f.paymentMethod} onChange={e => set('paymentMethod', e.target.value)}>{PAY_METHODS.map(m => <option key={m}>{m}</option>)}</select></div>
+        <div><label style={lab}>입금 상태</label>
+          <select style={inp} value={f.paymentStatus} onChange={e => set('paymentStatus', e.target.value)}>{PAY_STATUS.map(m => <option key={m}>{m}</option>)}</select></div>
+      </div>
+      <div style={{ marginTop: 10 }}><label style={lab}>내용 (장비·용도·메모)</label>
+        <textarea style={{ ...inp, minHeight: 60 }} value={f.note} onChange={e => set('note', e.target.value)} /></div>
+      {clashes.length > 0 && (
+        <div style={{ marginTop: 12, padding: '10px 12px', borderRadius: 8, background: '#fff4f4', border: '1px solid #ef4444', fontSize: 12, color: '#b91c1c' }}>
+          ⚠ 같은 시간대 예약 {clashes.length}건: {clashes.slice(0, 4).map(c => `${c.name}(${channelOf(c).label}${timeLabel(c)})`).join(', ')}
+        </div>
+      )}
+      <button className="btn-gold" disabled={saving} onClick={save} style={{ marginTop: 14, width: '100%', padding: 12 }}>
+        {saving ? '저장 중...' : '등록'}
+      </button>
+    </div>
+  )
+}
+
+// ─── 월간 캘린더 ────────────────────────────────────────
+export function CalendarView({ requests, onPick }) {
+  const now = new Date()
+  const [ym, setYm] = useState({ y: now.getFullYear(), m: now.getMonth() })
+  const first = new Date(ym.y, ym.m, 1)
+  const daysIn = new Date(ym.y, ym.m + 1, 0).getDate()
+  const cells = [...Array(first.getDay()).fill(null), ...Array.from({ length: daysIn }, (_, i) => i + 1)]
+  const list = requests.filter(active)
+  const todayStr = ymd(now)
+  const move = d => setYm(({ y, m }) => { const t = new Date(y, m + d, 1); return { y: t.getFullYear(), m: t.getMonth() } })
+
+  return (
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, marginBottom: 12 }}>
+        <button onClick={() => move(-1)} style={navBtn}>‹</button>
+        <b style={{ fontSize: 16, minWidth: 110, textAlign: 'center' }}>{ym.y}년 {ym.m + 1}월</b>
+        <button onClick={() => move(1)} style={navBtn}>›</button>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
+        {['일', '월', '화', '수', '목', '금', '토'].map((d, i) => (
+          <div key={d} style={{ textAlign: 'center', fontSize: 11, color: i === 0 ? '#ef4444' : '#555', padding: 4 }}>{d}</div>
+        ))}
+        {cells.map((day, i) => {
+          if (!day) return <div key={`e${i}`} />
+          const ds = `${ym.y}-${pad(ym.m + 1)}-${pad(day)}`
+          const items = list.filter(r => startOf(r) && startOf(r) <= ds && ds <= endOf(r))
+            .sort((a, b) => String(a.startTime || '').localeCompare(String(b.startTime || '')))
+          const clash = items.some(r => conflictsOf(r, items).length > 0)
+          return (
+            <div key={ds} style={{ minHeight: 78, border: `1px solid ${clash ? '#ef4444' : ds === todayStr ? 'var(--accent)' : '#e4e4e2'}`, borderRadius: 6, padding: 4, background: clash ? '#fff4f4' : '#fff', overflow: 'hidden' }}>
+              <div style={{ fontSize: 11, fontWeight: ds === todayStr ? 800 : 500, marginBottom: 2 }}>{day}{clash && ' ⚠'}</div>
+              {items.slice(0, 3).map(r => (
+                <div key={r.id} onClick={() => onPick(r)} title={`${r.name}${timeLabel(r)}`}
+                  style={{ fontSize: 10, lineHeight: 1.3, padding: '2px 4px', marginBottom: 2, borderRadius: 3, cursor: 'pointer', color: '#fff', background: channelOf(r).color, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', opacity: r.paymentStatus === '미입금' ? 0.55 : 1 }}>
+                  {r.startTime ? `${r.startTime} ` : ''}{r.name}
+                </div>
+              ))}
+              {items.length > 3 && <div style={{ fontSize: 10, color: '#555' }}>+{items.length - 3}</div>}
+            </div>
+          )
+        })}
+      </div>
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 12, fontSize: 11, color: '#555' }}>
+        {CHANNELS.map(c => <span key={c.key}><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: c.color, marginRight: 4, verticalAlign: -1 }} />{c.label}</span>)}
+        <span>흐린 색 = 미입금 · 빨간 칸 = 시간 겹침</span>
+      </div>
+    </div>
+  )
+}
+const navBtn = { background: 'transparent', border: '1px solid #e4e4e2', borderRadius: 6, padding: '4px 12px', cursor: 'pointer', fontSize: 16 }
+
+// ─── 결제 관리 + 안내 메시지 복사 ───────────────────────
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true } catch {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select()
+    let ok = false; try { ok = document.execCommand('copy') } catch { ok = false }
+    ta.remove(); return ok
+  }
+}
+
+const fmtDeadline = (hours, en) => {
+  const d = new Date(Date.now() + hours * 3600 * 1000)
+  return en
+    ? d.toLocaleString('en-US', { timeZone: 'Asia/Seoul', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' (KST)'
+    : d.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' })
+}
+
+export function paypalLink(usd) {
+  const id = PAYMENT_CONFIG.paypalMe.trim()
+  if (!id) return ''
+  const amt = Number(usd) > 0 ? `/${Number(usd).toFixed(2).replace(/\.00$/, '')}USD` : ''
+  return `https://paypal.me/${id}${amt}`
+}
+
+export function buildPaymentMessage(r, { lang, amount, usd }) {
+  const C = PAYMENT_CONFIG
+  const s = startOf(r), e = endOf(r)
+  const when = `${s}${e && e !== s ? ` ~ ${e}` : ''}${timeLabel(r)}`
+  const hasBank = C.bank && C.account
+  if (lang === 'en') {
+    const pp = paypalLink(usd)
+    return [
+      '[EXTENDED STUDIO] Booking payment',
+      `- Name: ${r.name}`,
+      `- Date: ${when}`,
+      `- Amount: ${Number(usd) > 0 ? `${usd} USD` : ''}${amount ? `${Number(usd) > 0 ? ' / ' : ''}${Number(amount).toLocaleString('en-US')} KRW` : ''}`,
+      pp ? `- Card (Visa/Master) or PayPal: ${pp}` : null,
+      hasBank ? `- Korean bank transfer (KRW): ${C.bank} ${C.account}${C.holder ? ` (${C.holder})` : ''}` : null,
+      `- Please pay by ${fmtDeadline(C.depositHours, true)}`,
+      '',
+      'Your booking is confirmed once payment is received. Please send us your name after paying. Thank you!',
+    ].filter(x => x !== null).join('\n')
+  }
+  return [
+    `[EXTENDED STUDIO] ${r.name}님 예약 결제 안내`,
+    `- 일정: ${when}`,
+    `- 금액: ${won(amount)}`,
+    hasBank ? `- 계좌이체: ${C.bank} ${C.account}${C.holder ? ` (예금주 ${C.holder})` : ''}` : '- 계좌이체: (계좌 정보 미설정)',
+    `- 입금 기한: ${fmtDeadline(C.depositHours, false)}까지`,
+    '',
+    '입금 확인 후 예약이 확정됩니다. 입금하신 뒤 성함을 남겨주세요. 감사합니다!',
+  ].join('\n')
+}
+
+export function PaymentPanel({ r }) {
+  const [amount, setAmount] = useState(r.confirmedAmount ?? r.finalPrice ?? 0)
+  const [usd, setUsd] = useState(r.usdAmount || '')
+  const [msg, setMsg] = useState('')
+  const save = async patch => {
+    try { await updateDoc(doc(db, 'requests', r.id), patch) } catch (e) { alert('저장 실패: ' + (e?.message || '')) }
+  }
+  const saveAmounts = () => save({ confirmedAmount: Number(String(amount).replace(/[^0-9]/g, '')) || 0, usdAmount: Number(usd) || 0 })
+  const copy = async lang => {
+    await saveAmounts()
+    const text = buildPaymentMessage(r, { lang, amount: Number(String(amount).replace(/[^0-9]/g, '')) || 0, usd })
+    const ok = await copyText(text)
+    if (!r.paymentStatus) save({ paymentStatus: '미입금', paymentMethod: lang === 'en' && PAYMENT_CONFIG.paypalMe ? 'PayPal' : '계좌이체', paymentRequestedAt: new Date().toISOString() })
+    setMsg(ok ? `${lang === 'en' ? '영문' : '한글'} 결제 안내를 복사했습니다. 카톡·DM에 붙여넣으세요.` : '복사 실패 — 아래 내용을 직접 선택해 복사하세요:\n\n' + text)
+  }
+  const btn = (on, color = 'var(--accent)') => ({ border: `1px solid ${on ? color : '#e4e4e2'}`, borderRadius: 20, padding: '5px 12px', fontSize: 12, fontWeight: 700, cursor: 'pointer', background: on ? color : 'transparent', color: on ? '#fff' : '#555' })
+  const inp = { width: 130, background: '#f4f4f3', border: '1px solid #e4e4e2', borderRadius: 6, padding: '7px 10px', fontSize: 13, fontFamily: 'inherit' }
+  const missing = [!PAYMENT_CONFIG.account && '계좌', !PAYMENT_CONFIG.paypalMe && 'PayPal 아이디'].filter(Boolean)
+
+  return (
+    <div onClick={e => e.stopPropagation()} style={{ borderTop: '1px dashed #e4e4e2', paddingTop: 14, marginBottom: 14 }}>
+      <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 10 }}>💳 결제</div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
+        <label style={{ fontSize: 12 }}>확정 금액 <input style={inp} inputMode="numeric" value={amount} onChange={e => setAmount(e.target.value)} onBlur={saveAmounts} /> 원</label>
+        <label style={{ fontSize: 12 }}>PayPal 금액 <input style={{ ...inp, width: 90 }} inputMode="decimal" value={usd} onChange={e => setUsd(e.target.value)} onBlur={saveAmounts} placeholder="0" /> USD</label>
+      </div>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+        {PAY_METHODS.map(m => <button key={m} style={btn(r.paymentMethod === m, '#111')} onClick={() => save({ paymentMethod: m })}>{m}</button>)}
+      </div>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
+        {PAY_STATUS.map(s => (
+          <button key={s} style={btn(r.paymentStatus === s, s === '입금확인' ? '#22c55e' : s === '환불' ? '#8b5cf6' : '#ef4444')}
+            onClick={() => save({ paymentStatus: s, ...(s === '입금확인' ? { paidAt: new Date().toISOString(), status: '확정' } : {}) })}>
+            {s === '입금확인' ? '✓ 입금확인 (→ 확정)' : s}
+          </button>
+        ))}
+      </div>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        <button style={btn(false)} onClick={() => copy('ko')}>📋 결제 안내 복사 (한글·계좌)</button>
+        <button style={btn(false)} onClick={() => copy('en')}>📋 Payment info (English·PayPal)</button>
+        {paypalLink(usd) && <a href={paypalLink(usd)} target="_blank" rel="noreferrer" style={{ fontSize: 11, alignSelf: 'center', color: '#555' }}>링크 확인</a>}
+      </div>
+      {missing.length > 0 && <div style={{ fontSize: 11, color: '#b45309', marginTop: 8 }}>⚠ {missing.join('·')} 정보가 비어 있습니다 (src/paymentConfig.js)</div>}
+      {r.paidAt && <div style={{ fontSize: 11, color: '#555', marginTop: 8 }}>입금확인 {new Date(r.paidAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}</div>}
+      {msg && <div style={{ fontSize: 12, marginTop: 8, whiteSpace: 'pre-wrap', color: '#111' }}>{msg}</div>}
+    </div>
+  )
+}

@@ -5,8 +5,8 @@ import { collection, onSnapshot, doc, updateDoc, addDoc, deleteDoc, setDoc, serv
 import './index.css'
 import AgencyAdmin from './AgencyAdmin.jsx'
 import { AGENCY_DIRECTOR, AGENCY_ROLES } from './agencyConfig.js'
-import { ChannelBadge, PayBadge, QuickAdd, CalendarView, PaymentPanel, SyncTools, EditPanel, BulkAdd, NaverBlock, needsNaverBlock, BookingModal, conflictsOf, channelOf } from './BookingHub.jsx'
-import { CHANNELS } from './paymentConfig.js'
+import { ChannelBadge, PayBadge, QuickAdd, CalendarView, PaymentPanel, SyncTools, EditPanel, BulkAdd, NaverBlock, needsNaverBlock, BookingModal, conflictsOf, channelOf, categoryOf } from './BookingHub.jsx'
+import { CHANNELS, CATEGORIES } from './paymentConfig.js'
 
 const $ = {
   gold: 'var(--accent)',
@@ -2288,7 +2288,8 @@ function Admin() {
             ))}
             <div style={{ flex: 1 }} />
             <select value={chFilter} onChange={e => setChFilter(e.target.value)} style={{ padding: '8px 10px', fontSize: 12, borderRadius: 8, border: '1px solid #e4e4e2', fontFamily: 'inherit' }}>
-              <option value="all">전체 채널 ({requests.length})</option>
+              <option value="all">전체 ({requests.length})</option>
+              {CATEGORIES.map(c => <option key={'cat:' + c.key} value={'cat:' + c.key}>{c.icon} {c.label} ({requests.filter(r => categoryOf(r).key === c.key).length})</option>)}
               {CHANNELS.map(c => <option key={c.key} value={c.key}>{c.label} ({requests.filter(r => channelOf(r).key === c.key).length})</option>)}
               <option value="block">네이버 막기 필요 ({requests.filter(needsNaverBlock).length})</option>
               <option value="review">확인 필요 ({requests.filter(r => r.needsReview).length})</option>
@@ -2307,12 +2308,12 @@ function Admin() {
           {showBulk && <BulkAdd requests={requests} onClose={() => setShowBulk(false)} />}
           {modalId && <BookingModal r={requests.find(x => x.id === modalId)} onClose={() => setModalId(null)} />}
           {reqView === 'calendar' ? (
-            <CalendarView requests={chFilter === 'all' ? requests : requests.filter(r => chFilter === 'block' ? needsNaverBlock(r) : chFilter === 'review' ? !!r.needsReview : chFilter === 'unpaid' ? (r.paymentStatus === '미입금' && r.status !== '취소') : channelOf(r).key === chFilter)} onPick={r => setModalId(r.id)} />
+            <CalendarView requests={chFilter === 'all' ? requests : requests.filter(r => chFilter.startsWith('cat:') ? categoryOf(r).key === chFilter.slice(4) : chFilter === 'block' ? needsNaverBlock(r) : chFilter === 'review' ? !!r.needsReview : chFilter === 'unpaid' ? (r.paymentStatus === '미입금' && r.status !== '취소') : channelOf(r).key === chFilter)} onPick={r => setModalId(r.id)} />
           ) : requests.length === 0 ? (
           <div style={{ color: $.muted, textAlign: 'center', padding: 60 }}>신청 내역이 없습니다</div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {requests.filter(r => chFilter === 'all' ? true : chFilter === 'block' ? needsNaverBlock(r) : chFilter === 'review' ? !!r.needsReview : chFilter === 'unpaid' ? (r.paymentStatus === '미입금' && r.status !== '취소') : channelOf(r).key === chFilter).map(r => (
+            {requests.filter(r => chFilter === 'all' ? true : chFilter.startsWith('cat:') ? categoryOf(r).key === chFilter.slice(4) : chFilter === 'block' ? needsNaverBlock(r) : chFilter === 'review' ? !!r.needsReview : chFilter === 'unpaid' ? (r.paymentStatus === '미입금' && r.status !== '취소') : channelOf(r).key === chFilter).map(r => (
               <div key={r.id} onClick={() => setSelected(selected?.id === r.id ? null : r)}
                 style={{ background: '#ffffff', border: `1px solid ${selected?.id === r.id ? 'var(--accent)' : '#f4f4f3'}`, borderRadius: 12, padding: '16px 20px', cursor: 'pointer', transition: 'border-color .2s' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: selected?.id === r.id ? 16 : 0 }}>

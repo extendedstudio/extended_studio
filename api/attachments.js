@@ -3,7 +3,7 @@
 //   POST   { requestId, name, dataUrl }     → 추가 (브라우저에서 줄인 JPEG, 900KB 이하)
 //   DELETE /api/attachments?id=ID           → 삭제
 // Firebase Storage 대신 Firestore 'attachments' 컬렉션에 저장 (추가 설정 없이 동작)
-// PDF: 600KB씩 나눠 'attachment_chunks'에 저장 (문서 1MB·요청 4.5MB 제한 때문), 최대 20MB
+// PDF: 600KB씩 나눠 'attachment_chunks'에 저장 (문서 1MB·요청 4.5MB 제한 때문), 최대 50MB
 //   POST { action:'pdf-init', requestId, name, size, chunks } → { id }
 //   POST { action:'pdf-chunk', id, index, data(base64) }
 //   POST { action:'pdf-done', id }
@@ -13,7 +13,7 @@ import { adminDb, requireAdmin } from './_lib/admin.js'
 
 export const config = { maxDuration: 20 }
 const MAX = 900 * 1024
-const PDF_MAX = 20 * 1024 * 1024
+const PDF_MAX = 50 * 1024 * 1024
 const CHUNK = 600 * 1024
 
 async function addThumb(requestId, id, thumb) {
@@ -32,6 +32,13 @@ export default async function handler(req, res) {
   if (!a.ok) return res.status(a.status).json({ error: a.error })
   const col = adminDb().collection('attachments')
   try {
+    if (req.method === 'GET' && req.query?.usage) {
+      // 첨부 전체 용량 (데이터베이스 무료 한도 1GB 대비 확인용) — 사진은 저장된 문자열 길이, PDF는 조각 문자열 기준
+      const all = await col.get()
+      let bytes = 0, photos = 0, pdfs = 0
+      all.docs.forEach(d => { const x = d.data(); if (x.kind === 'pdf') { pdfs++; bytes += Math.ceil((x.size || 0) * 4 / 3) } else { photos++; bytes += (x.dataUrl || '').length + (x.name || '').length } })
+      return res.status(200).json({ bytes, photos, pdfs })
+    }
     if (req.method === 'GET' && req.query?.file) {
       const fid = String(req.query.file); const n = Number(req.query.chunk || 0)
       const meta = await col.doc(fid).get()
@@ -53,7 +60,7 @@ export default async function handler(req, res) {
       if (body.action === 'pdf-init') {
         const { requestId = '', name = '', size = 0, chunks = 0 } = body
         if (!requestId) return res.status(400).json({ error: 'requestId 필요' })
-        if (!(size > 0) || size > PDF_MAX) return res.status(413).json({ error: 'PDF는 20MB까지 올릴 수 있습니다' })
+        if (!(size > 0) || size > PDF_MAX) return res.status(413).json({ error: 'PDF는 50MB까지 올릴 수 있습니다' })
         if (chunks !== Math.ceil(size / CHUNK)) return res.status(400).json({ error: '조각 수가 맞지 않습니다' })
         const ref = await col.add({ kind: 'pdf', status: 'uploading', requestId: String(requestId), name: String(name).slice(0, 160), size, chunks, by: a.email, createdAt: new Date().toISOString(), serverTime: FieldValue.serverTimestamp() })
         return res.status(200).json({ id: ref.id, chunkSize: CHUNK })
@@ -88,8 +95,21 @@ export default async function handler(req, res) {
       return res.status(200).json({ id: ref.id })
     }
     if (req.method === 'PATCH') {
-      // 예전에 올린 사진의 미리보기 채우기
       const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {})
+      if (body.action === 'rename') {
+        // 파일 이름 바꾸기 (PDF는 일정 목록 버튼 이름도 같이)
+        const id = String(body.id || ''); const name = String(body.name || '').trim().slice(0, 160)
+        if (!id || !name) return res.status(400).json({ error: '이름이 필요합니다' })
+        const cur = await col.doc(id).get(); if (!cur.exists) return res.status(404).json({ error: '파일 없음' })
+        await col.doc(id).update({ name })
+        const rid = cur.data().requestId
+        if (cur.data().kind === 'pdf' && rid) await adminDb().runTransaction(async t => {
+          const rref = adminDb().collection('requests').doc(rid); const rs = await t.get(rref)
+          if (rs.exists) t.update(rref, { pdfs: (rs.data().pdfs || []).map(x => x.id === id ? { ...x, name } : x) })
+        })
+        return res.status(200).json({ ok: true })
+      }
+      // 예전에 올린 사진의 미리보기 채우기
       const { requestId = '', id = '', thumb = '' } = body
       if (requestId && id && /^data:image\/jpeg;base64,/.test(thumb) && thumb.length < 40000) await addThumb(String(requestId), String(id), thumb)
       return res.status(200).json({ ok: true })

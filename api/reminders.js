@@ -4,6 +4,7 @@
 // - 시간이 있는 일정: 시작 3시간 전부터 시작 전까지 사이에 알림
 // - 종일 일정(시간 없음): 당일 오전 9시부터 알림
 import { adminDb } from './_lib/admin.js'
+import { cleanupPdfs } from './_lib/pdfCleanup.js'
 
 export const config = { maxDuration: 30 }
 const HOURS = 3
@@ -58,7 +59,9 @@ export default async function handler(req, res) {
       }).catch(() => null)
       sent++
     }
-    return res.status(200).json({ checked: rows.length, sent })
+    // 지난 일정 PDF 정리 (실패해도 알림에는 영향 없음)
+    const pdfDeleted = await cleanupPdfs().catch(() => -1)
+    return res.status(200).json({ checked: rows.length, sent, pdfDeleted })
   } catch (e) {
     return res.status(500).json({ error: e?.message || String(e) })
   }

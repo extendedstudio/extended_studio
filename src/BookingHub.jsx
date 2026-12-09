@@ -363,7 +363,10 @@ export function QuickAdd({ requests, onClose }) {
       const extraFields = { mapUrl: extra.mapUrl.trim(), links: extra.links.split(/\s*\n\s*/).map(x => x.trim()).filter(Boolean) }
       const uploadPhotos = async requestId => {
         for (const file of extra.photos) {
-          try { const dataUrl = await shrinkImage(file); await callApi('/api/attachments', { requestId, name: file.name, dataUrl, thumb: await makeThumb(dataUrl) }) }
+          try {
+            if (!file.type.startsWith('image/')) { await uploadPdf(requestId, file); continue }
+            const dataUrl = await shrinkImage(file); await callApi('/api/attachments', { requestId, name: file.name, dataUrl, thumb: await makeThumb(dataUrl) })
+          }
           catch (err) { alert(`사진 ${file.name} 올리기 실패: ${err.message}\n일정은 저장됐으니 일정을 열어 다시 올려주세요.`) }
         }
       }
@@ -496,16 +499,17 @@ export function QuickAdd({ requests, onClose }) {
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
           {extra.photos.map((file, k) => (
             <div key={k} style={{ position: 'relative' }}>
-              <img src={URL.createObjectURL(file)} alt="" style={{ width: 60, height: 60, objectFit: 'cover', borderRadius: 8, border: '1px solid #eee' }} />
+              {file.type.startsWith('image/') ? <img src={URL.createObjectURL(file)} alt="" style={{ width: 60, height: 60, objectFit: 'cover', borderRadius: 8, border: '1px solid #eee' }} />
+                : <div title={file.name} style={{ width: 60, height: 60, borderRadius: 8, border: '1px solid #eee', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontSize: 10, color: '#555', overflow: 'hidden', textAlign: 'center' }}><span style={{ fontSize: 20 }}>📄</span>{file.name.slice(0, 8)}</div>}
               <button onClick={() => setExtra(x => ({ ...x, photos: x.photos.filter((_, n) => n !== k) }))} style={{ position: 'absolute', top: -6, right: -6, width: 20, height: 20, borderRadius: 10, border: 'none', background: '#111', color: '#fff', fontSize: 11, cursor: 'pointer' }}>✕</button>
             </div>
           ))}
           <label style={{ width: 60, height: 60, borderRadius: 8, border: '1px dashed #bbb', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', fontSize: 11, color: '#555', cursor: 'pointer' }}>
-            <span style={{ fontSize: 18 }}>＋</span>사진
-            <input type="file" accept="image/*" multiple style={{ display: 'none' }} onChange={e => { const fs = [...(e.target.files || [])].filter(x => x.type.startsWith('image/')); e.target.value = ''; setExtra(x => ({ ...x, photos: [...x.photos, ...fs] })) }} />
+            <span style={{ fontSize: 18 }}>＋</span>사진·PDF
+            <input type="file" accept="image/*,application/pdf,.pdf" multiple style={{ display: 'none' }} onChange={e => { const fs = [...(e.target.files || [])].filter(x => x.type.startsWith('image/') || x.type === 'application/pdf' || /\.pdf$/i.test(x.name)); e.target.value = ''; setExtra(x => ({ ...x, photos: [...x.photos, ...fs] })) }} />
           </label>
         </div>
-        {rep.on && extra.photos.length > 0 && <div style={{ fontSize: 11, color: '#9a9a9a', marginTop: 6 }}>반복 일정이면 사진은 첫 회차에만 붙습니다 (지도·링크는 모든 회차)</div>}
+        {rep.on && extra.photos.length > 0 && <div style={{ fontSize: 11, color: '#9a9a9a', marginTop: 6 }}>반복 일정이면 사진·PDF는 첫 회차에만 붙습니다 (지도·링크는 모든 회차)</div>}
       </div>
       {clashes.length > 0 && (
         <div style={{ marginTop: 12, padding: '10px 12px', borderRadius: 8, background: '#fff4f4', border: '1px solid #ef4444', fontSize: 12, color: '#b91c1c' }}>
@@ -613,6 +617,9 @@ export function CalendarView({ requests, onPick }) {
                     {(r.links || []).map((u, k) => <a key={k} href={u} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} style={{ fontSize: 12, fontWeight: 700, color: '#2563eb', border: '1px solid #2563eb', borderRadius: 20, padding: '4px 10px', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{linkIcon(u)} {linkName(u)}</a>)}
                   </div>}
                   {(r.photoThumbs || []).length > 0 && <AgendaPhotos r={r} />}
+                  {(r.pdfs || []).length > 0 && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+                    {r.pdfs.map(f => <button key={f.id} onClick={e => { e.stopPropagation(); openPdf(f.id, f.name) }} style={{ fontSize: 12, fontWeight: 700, color: '#b91c1c', border: '1px solid #b91c1c', background: '#fff', borderRadius: 20, padding: '4px 10px', cursor: 'pointer', maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>📄 {f.name}</button>)}
+                  </div>}
                   {r.finalPrice > 0 && <div style={{ fontSize: 12, color: '#555' }}>{won(r.confirmedAmount || r.finalPrice)}</div>}
                   {clashes.length > 0 && <div style={{ fontSize: 12, color: '#b91c1c' }}>⚠ 시간 겹침: {clashes.map(x => x.name).join(', ')}</div>}
                 </div>
@@ -928,9 +935,41 @@ async function makeThumb(src) {
   return c.toDataURL('image/jpeg', 0.7)
 }
 
+// ─── PDF: 조각으로 올리고, 열 때 다시 합침 ──────────────────
+const PDF_CHUNK = 600 * 1024
+const fmtSize = n => n >= 1048576 ? `${(n / 1048576).toFixed(1)}MB` : `${Math.max(1, Math.round(n / 1024))}KB`
+const toB64 = buf => { let bin = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(bin) }
+export async function uploadPdf(requestId, file, onProgress) {
+  if (file.size > 20 * 1024 * 1024) throw new Error(`${file.name}: PDF는 20MB까지 올릴 수 있습니다`)
+  const chunks = Math.ceil(file.size / PDF_CHUNK)
+  const { id } = await callApi('/api/attachments', { action: 'pdf-init', requestId, name: file.name, size: file.size, chunks })
+  for (let i = 0; i < chunks; i++) {
+    const buf = await file.slice(i * PDF_CHUNK, (i + 1) * PDF_CHUNK).arrayBuffer()
+    await callApi('/api/attachments', { action: 'pdf-chunk', id, index: i, data: toB64(buf) })
+    onProgress && onProgress((i + 1) / chunks)
+  }
+  await callApi('/api/attachments', { action: 'pdf-done', id })
+  return id
+}
+export async function openPdf(id, name) {
+  // 팝업 차단을 피하려고 누르는 순간 새 창을 먼저 열고, 다 받으면 주소를 넣음
+  const w = window.open('', '_blank')
+  if (w) w.document.write('<p style="font-family:sans-serif;padding:20px">PDF 불러오는 중…</p>')
+  try {
+    const first = await callApi(`/api/attachments?file=${encodeURIComponent(id)}&chunk=0`, undefined, 'GET')
+    const parts = [first.data]
+    for (let i = 1; i < first.chunks; i++) parts.push((await callApi(`/api/attachments?file=${encodeURIComponent(id)}&chunk=${i}`, undefined, 'GET')).data)
+    const bytes = parts.map(b => Uint8Array.from(atob(b), c => c.charCodeAt(0)))
+    const url = URL.createObjectURL(new Blob(bytes, { type: 'application/pdf' }))
+    if (w) w.location.href = url
+    else { const a = document.createElement('a'); a.href = url; a.download = name || 'file.pdf'; a.click() }
+  } catch (e) { if (w) w.close(); alert('PDF 열기 실패: ' + e.message) }
+}
+
 export function Materials({ r }) {
   const [files, setFiles] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [prog, setProg] = useState('')
   const [view, setView] = useState(null)
   const load = async () => {
     try {
@@ -949,7 +988,10 @@ export function Materials({ r }) {
     setBusy(true)
     try {
       for (const file of list) {
-        if (!file.type.startsWith('image/')) { alert(`${file.name}: 사진만 올릴 수 있습니다. 영상은 링크로 넣어주세요.`); continue }
+        if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+          await uploadPdf(r.id, file, p => setProg(`${file.name} ${Math.round(p * 100)}%`)); setProg(''); continue
+        }
+        if (!file.type.startsWith('image/')) { alert(`${file.name}: 사진·PDF만 올릴 수 있습니다. 영상은 링크로 넣어주세요.`); continue }
         const dataUrl = await shrinkImage(file)
         await callApi('/api/attachments', { requestId: r.id, name: file.name, dataUrl, thumb: await makeThumb(dataUrl) })
       }
@@ -957,7 +999,7 @@ export function Materials({ r }) {
     } catch (err) { alert('사진 올리기 실패: ' + err.message) } finally { setBusy(false) }
   }
   const remove = async id => {
-    if (!confirm('이 사진을 삭제할까요?')) return
+    if (!confirm('이 파일을 삭제할까요?')) return
     try { await callApi(`/api/attachments?id=${encodeURIComponent(id)}`, undefined, 'DELETE'); setView(null); await load() } catch (err) { alert('삭제 실패: ' + err.message) }
   }
   return (
@@ -968,14 +1010,25 @@ export function Materials({ r }) {
         {r.links.map((u, i) => <a key={i} href={u} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: '#2563eb', wordBreak: 'break-all' }}>{linkIcon(u)} {u}</a>)}
       </div>}
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-        {(files || []).map(f => (
+        {(files || []).filter(f => f.kind !== 'pdf').map(f => (
           <img key={f.id} src={f.dataUrl} alt={f.name} onClick={() => setView(f)} style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 8, cursor: 'pointer', border: '1px solid #eee' }} />
         ))}
         <label style={{ width: 72, height: 72, borderRadius: 8, border: '1px dashed #bbb', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', fontSize: 11, color: '#555', cursor: busy ? 'wait' : 'pointer', textAlign: 'center' }}>
-          {busy ? '올리는 중…' : <><span style={{ fontSize: 20 }}>＋</span>사진</>}
-          <input type="file" accept="image/*" multiple onChange={upload} disabled={busy} style={{ display: 'none' }} />
+          {busy ? '올리는 중…' : <><span style={{ fontSize: 20 }}>＋</span>사진·PDF</>}
+          <input type="file" accept="image/*,application/pdf,.pdf" multiple onChange={upload} disabled={busy} style={{ display: 'none' }} />
         </label>
       </div>
+      {prog && <div style={{ fontSize: 11, color: '#555', marginTop: 6 }}>📄 올리는 중: {prog}</div>}
+      {(files || []).filter(f => f.kind === 'pdf').length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
+        {files.filter(f => f.kind === 'pdf').map(f => (
+          <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, padding: '8px 10px', border: '1px solid #e4e4e2', borderRadius: 8 }}>
+            <span style={{ fontSize: 18 }}>📄</span>
+            <span onClick={() => openPdf(f.id, f.name)} style={{ flex: 1, minWidth: 0, color: '#2563eb', cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</span>
+            <span style={{ color: '#9a9a9a' }}>{fmtSize(f.size || 0)}</span>
+            <button onClick={() => remove(f.id)} style={{ border: 'none', background: 'none', color: '#ef4444', cursor: 'pointer', fontSize: 12 }}>삭제</button>
+          </div>
+        ))}
+      </div>}
       {files === null && <div style={{ fontSize: 11, color: '#9a9a9a', marginTop: 6 }}>사진 불러오는 중…</div>}
       {!r.mapUrl && !(r.links || []).length && <div style={{ fontSize: 11, color: '#9a9a9a', marginTop: 6 }}>지도·영상·자료 링크는 위 ✏️ 수정에서 넣을 수 있습니다</div>}
       {view && (

@@ -940,7 +940,7 @@ const PDF_CHUNK = 600 * 1024
 const fmtSize = n => n >= 1048576 ? `${(n / 1048576).toFixed(1)}MB` : `${Math.max(1, Math.round(n / 1024))}KB`
 const toB64 = buf => { let bin = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(bin) }
 export async function uploadPdf(requestId, file, onProgress) {
-  if (file.size > 20 * 1024 * 1024) throw new Error(`${file.name}: PDF는 20MB까지 올릴 수 있습니다`)
+  if (file.size > 50 * 1024 * 1024) throw new Error(`${file.name}: PDF는 50MB까지 올릴 수 있습니다`)
   const chunks = Math.ceil(file.size / PDF_CHUNK)
   const { id } = await callApi('/api/attachments', { action: 'pdf-init', requestId, name: file.name, size: file.size, chunks })
   for (let i = 0; i < chunks; i++) {
@@ -998,6 +998,24 @@ export function Materials({ r }) {
       await load()
     } catch (err) { alert('사진 올리기 실패: ' + err.message) } finally { setBusy(false) }
   }
+  const rename = async f => {
+    const name = (prompt('새 파일 이름', f.name) || '').trim()
+    if (!name || name === f.name) return
+    try { await callApi('/api/attachments', { action: 'rename', id: f.id, name: /\.pdf$/i.test(name) || f.kind !== 'pdf' ? name : `${name}.pdf` }, 'PATCH'); await load() }
+    catch (err) { alert('이름 바꾸기 실패: ' + err.message) }
+  }
+  // PDF 교체: 새 파일을 먼저 올리고, 다 올라가면 예전 파일 삭제 (중간에 실패해도 예전 파일은 남음)
+  const replace = async (f, e) => {
+    const file = (e.target.files || [])[0]; e.target.value = ''
+    if (!file) return
+    if (!confirm(`"${f.name}"을(를) "${file.name}"(으)로 교체할까요?`)) return
+    setBusy(true)
+    try {
+      await uploadPdf(r.id, file, p => setProg(`${file.name} ${Math.round(p * 100)}%`))
+      await callApi(`/api/attachments?id=${encodeURIComponent(f.id)}`, undefined, 'DELETE')
+      setProg(''); await load()
+    } catch (err) { setProg(''); alert('교체 실패: ' + err.message) } finally { setBusy(false) }
+  }
   const remove = async id => {
     if (!confirm('이 파일을 삭제할까요?')) return
     try { await callApi(`/api/attachments?id=${encodeURIComponent(id)}`, undefined, 'DELETE'); setView(null); await load() } catch (err) { alert('삭제 실패: ' + err.message) }
@@ -1025,6 +1043,10 @@ export function Materials({ r }) {
             <span style={{ fontSize: 18 }}>📄</span>
             <span onClick={() => openPdf(f.id, f.name)} style={{ flex: 1, minWidth: 0, color: '#2563eb', cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</span>
             <span style={{ color: '#9a9a9a' }}>{fmtSize(f.size || 0)}</span>
+            <button onClick={() => rename(f)} style={{ border: 'none', background: 'none', color: '#555', cursor: 'pointer', fontSize: 12 }}>이름</button>
+            <label style={{ color: '#555', cursor: busy ? 'wait' : 'pointer', fontSize: 12 }}>교체
+              <input type="file" accept="application/pdf,.pdf" style={{ display: 'none' }} disabled={busy} onChange={e => replace(f, e)} />
+            </label>
             <button onClick={() => remove(f.id)} style={{ border: 'none', background: 'none', color: '#ef4444', cursor: 'pointer', fontSize: 12 }}>삭제</button>
           </div>
         ))}

@@ -2369,8 +2369,7 @@ function Admin() {
                       )}
                     </div>
                     <NaverBlock r={r} />
-                    <EditPanel key={`e-${r.id}`} r={r} />
-                    <Materials r={r} />
+                    <EditPanel key={`e-${r.id}`} r={r} withMaterials />
                     <PaymentPanel key={r.id} r={r} />
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                       {STATUS.map(st => (

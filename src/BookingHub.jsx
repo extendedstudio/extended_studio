@@ -134,7 +134,7 @@ export function SyncTools() {
 }
 
 // ─── 일정 수정 (메일에서 잘못 읽은 값 고치기) ───────────────
-export function EditPanel({ r, defaultOpen = false, onSaved }) {
+export function EditPanel({ r, defaultOpen = false, onSaved, withMaterials = false }) {
   const [open, setOpen] = useState(defaultOpen || !!r.needsReview)
   const [scope, setScope] = useState('one') // 'one' | 'after' | 'all'
   const [mk, setMk] = useState({ on: false, weekdays: [dowOf(r.startDate || r.date || ymd(new Date()))], weeks: 12 })
@@ -203,7 +203,9 @@ export function EditPanel({ r, defaultOpen = false, onSaved }) {
   }
   const inp = { background: '#f4f4f3', border: '1px solid #e4e4e2', borderRadius: 6, padding: '7px 8px', fontSize: 13, fontFamily: 'inherit', width: '100%', boxSizing: 'border-box', minWidth: 0, marginTop: 2 }
   const lab2 = { fontSize: 11, color: '#555', display: 'block' }
-  if (!open) return <button onClick={e => { e.stopPropagation(); setOpen(true) }} style={{ border: '1px solid #111', background: '#fff', color: '#111', borderRadius: 20, fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: '6px 14px', marginBottom: 12 }}>✏️ 날짜·내용 수정</button>
+  const editBtn = <button onClick={e => { e.stopPropagation(); setOpen(true) }} style={{ border: '1px solid #111', background: '#fff', color: '#111', borderRadius: 20, fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: '6px 14px', marginBottom: 12 }}>✏️ 날짜·내용 수정</button>
+  // 닫혀 있을 때도 자료(지도·링크·사진·PDF)는 보이게
+  if (!open) return withMaterials ? <>{editBtn}<Materials r={r} /></> : editBtn
   return (
     <div onClick={e => e.stopPropagation()} style={{ border: '1px dashed #f59e0b', borderRadius: 8, padding: 12, marginBottom: 14 }}>
       <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>✏️ 날짜·내용 수정</div>
@@ -221,6 +223,7 @@ export function EditPanel({ r, defaultOpen = false, onSaved }) {
       <label style={{ ...lab2, marginTop: 8 }}>메모<textarea style={{ ...inp, minHeight: 50 }} value={f.note} onChange={e => set('note', e.target.value)} /></label>
       <label style={{ ...lab2, marginTop: 8 }}>📍 지도 링크 (구글·네이버 지도 주소 붙여넣기)<input style={inp} placeholder="https://maps.app.goo.gl/…" value={f.mapUrl} onChange={e => set('mapUrl', e.target.value)} /></label>
       <label style={{ ...lab2, marginTop: 8 }}>🔗 링크 (영상·자료·드라이브 — 한 줄에 하나)<textarea style={{ ...inp, minHeight: 50 }} placeholder={'https://youtu.be/…\nhttps://drive.google.com/…'} value={f.links} onChange={e => set('links', e.target.value)} /></label>
+      {withMaterials && <Materials r={r} inline />}
       {r.mailExcerpt && <details style={{ marginTop: 8 }}><summary style={{ fontSize: 12, cursor: 'pointer' }}>원본 메일 보기 — {r.mailSubject}</summary><pre style={{ fontSize: 11, whiteSpace: 'pre-wrap', maxHeight: 240, overflow: 'auto', background: '#fafafa', padding: 8 }}>{r.mailExcerpt}</pre></details>}
       <div style={{ marginTop: 10, padding: '10px 12px', border: '1px solid #e4e4e2', borderRadius: 8, background: mk.on ? '#f6f7ff' : '#fff' }}>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
@@ -890,8 +893,7 @@ export function BookingModal({ r, onClose }) {
             <button key={st} onClick={() => setStatus(st)} style={{ border: `1px solid ${r.status === st ? '#111' : '#e4e4e2'}`, background: r.status === st ? '#111' : 'transparent', color: r.status === st ? '#fff' : '#555', borderRadius: 20, padding: '5px 12px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>{st}</button>
           ))}
         </div>
-        <EditPanel key={`m-${r.id}-${r.startDate}-${r.startTime}`} r={r} defaultOpen />
-        <Materials r={r} />
+        <EditPanel key={`m-${r.id}-${r.startDate}-${r.startTime}`} r={r} defaultOpen withMaterials />
         <NaverBlock r={r} />
         <PaymentPanel key={`p-${r.id}`} r={r} />
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -966,7 +968,7 @@ export async function openPdf(id, name) {
   } catch (e) { if (w) w.close(); alert('PDF 열기 실패: ' + e.message) }
 }
 
-export function Materials({ r }) {
+export function Materials({ r, inline = false }) {
   const [files, setFiles] = useState(null)
   const [busy, setBusy] = useState(false)
   const [prog, setProg] = useState('')
@@ -1021,10 +1023,12 @@ export function Materials({ r }) {
     try { await callApi(`/api/attachments?id=${encodeURIComponent(id)}`, undefined, 'DELETE'); setView(null); await load() } catch (err) { alert('삭제 실패: ' + err.message) }
   }
   return (
-    <div onClick={e => e.stopPropagation()} style={{ borderTop: '1px dashed #e4e4e2', paddingTop: 12, marginBottom: 14 }}>
-      <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 8 }}>📎 행사 자료</div>
-      {r.mapUrl && <a href={r.mapUrl} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginBottom: 8, padding: '6px 12px', border: '1px solid #ea4335', color: '#ea4335', borderRadius: 20, fontSize: 12, fontWeight: 700 }}>📍 지도 열기</a>}
-      {(r.links || []).length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 8 }}>
+    <div onClick={e => e.stopPropagation()} style={inline ? { marginTop: 8 } : { borderTop: '1px dashed #e4e4e2', paddingTop: 12, marginBottom: 14 }}>
+      {inline
+        ? <div style={{ fontSize: 11, color: '#555', marginBottom: 4 }}>📎 사진·PDF <span style={{ color: '#9a9a9a' }}>(올리면 바로 저장됩니다)</span></div>
+        : <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 8 }}>📎 행사 자료</div>}
+      {!inline && r.mapUrl && <a href={r.mapUrl} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginBottom: 8, padding: '6px 12px', border: '1px solid #ea4335', color: '#ea4335', borderRadius: 20, fontSize: 12, fontWeight: 700 }}>📍 지도 열기</a>}
+      {!inline && (r.links || []).length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 8 }}>
         {r.links.map((u, i) => <a key={i} href={u} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: '#2563eb', wordBreak: 'break-all' }}>{linkIcon(u)} {u}</a>)}
       </div>}
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -1053,7 +1057,7 @@ export function Materials({ r }) {
       </div>}
       {(files || []).some(f => f.kind === 'pdf') && <div style={{ fontSize: 11, color: '#9a9a9a', marginTop: 4 }}>📄 PDF는 일정이 끝난 다음 날 자동으로 지워집니다 (사진은 남음)</div>}
       {files === null && <div style={{ fontSize: 11, color: '#9a9a9a', marginTop: 6 }}>사진 불러오는 중…</div>}
-      {!r.mapUrl && !(r.links || []).length && <div style={{ fontSize: 11, color: '#9a9a9a', marginTop: 6 }}>지도·영상·자료 링크는 위 ✏️ 수정에서 넣을 수 있습니다</div>}
+      {!inline && !r.mapUrl && !(r.links || []).length && <div style={{ fontSize: 11, color: '#9a9a9a', marginTop: 6 }}>지도·영상·자료 링크는 위 ✏️ 수정에서 넣을 수 있습니다</div>}
       {view && (
         <div onClick={() => setView(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.85)', zIndex: 1100, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
           <img src={view.dataUrl} alt={view.name} style={{ maxWidth: '100%', maxHeight: '80vh', borderRadius: 8 }} />

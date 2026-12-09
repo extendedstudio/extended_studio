@@ -1051,6 +1051,7 @@ export function Materials({ r }) {
           </div>
         ))}
       </div>}
+      {(files || []).some(f => f.kind === 'pdf') && <div style={{ fontSize: 11, color: '#9a9a9a', marginTop: 4 }}>📄 PDF는 일정이 끝난 다음 날 자동으로 지워집니다 (사진은 남음)</div>}
       {files === null && <div style={{ fontSize: 11, color: '#9a9a9a', marginTop: 6 }}>사진 불러오는 중…</div>}
       {!r.mapUrl && !(r.links || []).length && <div style={{ fontSize: 11, color: '#9a9a9a', marginTop: 6 }}>지도·영상·자료 링크는 위 ✏️ 수정에서 넣을 수 있습니다</div>}
       {view && (

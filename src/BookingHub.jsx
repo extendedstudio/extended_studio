@@ -26,7 +26,8 @@ export const channelOf = r => CHANNELS.find(c => c.key === (r.channel || 'app'))
 
 const todayYmd = () => { const d = new Date(Date.now() + 9 * 3600 * 1000); return d.toISOString().slice(0, 10) }
 // 네이버 말고 다른 경로로 들어온, 아직 지나지 않은 예약 → 네이버 예약 캘린더에서 막아야 함
-export const needsNaverBlock = r => (r.channel || 'app') !== 'naver' && r.status !== '취소' && !r.naverBlocked
+// 행사 견적 문의(kind: 'quote')는 확정 예약이 아니므로 제외
+export const needsNaverBlock = r => (r.channel || 'app') !== 'naver' && r.kind !== 'quote' && r.status !== '취소' && !r.naverBlocked
   && (r.endDate || r.startDate || r.date || '') >= todayYmd()
 
 export function ChannelBadge({ r }) {

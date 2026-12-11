@@ -931,6 +931,10 @@ body:has(.mobile-menu) .back-btn { display: none; }
 .ag-title { font-family: var(--wk-font); font-size: clamp(34px, 6vw, 72px); font-weight: 500; letter-spacing: -.02em; line-height: 1.05; margin: 0 0 10px; color: #fff; }
 .ag-cta { margin-top: 28px; background: #fff; color: #111; border: 0; border-radius: 999px; padding: 13px 28px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'Pretendard Variable', Pretendard, sans-serif; }
 .ag-cta:hover { opacity: .88; }
+/* 첫 화면 띠: 견적 문의 버튼 아래 화살표는 줄을 바꿔 가운데 */
+.wk-band .ag-cta + .wk-down { display: block; margin: 18px auto 0; }
+/* 포트폴리오 아래 링크 두 개 나란히 */
+.wk-links { display: flex; gap: 28px; flex-wrap: wrap; }
 .ag-list li:nth-child(5) { margin-top: 0; border-top: 0; }
 .ag-badge { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; padding: 3px 10px; border: 1px solid var(--wk-ink); border-radius: 999px; font-family: 'Pretendard Variable', Pretendard, sans-serif; }
 .ag-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; border-top: 1px solid var(--wk-line); }

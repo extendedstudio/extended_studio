@@ -4,8 +4,9 @@
 //   VERCEL_TEAM_ID — 팀 소유 프로젝트일 때만 (선택, 없으면 자동으로 찾음)
 // VERCEL_PROJECT_ID 는 Vercel이 자동으로 넣어주는 시스템 환경변수를 사용합니다.
 
+import { requireAdmin } from './_lib/admin.js'
+
 const API = 'https://api.vercel.com/v1/query/web-analytics/visits'
-const ADMIN_PIN = process.env.ADMIN_PIN || '0903'
 
 // 한 번 찾은 팀 ID는 함수 인스턴스가 살아있는 동안 재사용
 let cachedTeam // undefined = 아직 모름, null = 개인 계정(팀 없음), 'team_xxx' = 팀
@@ -48,7 +49,9 @@ function kstMidnight(now) {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store')
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method Not Allowed' })
-  if (req.headers['x-admin-pin'] !== ADMIN_PIN) return res.status(401).json({ error: '권한 없음' })
+  // 관리자 화면에 로그인한 계정만 (Firebase 로그인 토큰 확인). 예전 PIN 방식은 앱 코드에 비밀번호가 보여 제거함
+  const a = await requireAdmin(req)
+  if (!a.ok) return res.status(a.status).json({ error: a.error })
 
   // 대문자/소문자 이름 모두 허용 (Secret 변수는 이름 변경이 안 되기 때문)
   const token = process.env.VERCEL_TOKEN || process.env.vercel_token

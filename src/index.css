@@ -996,9 +996,15 @@ input[type="time"]::-webkit-date-and-time-value { text-align: left; }
 .wk-grid-pf .wk-tile figcaption { padding-top: 12px; gap: 4px; }
 .wk-grid-pf .wk-tile figcaption b { font-size: 17px; line-height: 1.3; -webkit-line-clamp: 2; text-transform: none; }
 .wk-grid-pf .wk-tile figcaption span { font-size: 14px; }
-@media (max-width: 1100px) { .wk-grid.wk-grid-pf { grid-template-columns: repeat(2, 1fr); } .wk-grid-pf .wk-tile:nth-child(n+15) { display: none; } }
+/* 첫 번째 사진은 2칸 너비 대표 사진 (컴퓨터: 2x2, 태블릿: 한 줄 전체) */
+.wk-grid-pf .wk-tile:first-child { grid-column: span 2; grid-row: span 2; align-self: start; }
+.wk-grid-pf .wk-tile:first-child figcaption b { font-size: 22px; }
+.wk-grid-pf .wk-tile:first-child figcaption span { font-size: 15px; }
+@media (max-width: 1100px) { .wk-grid.wk-grid-pf { grid-template-columns: repeat(2, 1fr); } .wk-grid-pf .wk-tile:first-child { grid-row: span 1; } }
 @media (max-width: 700px) {
   .wk-grid.wk-grid-pf { grid-template-columns: 1fr; gap: 28px; }
+  .wk-grid-pf .wk-tile:first-child { grid-column: auto; }
+  .wk-grid-pf .wk-tile:first-child figcaption b { font-size: 18px; }
   .wk-grid-pf .wk-tile:nth-child(n+9) { display: none; }
   .wk-grid-pf .wk-tile figcaption b { font-size: 16px; }
 }

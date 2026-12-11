@@ -107,19 +107,18 @@ const PF_ONLY_APPROVED_NAMES = false
 const pfHidden = p => !!p.alt && (p.nameOk === false || (PF_ONLY_APPROVED_NAMES && p.nameOk !== true))
 const pfTitle = p => pfHidden(p) ? p.alt : p.title
 const pfVenue = p => pfHidden(p) && p.altVenue ? p.altVenue : p.venue
-// 대표 작업(featured 순번)이 먼저, 나머지는 기존 순서
-const PF_SORTED = [...(data.portfolio || [])].sort((a, b) => (a.featured || 999) - (b.featured || 999))
+// 보이는 순서 = data.json 순서
+const PF_SORTED = data.portfolio || []
 
 // ─── 포트폴리오 모달 ────────────────────────────────────
 function PfModal({ item, onClose }) {
   if (!item) return null
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-content pf-modal" onClick={e => e.stopPropagation()} style={{ position: 'relative' }}>
+      <div className="modal-content" onClick={e => e.stopPropagation()} style={{ position: 'relative' }}>
         <button className="modal-close" onClick={onClose}>✕</button>
         <img className="modal-img" src={item.img} alt={pfTitle(item)} referrerPolicy="no-referrer" />
         <div className="modal-body">
-          <div style={{ fontSize: 10, color: 'var(--accent)', letterSpacing: '.2em', marginBottom: 8 }}>{item.cat.toUpperCase()}</div>
           <h2 style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 32, letterSpacing: '.06em', marginBottom: 6 }}>{pfTitle(item)}</h2>
           <p style={{ color: '#1a1a1a', fontSize: 13 }}>{pfVenue(item)}</p>
           {item.link && <a href={item.link} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: 12, fontSize: 13, color: '#03c75a', fontWeight: 700 }}>블로그 현장 후기 보기 →</a>}
@@ -130,68 +129,33 @@ function PfModal({ item, onClose }) {
 }
 
 // ─── 포트폴리오 페이지 ──────────────────────────────────
-const PF_CATS = ['전체', '페스티벌·공연', '브랜드 팝업·런칭', '주류·F&B', '기업·게임 행사', '스포츠', '파티·웨딩']
-const PF_CAT_EN = {
-  '페스티벌·공연': 'Festival & Live',
-  '브랜드 팝업·런칭': 'Brand Pop-up & Launch',
-  '주류·F&B': 'Spirits & F&B',
-  '기업·게임 행사': 'Corporate & Gaming',
-  '스포츠': 'Sports',
-  '파티·웨딩': 'Party & Wedding',
-}
-// 분류 순서대로 묶고, 분류 안에서는 대표 작업(featured)이 먼저
-const PF_GROUPS = PF_CATS.slice(1)
-  .map(c => ({ cat: c, items: PF_SORTED.filter(p => p.cat === c) }))
-  .filter(g => g.items.length)
-
+// 분류 없이 한 목록. data.json의 portfolio 순서 = 보이는 순서
+// (큰 행사·브랜드 인지도 높은 작업이 위로)
 function Portfolio({ setPage }) {
-  const [cat, setCat] = useState('전체')
   const [modal, setModal] = useState(null)
-  const groups = cat === '전체' ? PF_GROUPS : PF_GROUPS.filter(g => g.cat === cat)
-  const count = c => c === '전체' ? PF_SORTED.length : (PF_GROUPS.find(g => g.cat === c)?.items.length || 0)
-  const pick = c => {
-    setCat(c)
-    document.getElementById('pf-top')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
 
   return (
-    <div className="wk pf-page">
-      <section className="wk-sec pf-head" id="pf-top">
-        <h1 className="pf-h1">Works</h1>
-        <p className="pf-lead">국내 주요 브랜드 및 아티스트와 함께한 현장들</p>
-        <nav className="pf-filter" aria-label="포트폴리오 분류">
-          {PF_CATS.filter(c => count(c) > 0).map(c => (
-            <button key={c} className={`pf-chip${cat === c ? ' on' : ''}`} aria-pressed={cat === c} onClick={() => pick(c)}>
-              {c}<sup>{count(c)}</sup>
-            </button>
+    <div style={{ background: '#ffffff', minHeight: '100vh' }}>
+      <div className="section">
+        <div className="gold-bar" />
+        <h1 className="section-title">PORTFOLIO</h1>
+        <p className="section-sub">국내 주요 브랜드 및 아티스트와 함께한 현장들</p>
+        <div className="pf-grid">
+          {PF_SORTED.map((item, i) => (
+            <div key={i} className="pf-card" onClick={() => setModal(item)}>
+              <img src={item.img} alt={pfTitle(item)} loading="lazy" referrerPolicy="no-referrer" />
+              <div className="pf-overlay">
+                <h3 className="pf-title">{pfTitle(item)}</h3>
+                <p className="pf-venue">{pfVenue(item)}</p>
+              </div>
+            </div>
           ))}
-        </nav>
-      </section>
-
-      {groups.map(g => (
-        <section className="wk-sec pf-group" key={g.cat}>
-          <h2 className="wk-h pf-group-h">
-            <span>{PF_CAT_EN[g.cat] || g.cat}</span>
-            <em>{g.cat}</em>
-            <i>{g.items.length}</i>
-          </h2>
-          <div className="wk-grid">
-            {g.items.map((item, i) => (
-              <figure className="wk-tile" key={i} onClick={() => setModal(item)}>
-                <div className="wk-tile-img">
-                  {item.img && <img src={item.img} alt={pfTitle(item)} loading="lazy" referrerPolicy="no-referrer" />}
-                </div>
-                <figcaption><b>{pfTitle(item)}</b><span>{pfVenue(item)}</span></figcaption>
-              </figure>
-            ))}
-          </div>
-        </section>
-      ))}
-
-      <section className="wk-sec pf-cta">
-        <p>YOUR EVENT IS NEXT</p>
-        <button onClick={() => setPage('booking')}>지금 예약하기</button>
-      </section>
+        </div>
+        <div style={{ textAlign: 'center', padding: '40px 0', borderTop: `1px solid ${$.border}` }}>
+          <p style={{ color: '#1a1a1a', fontSize: 13, marginBottom: 20, letterSpacing: '.06em' }}>YOUR EVENT IS NEXT</p>
+          <button className="btn-gold" style={{ fontSize: 16, padding: '14px 48px' }} onClick={() => setPage('booking')}>지금 예약하기</button>
+        </div>
+      </div>
       {modal && <PfModal item={modal} onClose={() => setModal(null)} />}
     </div>
   )

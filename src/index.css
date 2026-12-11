@@ -985,29 +985,3 @@ input[type="date"], input[type="time"], input[type="datetime-local"] {
 }
 input[type="date"]::-webkit-date-and-time-value,
 input[type="time"]::-webkit-date-and-time-value { text-align: left; }
-
-/* ── 포트폴리오 페이지 (WACKER 스타일: 분류별 정사각 타일) ── */
-.pf-page { min-height: 100vh; padding-bottom: 40px; }
-.pf-h1 { font-family: var(--wk-font); font-size: clamp(44px, 6vw, 80px); font-weight: 700; letter-spacing: -.03em; line-height: 1; color: var(--wk-ink); }
-.pf-lead { margin-top: 14px; font-size: 15px; color: var(--wk-sub); font-family: 'Pretendard Variable', Pretendard, sans-serif; }
-.pf-filter { display: flex; flex-wrap: wrap; gap: 8px 26px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--wk-line); }
-.pf-chip { background: none; border: 0; padding: 4px 0; font-family: var(--wk-font); font-size: 14px; font-weight: 700; color: var(--wk-sub); cursor: pointer; text-underline-offset: 7px; text-decoration-thickness: 1px; transition: color .2s; }
-.pf-chip sup { font-size: 10px; margin-left: 3px; font-weight: 500; }
-.pf-chip:hover, .pf-chip.on { color: var(--wk-ink); }
-.pf-chip.on { text-decoration: underline; }
-.pf-group { padding-top: clamp(52px, 6vw, 84px); }
-.pf-group-h { display: flex; align-items: baseline; gap: 14px; }
-.pf-group-h em { font-style: normal; font-weight: 500; color: var(--wk-sub); text-transform: none; font-family: 'Pretendard Variable', Pretendard, sans-serif; font-size: 13px; }
-.pf-group-h i { margin-left: auto; font-style: normal; font-weight: 500; color: var(--wk-sub); font-size: 13px; }
-.pf-cta { text-align: center; }
-.pf-cta p { font-family: var(--wk-font); font-size: 13px; font-weight: 700; letter-spacing: .14em; margin-bottom: 18px; color: var(--wk-ink); }
-.pf-cta button { background: #111; color: #fff; border: 0; padding: 15px 46px; font-family: var(--wk-font); font-size: 15px; font-weight: 700; letter-spacing: .02em; cursor: pointer; transition: opacity .2s; }
-.pf-cta button:hover { opacity: .8; }
-@media (max-width: 800px) {
-  .pf-filter { flex-wrap: nowrap; overflow-x: auto; gap: 20px; margin-top: 32px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-  .pf-filter::-webkit-scrollbar { display: none; }
-  .pf-chip { flex: none; white-space: nowrap; }
-  .pf-group-h { flex-wrap: wrap; gap: 4px 10px; }
-}
-.pf-modal { border-radius: 0; }
-.pf-modal .modal-body h2 { font-weight: 700; letter-spacing: -.01em !important; font-size: clamp(22px, 4vw, 30px) !important; }

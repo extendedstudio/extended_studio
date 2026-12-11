@@ -436,40 +436,43 @@
       "title": "2026 WATERBOMB 트로피컬 스테이지",
       "venue": "KINTEX 7,8홀",
       "cat": "페스티벌·공연",
-      "alt": "대형 여름 뮤직 페스티벌 스테이지",
-      "featured": 1
-    },
-    {
-      "img": "/images/portfolio/cookierun-5y-kintex.jpg",
-      "title": "쿠키런 5주년",
-      "venue": "KINTEX 7,8 Hall",
-      "cat": "기업·게임 행사",
-      "alt": "모바일 게임 5주년 팬 페스티벌",
-      "featured": 2
-    },
-    {
-      "img": "/images/portfolio/gtws-salomon-muju.jpg",
-      "title": "GTWS × SALOMON",
-      "venue": "무주 덕유산 리조트",
-      "cat": "스포츠",
-      "alt": "글로벌 아웃도어 브랜드 트레일러닝 대회",
-      "featured": 5
+      "alt": "대형 여름 뮤직 페스티벌 스테이지"
     },
     {
       "img": "/images/portfolio/nike-pie-factory.jpg",
       "title": "NIKE",
       "venue": "Pie Factory",
       "cat": "브랜드 팝업·런칭",
-      "alt": "글로벌 스포츠 브랜드 이벤트",
-      "featured": 4
+      "alt": "글로벌 스포츠 브랜드 이벤트"
+    },
+    {
+      "img": "/images/portfolio/cookierun-5y-kintex.jpg",
+      "title": "쿠키런 5주년",
+      "venue": "KINTEX 7,8 Hall",
+      "cat": "기업·게임 행사",
+      "alt": "모바일 게임 5주년 팬 페스티벌"
+    },
+    {
+      "cat": "기업·게임 행사",
+      "img": "https://blogthumb.pstatic.net/MjAyNjEyMDFfMTAz/MDAxNzk2MTEyMTkyMDc1.mNJnJ6rgwGirktZkNhKeA8we5ZZ8YyCzXJY3xnPoEMEg.0dheFzbEsb6qxWXoK1RsChIzCgE4GM5iDsnMAL5KTa8g.JPEG/IMG_3807.JPG?type=w2",
+      "title": "Monster Energy × G-STAR 2026",
+      "venue": "부산 BEXCO",
+      "link": "https://blog.naver.com/extended-studio/224502994387",
+      "alt": "에너지드링크 브랜드 게임쇼 부스"
+    },
+    {
+      "img": "/images/portfolio/gtws-salomon-muju.jpg",
+      "title": "GTWS × SALOMON",
+      "venue": "무주 덕유산 리조트",
+      "cat": "스포츠",
+      "alt": "글로벌 아웃도어 브랜드 트레일러닝 대회"
     },
     {
       "img": "/images/portfolio/disney-tron.jpg",
       "title": "Disney 'TRON'",
       "venue": "뚝섬",
       "cat": "브랜드 팝업·런칭",
-      "alt": "할리우드 영화 개봉 프로모션",
-      "featured": 11
+      "alt": "할리우드 영화 개봉 프로모션"
     },
     {
       "img": "/images/portfolio/bts-city-arirang.jpg",
@@ -479,6 +482,27 @@
       "alt": "K-POP 아티스트 애프터파티"
     },
     {
+      "img": "/images/portfolio/moet-chandon-signiel.jpg",
+      "title": "Moët & Chandon",
+      "venue": "시그니엘 잠실",
+      "cat": "주류·F&B",
+      "alt": "샴페인 브랜드 VIP 파티"
+    },
+    {
+      "img": "/images/portfolio/monster-uci-mtb.jpg",
+      "title": "Monster Energy × UCI MTB World Series",
+      "venue": "모나용평",
+      "cat": "스포츠",
+      "alt": "에너지드링크 브랜드 × 산악자전거 월드시리즈"
+    },
+    {
+      "img": "/images/portfolio/korea-open-wilson.jpg",
+      "title": "Korea Open × Wilson",
+      "venue": "테니스 오픈",
+      "cat": "스포츠",
+      "alt": "글로벌 테니스 브랜드 × 국제 테니스 대회"
+    },
+    {
       "img": "/images/portfolio/fast-furious-sinchon.jpg",
       "title": "Fast & Furious Seoul Drift",
       "venue": "신촌 현대백화점",
@@ -486,21 +510,12 @@
       "alt": "할리우드 영화 드리프트 프로모션"
     },
     {
-      "img": "/images/portfolio/monster-uci-mtb.jpg",
-      "title": "Monster Energy × UCI MTB World Series",
-      "venue": "모나용평",
-      "cat": "스포츠",
-      "alt": "에너지드링크 브랜드 × 산악자전거 월드시리즈",
-      "featured": 8
-    },
-    {
       "img": "/images/portfolio/swarovski-popera-dosan.jpg",
       "title": "Swarovski 팝페라 공연",
       "venue": "스와로브스키 도산",
       "cat": "브랜드 팝업·런칭",
       "alt": "럭셔리 주얼리 브랜드 매장 공연",
-      "altVenue": "도산 플래그십",
-      "featured": 12
+      "altVenue": "도산 플래그십"
     },
     {
       "img": "/images/portfolio/hypebeast-lotte.jpg",
@@ -519,103 +534,11 @@
       "alt": "국제 게임쇼 기업 애프터파티"
     },
     {
-      "cat": "기업·게임 행사",
-      "img": "https://blogthumb.pstatic.net/MjAyNjEyMDFfMTAz/MDAxNzk2MTEyMTkyMDc1.mNJnJ6rgwGirktZkNhKeA8we5ZZ8YyCzXJY3xnPoEMEg.0dheFzbEsb6qxWXoK1RsChIzCgE4GM5iDsnMAL5KTa8g.JPEG/IMG_3807.JPG?type=w2",
-      "title": "Monster Energy × G-STAR 2026",
-      "venue": "부산 BEXCO",
-      "link": "https://blog.naver.com/extended-studio/224502994387",
-      "alt": "에너지드링크 브랜드 게임쇼 부스",
-      "featured": 3
-    },
-    {
+      "img": "/images/portfolio/soundbite-bunjang-nodeul.jpg",
+      "title": "SoundBite × 번개장터",
+      "venue": "노들섬",
       "cat": "페스티벌·공연",
-      "img": "https://blogthumb.pstatic.net/MjAyNjExMTRfMTkg/MDAxNzk0NjM3Mjk4ODEx.LMu1WCHT4M7tolMMFFQ5V1fN4hWSnRYlyuzPczZmv4kg.njm3QBLOW1N90bcLQwEuHZiOOY9WKxeDaA5lCRil36Mg.JPEG/IMG_3156.JPG?type=w2",
-      "title": "Peachtree 고아웃 캠프",
-      "venue": "부여 백마강 레저파크",
-      "link": "https://blog.naver.com/extended-studio/224495963927",
-      "alt": "캠핑 페스티벌 브랜드 스테이지"
-    },
-    {
-      "cat": "기업·게임 행사",
-      "img": "https://blogthumb.pstatic.net/MjAyNjExMTRfMTky/MDAxNzk0NjI5NTg4Mjk3.yC75SHeYge4Bei20Nmg0Ft9EubW25cKf88nBp-qduoUg.qLnLxlPEDlXlNmWZdkdbG5HNdoBmFbnwBUag6fj8swwg.PNG/%3F%8A%A4%3F%81%AC%EB%A6%B0%EC%83%B7_2026-11-14_%3F%98%A4%3F%9B%84_1.12.59.png?type=w2",
-      "title": "교원그룹 임직원 파티",
-      "venue": "북촌 한옥바 와옥",
-      "link": "https://blog.naver.com/extended-studio/224476847642",
-      "alt": "대기업 임직원 파티"
-    },
-    {
-      "cat": "브랜드 팝업·런칭",
-      "img": "https://blogthumb.pstatic.net/MjAyNjEwMTVfODgg/MDAxNzkyMDM4MzQ1ODYw.Ot80B62tn_qPzTQeiETcimJSaW2Mhy_D8ESpH3QYWeQg.n-Ti-0hE5eDOT9bCvhebdmBqcOhIrlqnyGhc7hrFdw0g.JPEG/IMG_2814.JPG?type=w2",
-      "title": "Subdued 매장 오픈 파티",
-      "venue": "한남동",
-      "link": "https://blog.naver.com/extended-studio/224442589770",
-      "alt": "패션 브랜드 매장 오픈 파티",
-      "featured": 14
-    },
-    {
-      "cat": "브랜드 팝업·런칭",
-      "img": "https://blogthumb.pstatic.net/MjAyNjEwMDdfMTI2/MDAxNzkxMzU2MjE3NDYy.gCY1PD2bE9iNFal1KpqP53X9P8TPufzL_g0JQJocnDMg.H2puaUK5P5eA3VyyCglosHbJ349mmFj3oEwjygwwI_wg.JPEG/E0FFBCFC-0832-49FA-AC1B-732EAE12F612.JPG?type=w2",
-      "title": "ADEKUVER Release Party",
-      "venue": "신사동 아데쿠베",
-      "link": "https://blog.naver.com/extended-studio/224435366951",
-      "alt": "디자이너 브랜드 릴리즈 파티",
-      "altVenue": "신사동 쇼룸"
-    },
-    {
-      "cat": "파티·웨딩",
-      "img": "https://blogthumb.pstatic.net/MjAyNjEwMDFfMjg0/MDAxNzkwODQ0ODk5Nzkz.79TYMY8vHa1nZIG5NqtIVHEZ2EA8TgMgzdgFFiRAw3Eg.JEbHIG-V059AAbjkV5WvKzCeVbMUJTQeOfGvZg7Q02kg.PNG/%3F%8A%A4%3F%81%AC%EB%A6%B0%EC%83%B7_2026-10-01_%3F%98%A4%3F%9B%84_5.48.39.png?type=w2",
-      "title": "세빛섬 루프탑 웨딩",
-      "venue": "세빛섬 플로팅아일랜드",
-      "link": "https://blog.naver.com/extended-studio/224429608529",
-      "featured": 13
-    },
-    {
-      "cat": "주류·F&B",
-      "img": "https://blogthumb.pstatic.net/MjAyNjA5MDFfMjI3/MDAxNzg4MjQ2NTYwODI5.-T_d0UUHd0HbGyHRlgE1NlwfrNTygQYV9El4egygfdUg.58jJVFNBKyO_EYhBhivgoqk29FBjkVyriLycMqprzNMg.JPEG/IMG_2228.JPG?type=w2",
-      "title": "Peachtree 서포터즈 데이",
-      "venue": "남양주 수안채",
-      "link": "https://blog.naver.com/extended-studio/224397537135",
-      "alt": "주류 브랜드 서포터즈 데이"
-    },
-    {
-      "cat": "브랜드 팝업·런칭",
-      "img": "https://blogthumb.pstatic.net/MjAyNjA5MDFfMjI3/MDAxNzg4MjQxOTE3MzY0.TQ1-lUXax4KwolkxBlBS3L5azcerytSTqBD2tFA8I60g.SCGkNtisKSnwIUMmqBa7GoUcRybPXodw3uKCNUSxlRwg.JPEG/IMG_2137.JPG?type=w2",
-      "title": "Subdued × Eastman",
-      "venue": "동대문 이스트만",
-      "link": "https://blog.naver.com/extended-studio/224397410670",
-      "alt": "패션 브랜드 협업 이벤트"
-    },
-    {
-      "cat": "파티·웨딩",
-      "img": "https://blogthumb.pstatic.net/MjAyNjA4MjZfNjAg/MDAxNzg3NzIxMTYzNjQ5.5D4sq3Am_UFVm0doMurBAFqZa7rIzPoflCKsMoE6pmQg.tC4KwCpzicQSFzYA2ZwPKEEKUdrijb30jdQsW6mp7iUg.JPEG/IMG_2085.JPG?type=w2",
-      "title": "더파티움 안양 2주년 파티",
-      "venue": "더파티움 안양",
-      "link": "https://blog.naver.com/extended-studio/224390944446",
-      "alt": "연회장 2주년 파티"
-    },
-    {
-      "cat": "페스티벌·공연",
-      "img": "https://blogthumb.pstatic.net/MjAyNjA4MjZfNDYg/MDAxNzg3NzE1MjUwMjkx.EuVwkdxXHDk5QYdn328j7eWUgEnPLGCgvGgeFCYZxLcg.oGQjKnTEQ5n7Z0C-qMdZZgJfeAK3vK_V1fPrVs9Z-8sg.JPEG/IMG_1898.JPG?type=w2",
-      "title": "Coogie 서프라이즈 공연",
-      "venue": "성수 원밀리언",
-      "link": "https://blog.naver.com/extended-studio/224390810570",
-      "alt": "힙합 아티스트 게릴라 공연"
-    },
-    {
-      "cat": "페스티벌·공연",
-      "img": "https://blogthumb.pstatic.net/MjAyNjA4MDRfMjYw/MDAxNzg1ODI5NDQ3NjI5.0Yc7dp2fVqL0lrePEeRBJvZDMNWKg0vUZPiVcyhfhP4g.WVwGYma4_pYlgLVjkV7-R9JLn4Q7RzdgecL1nUxWSgEg.JPEG/IMG_1880.JPG?type=w2",
-      "title": "퍼스트가든 워터플레이",
-      "venue": "파주 퍼스트가든",
-      "link": "https://blog.naver.com/extended-studio/224368011194",
-      "alt": "테마파크 여름 워터 페스티벌"
-    },
-    {
-      "img": "/images/portfolio/moet-chandon-signiel.jpg",
-      "title": "Moët & Chandon",
-      "venue": "시그니엘 잠실",
-      "cat": "주류·F&B",
-      "alt": "샴페인 브랜드 VIP 파티",
-      "featured": 6
+      "alt": "야외 뮤직 페스티벌 × 중고거래 플랫폼"
     },
     {
       "img": "/images/portfolio/veuve-clicquot-kream.jpg",
@@ -626,25 +549,54 @@
       "altVenue": "도산 플래그십"
     },
     {
-      "img": "/images/portfolio/yeouido-fireworks-cruise.jpg",
-      "title": "여의도 세계불꽃축제",
-      "venue": "서울크루즈",
-      "cat": "페스티벌·공연"
-    },
-    {
-      "img": "/images/portfolio/korea-open-wilson.jpg",
-      "title": "Korea Open × Wilson",
-      "venue": "테니스 오픈",
-      "cat": "스포츠",
-      "alt": "글로벌 테니스 브랜드 × 국제 테니스 대회",
-      "featured": 7
-    },
-    {
-      "img": "/images/portfolio/jagermeister-ximximbar.jpg",
-      "title": "Jägermeister",
-      "venue": "ximximbar 성수",
+      "img": "/images/portfolio/jack-daniel-press.jpg",
+      "title": "Jack Daniel's 기자간담회",
+      "venue": "프레스 이벤트",
       "cat": "주류·F&B",
-      "alt": "리큐르 브랜드 바 파티"
+      "alt": "위스키 브랜드 기자간담회"
+    },
+    {
+      "img": "/images/portfolio/woodford-wonderful-race-2026.jpg",
+      "title": "Woodford Reserve Wonderful Race 2026",
+      "venue": "몬드리안 서울",
+      "cat": "주류·F&B",
+      "alt": "버번 위스키 브랜드 바텐더 레이스"
+    },
+    {
+      "img": "/images/portfolio/jagermeister-hyundai-dosan.jpg",
+      "title": "Jägermeister Orange",
+      "venue": "현대카드 도산",
+      "cat": "주류·F&B",
+      "alt": "리큐르 브랜드 이벤트",
+      "altVenue": "도산 브랜드 공간"
+    },
+    {
+      "img": "/images/portfolio/dalmore-strux.jpg",
+      "title": "Dalmore",
+      "venue": "STRX 하우스",
+      "cat": "주류·F&B",
+      "alt": "싱글몰트 위스키 브랜드 행사"
+    },
+    {
+      "img": "/images/portfolio/glendronach.jpg",
+      "title": "Glendronach",
+      "venue": "신라호텔 영빈관",
+      "cat": "주류·F&B",
+      "alt": "싱글몰트 위스키 브랜드 행사"
+    },
+    {
+      "img": "/images/portfolio/grand-hyatt-jeju.jpg",
+      "title": "Grand Hyatt Jeju",
+      "venue": "DJ Pool Party",
+      "cat": "파티·웨딩",
+      "alt": "5성급 호텔 DJ 풀파티"
+    },
+    {
+      "img": "/images/portfolio/thr-moon-party-hyatt.jpg",
+      "title": "THR Moon Party Seoul",
+      "venue": "Grand Hyatt Seoul",
+      "cat": "파티·웨딩",
+      "alt": "호텔 문 파티"
     },
     {
       "img": "/images/portfolio/musinsa-taylormade.jpg",
@@ -672,8 +624,55 @@
       "title": "2026 노란우산 발전 유공자 워크숍",
       "venue": "제주 신라호텔 한라홀",
       "cat": "기업·게임 행사",
-      "alt": "공공 유공자 시상 워크숍",
-      "featured": 10
+      "alt": "공공 유공자 시상 워크숍"
+    },
+    {
+      "img": "/images/portfolio/yeouido-fireworks-cruise.jpg",
+      "title": "여의도 세계불꽃축제",
+      "venue": "서울크루즈",
+      "cat": "페스티벌·공연"
+    },
+    {
+      "img": "/images/portfolio/madeon-opening.jpg",
+      "title": "Madeon Opening Party",
+      "venue": "내한 공연 애프터",
+      "cat": "페스티벌·공연",
+      "alt": "해외 DJ 내한 오프닝 파티"
+    },
+    {
+      "img": "/images/portfolio/sungsikyung-mondrian.jpg",
+      "title": "성시경 '경' 막걸리",
+      "venue": "몬드리안 호텔",
+      "cat": "주류·F&B",
+      "alt": "셀럽 막걸리 브랜드 런칭"
+    },
+    {
+      "img": "/images/portfolio/longevity-paulas-choice.jpg",
+      "title": "롱진콘 × 폴라초이스",
+      "venue": "디아트스튜디오 삼청점",
+      "cat": "브랜드 팝업·런칭",
+      "alt": "뷰티 브랜드 웰니스 컨퍼런스"
+    },
+    {
+      "img": "/images/portfolio/jim-beam.jpg",
+      "title": "Jim Beam",
+      "venue": "위스키 이벤트",
+      "cat": "주류·F&B",
+      "alt": "버번 위스키 브랜드 이벤트"
+    },
+    {
+      "img": "/images/portfolio/monster-energy-ss33.jpg",
+      "title": "Monster Energy",
+      "venue": "성수 SS33",
+      "cat": "브랜드 팝업·런칭",
+      "alt": "에너지드링크 브랜드 팝업"
+    },
+    {
+      "img": "/images/portfolio/ncnc-fashion-show.jpg",
+      "title": "NC&C 패션쇼 (NEWNEW COLLECTION 5)",
+      "venue": "SJ 쿤스트할레",
+      "cat": "브랜드 팝업·런칭",
+      "alt": "디자이너 패션쇼"
     },
     {
       "img": "/images/portfolio/cookierun-4y-suwon.jpg",
@@ -690,99 +689,12 @@
       "alt": "모바일 게임 × 문화유산 캠페인"
     },
     {
-      "img": "/images/portfolio/grand-hyatt-jeju.jpg",
-      "title": "Grand Hyatt Jeju",
-      "venue": "DJ Pool Party",
-      "cat": "파티·웨딩",
-      "alt": "5성급 호텔 DJ 풀파티"
-    },
-    {
-      "img": "/images/portfolio/thr-moon-party-hyatt.jpg",
-      "title": "THR Moon Party Seoul",
-      "venue": "Grand Hyatt Seoul",
-      "cat": "파티·웨딩",
-      "alt": "호텔 문 파티"
-    },
-    {
-      "img": "/images/portfolio/woodford-wonderful-race-2026.jpg",
-      "title": "Woodford Reserve Wonderful Race 2026",
-      "venue": "몬드리안 서울",
-      "cat": "주류·F&B",
-      "alt": "버번 위스키 브랜드 바텐더 레이스",
-      "featured": 15
-    },
-    {
-      "img": "/images/portfolio/ncnc-fashion-show.jpg",
-      "title": "NC&C 패션쇼 (NEWNEW COLLECTION 5)",
-      "venue": "SJ 쿤스트할레",
-      "cat": "브랜드 팝업·런칭",
-      "alt": "디자이너 패션쇼"
-    },
-    {
-      "img": "/images/portfolio/dalmore-strux.jpg",
-      "title": "Dalmore",
-      "venue": "STRX 하우스",
-      "cat": "주류·F&B",
-      "alt": "싱글몰트 위스키 브랜드 행사"
-    },
-    {
-      "img": "/images/portfolio/soundbite-bunjang-nodeul.jpg",
-      "title": "SoundBite × 번개장터",
-      "venue": "노들섬",
-      "cat": "페스티벌·공연",
-      "alt": "야외 뮤직 페스티벌 × 중고거래 플랫폼",
-      "featured": 9
-    },
-    {
-      "img": "/images/portfolio/ninja-morning-smoothie.jpg",
-      "title": "Ninja 모닝 스무디 클럽",
-      "venue": "북촌 수헌재",
-      "cat": "브랜드 팝업·런칭",
-      "alt": "주방가전 브랜드 웰니스 클래스"
-    },
-    {
-      "img": "/images/portfolio/subdued-seongsu.jpg",
-      "title": "Subdued Open",
-      "venue": "성수동 팝업",
-      "cat": "브랜드 팝업·런칭",
-      "alt": "패션 브랜드 오픈 팝업"
-    },
-    {
-      "img": "/images/portfolio/stitch-by-stitch-adekuver.jpg",
-      "title": "Stitch by Stitch",
-      "venue": "아데쿠베",
-      "cat": "브랜드 팝업·런칭",
-      "alt": "디자이너 브랜드 이벤트",
-      "altVenue": "도산 쇼룸"
-    },
-    {
-      "img": "/images/portfolio/longevity-paulas-choice.jpg",
-      "title": "롱진콘 × 폴라초이스",
-      "venue": "디아트스튜디오 삼청점",
-      "cat": "브랜드 팝업·런칭",
-      "alt": "뷰티 브랜드 웰니스 컨퍼런스"
-    },
-    {
-      "img": "/images/portfolio/soundbite-y173.jpg",
-      "title": "SoundBite",
-      "venue": "Y173",
-      "cat": "페스티벌·공연",
-      "alt": "야외 뮤직 페스티벌"
-    },
-    {
-      "img": "/images/portfolio/julius-adecube.jpg",
-      "title": "_julius",
-      "venue": "도산 아데쿠베",
-      "cat": "브랜드 팝업·런칭",
-      "alt": "패션 브랜드 이벤트",
-      "altVenue": "도산 쇼룸"
-    },
-    {
-      "img": "/images/portfolio/atw-2024.jpg",
-      "title": "A.T.W 2024",
-      "venue": "콘래드 호텔",
-      "cat": "페스티벌·공연",
-      "alt": "호텔 뮤직 이벤트"
+      "cat": "기업·게임 행사",
+      "img": "https://blogthumb.pstatic.net/MjAyNjExMTRfMTky/MDAxNzk0NjI5NTg4Mjk3.yC75SHeYge4Bei20Nmg0Ft9EubW25cKf88nBp-qduoUg.qLnLxlPEDlXlNmWZdkdbG5HNdoBmFbnwBUag6fj8swwg.PNG/%3F%8A%A4%3F%81%AC%EB%A6%B0%EC%83%B7_2026-11-14_%3F%98%A4%3F%9B%84_1.12.59.png?type=w2",
+      "title": "교원그룹 임직원 파티",
+      "venue": "북촌 한옥바 와옥",
+      "link": "https://blog.naver.com/extended-studio/224476847642",
+      "alt": "대기업 임직원 파티"
     },
     {
       "img": "/images/portfolio/ahnlab-blockchain.jpg",
@@ -792,68 +704,94 @@
       "alt": "IT 기업 행사"
     },
     {
-      "img": "/images/portfolio/glendronach.jpg",
-      "title": "Glendronach",
-      "venue": "신라호텔 영빈관",
-      "cat": "주류·F&B",
-      "alt": "싱글몰트 위스키 브랜드 행사"
-    },
-    {
-      "img": "/images/portfolio/jack-daniel-press.jpg",
-      "title": "Jack Daniel's 기자간담회",
-      "venue": "프레스 이벤트",
-      "cat": "주류·F&B",
-      "alt": "위스키 브랜드 기자간담회"
-    },
-    {
-      "img": "/images/portfolio/jagermeister-hyundai-dosan.jpg",
-      "title": "Jägermeister Orange",
-      "venue": "현대카드 도산",
-      "cat": "주류·F&B",
-      "alt": "리큐르 브랜드 이벤트",
-      "altVenue": "도산 브랜드 공간"
-    },
-    {
-      "img": "/images/portfolio/jagermeister.jpg",
-      "title": "Jägermeister",
-      "venue": "브랜드 이벤트",
-      "cat": "주류·F&B",
-      "alt": "리큐르 브랜드 이벤트"
-    },
-    {
-      "img": "/images/portfolio/jim-beam.jpg",
-      "title": "Jim Beam",
-      "venue": "위스키 이벤트",
-      "cat": "주류·F&B",
-      "alt": "버번 위스키 브랜드 이벤트"
-    },
-    {
-      "img": "/images/portfolio/madeon-opening.jpg",
-      "title": "Madeon Opening Party",
-      "venue": "내한 공연 애프터",
       "cat": "페스티벌·공연",
-      "alt": "해외 DJ 내한 오프닝 파티"
+      "img": "https://blogthumb.pstatic.net/MjAyNjExMTRfMTkg/MDAxNzk0NjM3Mjk4ODEx.LMu1WCHT4M7tolMMFFQ5V1fN4hWSnRYlyuzPczZmv4kg.njm3QBLOW1N90bcLQwEuHZiOOY9WKxeDaA5lCRil36Mg.JPEG/IMG_3156.JPG?type=w2",
+      "title": "Peachtree 고아웃 캠프",
+      "venue": "부여 백마강 레저파크",
+      "link": "https://blog.naver.com/extended-studio/224495963927",
+      "alt": "캠핑 페스티벌 브랜드 스테이지"
     },
     {
-      "img": "/images/portfolio/monster-energy-ss33.jpg",
-      "title": "Monster Energy",
-      "venue": "성수 SS33",
+      "img": "/images/portfolio/ninja-morning-smoothie.jpg",
+      "title": "Ninja 모닝 스무디 클럽",
+      "venue": "북촌 수헌재",
       "cat": "브랜드 팝업·런칭",
-      "alt": "에너지드링크 브랜드 팝업"
+      "alt": "주방가전 브랜드 웰니스 클래스"
     },
     {
-      "img": "/images/portfolio/pace-on-seongsu.jpg",
-      "title": "Pace On",
-      "venue": "성수",
-      "cat": "브랜드 팝업·런칭",
-      "alt": "브랜드 런칭 이벤트"
+      "cat": "페스티벌·공연",
+      "img": "https://blogthumb.pstatic.net/MjAyNjA4MjZfNDYg/MDAxNzg3NzE1MjUwMjkx.EuVwkdxXHDk5QYdn328j7eWUgEnPLGCgvGgeFCYZxLcg.oGQjKnTEQ5n7Z0C-qMdZZgJfeAK3vK_V1fPrVs9Z-8sg.JPEG/IMG_1898.JPG?type=w2",
+      "title": "Coogie 서프라이즈 공연",
+      "venue": "성수 원밀리언",
+      "link": "https://blog.naver.com/extended-studio/224390810570",
+      "alt": "힙합 아티스트 게릴라 공연"
     },
     {
-      "img": "/images/portfolio/paulas-choice.jpg",
-      "title": "Paula's Choice",
-      "venue": "요가원 망리단",
+      "img": "/images/portfolio/soundbite-y173.jpg",
+      "title": "SoundBite",
+      "venue": "Y173",
+      "cat": "페스티벌·공연",
+      "alt": "야외 뮤직 페스티벌"
+    },
+    {
+      "img": "/images/portfolio/nakwon-edls.jpg",
+      "title": "낙원상가 EDLS",
+      "venue": "음악인의 거리",
+      "cat": "페스티벌·공연",
+      "alt": "음악인의 거리 공연"
+    },
+    {
+      "cat": "파티·웨딩",
+      "img": "https://blogthumb.pstatic.net/MjAyNjEwMDFfMjg0/MDAxNzkwODQ0ODk5Nzkz.79TYMY8vHa1nZIG5NqtIVHEZ2EA8TgMgzdgFFiRAw3Eg.JEbHIG-V059AAbjkV5WvKzCeVbMUJTQeOfGvZg7Q02kg.PNG/%3F%8A%A4%3F%81%AC%EB%A6%B0%EC%83%B7_2026-10-01_%3F%98%A4%3F%9B%84_5.48.39.png?type=w2",
+      "title": "세빛섬 루프탑 웨딩",
+      "venue": "세빛섬 플로팅아일랜드",
+      "link": "https://blog.naver.com/extended-studio/224429608529"
+    },
+    {
+      "img": "/images/portfolio/walkerhill-wedding.jpg",
+      "title": "워커힐 야외 결혼식",
+      "venue": "음향 + 애프터파티",
+      "cat": "파티·웨딩"
+    },
+    {
       "cat": "브랜드 팝업·런칭",
-      "alt": "뷰티 브랜드 웰니스 클래스"
+      "img": "https://blogthumb.pstatic.net/MjAyNjEwMTVfODgg/MDAxNzkyMDM4MzQ1ODYw.Ot80B62tn_qPzTQeiETcimJSaW2Mhy_D8ESpH3QYWeQg.n-Ti-0hE5eDOT9bCvhebdmBqcOhIrlqnyGhc7hrFdw0g.JPEG/IMG_2814.JPG?type=w2",
+      "title": "Subdued 매장 오픈 파티",
+      "venue": "한남동",
+      "link": "https://blog.naver.com/extended-studio/224442589770",
+      "alt": "패션 브랜드 매장 오픈 파티"
+    },
+    {
+      "cat": "브랜드 팝업·런칭",
+      "img": "https://blogthumb.pstatic.net/MjAyNjEwMDdfMTI2/MDAxNzkxMzU2MjE3NDYy.gCY1PD2bE9iNFal1KpqP53X9P8TPufzL_g0JQJocnDMg.H2puaUK5P5eA3VyyCglosHbJ349mmFj3oEwjygwwI_wg.JPEG/E0FFBCFC-0832-49FA-AC1B-732EAE12F612.JPG?type=w2",
+      "title": "ADEKUVER Release Party",
+      "venue": "신사동 아데쿠베",
+      "link": "https://blog.naver.com/extended-studio/224435366951",
+      "alt": "디자이너 브랜드 릴리즈 파티",
+      "altVenue": "신사동 쇼룸"
+    },
+    {
+      "cat": "브랜드 팝업·런칭",
+      "img": "https://blogthumb.pstatic.net/MjAyNjA5MDFfMjI3/MDAxNzg4MjQxOTE3MzY0.TQ1-lUXax4KwolkxBlBS3L5azcerytSTqBD2tFA8I60g.SCGkNtisKSnwIUMmqBa7GoUcRybPXodw3uKCNUSxlRwg.JPEG/IMG_2137.JPG?type=w2",
+      "title": "Subdued × Eastman",
+      "venue": "동대문 이스트만",
+      "link": "https://blog.naver.com/extended-studio/224397410670",
+      "alt": "패션 브랜드 협업 이벤트"
+    },
+    {
+      "img": "/images/portfolio/subdued-seongsu.jpg",
+      "title": "Subdued Open",
+      "venue": "성수동 팝업",
+      "cat": "브랜드 팝업·런칭",
+      "alt": "패션 브랜드 오픈 팝업"
+    },
+    {
+      "cat": "주류·F&B",
+      "img": "https://blogthumb.pstatic.net/MjAyNjA5MDFfMjI3/MDAxNzg4MjQ2NTYwODI5.-T_d0UUHd0HbGyHRlgE1NlwfrNTygQYV9El4egygfdUg.58jJVFNBKyO_EYhBhivgoqk29FBjkVyriLycMqprzNMg.JPEG/IMG_2228.JPG?type=w2",
+      "title": "Peachtree 서포터즈 데이",
+      "venue": "남양주 수안채",
+      "link": "https://blog.naver.com/extended-studio/224397537135",
+      "alt": "주류 브랜드 서포터즈 데이"
     },
     {
       "img": "/images/portfolio/peachtree-l7.jpg",
@@ -861,20 +799,6 @@
       "venue": "L7 호텔",
       "cat": "주류·F&B",
       "alt": "주류 브랜드 호텔 풀파티"
-    },
-    {
-      "img": "/images/portfolio/talkshow-adecube.jpg",
-      "title": "Talk Show",
-      "venue": "도산 아데쿠베",
-      "cat": "브랜드 팝업·런칭",
-      "alt": "브랜드 토크쇼",
-      "altVenue": "도산 쇼룸"
-    },
-    {
-      "img": "/images/portfolio/wedding-party.jpg",
-      "title": "Wedding Party",
-      "venue": "프라이빗 웨딩",
-      "cat": "파티·웨딩"
     },
     {
       "img": "/images/portfolio/woodford-alice.jpg",
@@ -891,11 +815,86 @@
       "alt": "버번 위스키 브랜드 바텐더 대회"
     },
     {
-      "img": "/images/portfolio/nakwon-edls.jpg",
-      "title": "낙원상가 EDLS",
-      "venue": "음악인의 거리",
+      "img": "/images/portfolio/alice-lechamber-woodford.jpg",
+      "title": "Alice × Le Chamber × Woodford",
+      "venue": "콜라보 이벤트",
+      "cat": "주류·F&B",
+      "alt": "버번 위스키 × 바 협업 이벤트"
+    },
+    {
+      "img": "/images/portfolio/jagermeister-ximximbar.jpg",
+      "title": "Jägermeister",
+      "venue": "ximximbar 성수",
+      "cat": "주류·F&B",
+      "alt": "리큐르 브랜드 바 파티"
+    },
+    {
+      "img": "/images/portfolio/jagermeister.jpg",
+      "title": "Jägermeister",
+      "venue": "브랜드 이벤트",
+      "cat": "주류·F&B",
+      "alt": "리큐르 브랜드 이벤트"
+    },
+    {
+      "img": "/images/portfolio/paulas-choice.jpg",
+      "title": "Paula's Choice",
+      "venue": "요가원 망리단",
+      "cat": "브랜드 팝업·런칭",
+      "alt": "뷰티 브랜드 웰니스 클래스"
+    },
+    {
+      "img": "/images/portfolio/pace-on-seongsu.jpg",
+      "title": "Pace On",
+      "venue": "성수",
+      "cat": "브랜드 팝업·런칭",
+      "alt": "브랜드 런칭 이벤트"
+    },
+    {
+      "img": "/images/portfolio/stitch-by-stitch-adekuver.jpg",
+      "title": "Stitch by Stitch",
+      "venue": "아데쿠베",
+      "cat": "브랜드 팝업·런칭",
+      "alt": "디자이너 브랜드 이벤트",
+      "altVenue": "도산 쇼룸"
+    },
+    {
+      "img": "/images/portfolio/julius-adecube.jpg",
+      "title": "_julius",
+      "venue": "도산 아데쿠베",
+      "cat": "브랜드 팝업·런칭",
+      "alt": "패션 브랜드 이벤트",
+      "altVenue": "도산 쇼룸"
+    },
+    {
+      "img": "/images/portfolio/talkshow-adecube.jpg",
+      "title": "Talk Show",
+      "venue": "도산 아데쿠베",
+      "cat": "브랜드 팝업·런칭",
+      "alt": "브랜드 토크쇼",
+      "altVenue": "도산 쇼룸"
+    },
+    {
+      "img": "/images/portfolio/atw-2024.jpg",
+      "title": "A.T.W 2024",
+      "venue": "콘래드 호텔",
       "cat": "페스티벌·공연",
-      "alt": "음악인의 거리 공연"
+      "alt": "호텔 뮤직 이벤트"
+    },
+    {
+      "cat": "페스티벌·공연",
+      "img": "https://blogthumb.pstatic.net/MjAyNjA4MDRfMjYw/MDAxNzg1ODI5NDQ3NjI5.0Yc7dp2fVqL0lrePEeRBJvZDMNWKg0vUZPiVcyhfhP4g.WVwGYma4_pYlgLVjkV7-R9JLn4Q7RzdgecL1nUxWSgEg.JPEG/IMG_1880.JPG?type=w2",
+      "title": "퍼스트가든 워터플레이",
+      "venue": "파주 퍼스트가든",
+      "link": "https://blog.naver.com/extended-studio/224368011194",
+      "alt": "테마파크 여름 워터 페스티벌"
+    },
+    {
+      "cat": "파티·웨딩",
+      "img": "https://blogthumb.pstatic.net/MjAyNjA4MjZfNjAg/MDAxNzg3NzIxMTYzNjQ5.5D4sq3Am_UFVm0doMurBAFqZa7rIzPoflCKsMoE6pmQg.tC4KwCpzicQSFzYA2ZwPKEEKUdrijb30jdQsW6mp7iUg.JPEG/IMG_2085.JPG?type=w2",
+      "title": "더파티움 안양 2주년 파티",
+      "venue": "더파티움 안양",
+      "link": "https://blog.naver.com/extended-studio/224390944446",
+      "alt": "연회장 2주년 파티"
     },
     {
       "img": "/images/portfolio/mukkkrop-popup.jpg",
@@ -905,36 +904,11 @@
       "alt": "크리에이터 팝업"
     },
     {
-      "img": "/images/portfolio/sungsikyung-mondrian.jpg",
-      "title": "성시경 '경' 막걸리",
-      "venue": "몬드리안 호텔",
+      "img": "/images/portfolio/yongjuk-pumpkin-imok.jpg",
+      "title": "유용욱 × 펌킨",
+      "venue": "이목 스모크 다이닝",
       "cat": "주류·F&B",
-      "alt": "셀럽 막걸리 브랜드 런칭"
-    },
-    {
-      "img": "/images/portfolio/dj-party-itaewon.jpg",
-      "title": "프라이빗 DJ 파티",
-      "venue": "이태원",
-      "cat": "파티·웨딩"
-    },
-    {
-      "img": "/images/portfolio/alice-lechamber-woodford.jpg",
-      "title": "Alice × Le Chamber × Woodford",
-      "venue": "콜라보 이벤트",
-      "cat": "주류·F&B",
-      "alt": "버번 위스키 × 바 협업 이벤트"
-    },
-    {
-      "img": "/images/portfolio/walkerhill-wedding.jpg",
-      "title": "워커힐 야외 결혼식",
-      "venue": "음향 + 애프터파티",
-      "cat": "파티·웨딩"
-    },
-    {
-      "img": "/images/portfolio/wedding-jacks-bar.jpg",
-      "title": "웨딩 애프터파티",
-      "venue": "잭스바",
-      "cat": "파티·웨딩"
+      "alt": "셰프 협업 다이닝 이벤트"
     },
     {
       "img": "/images/portfolio/uv-kanye-parody.jpg",
@@ -942,13 +916,6 @@
       "venue": "패러디 영상 제작",
       "cat": "페스티벌·공연",
       "alt": "패러디 리스닝 콘서트"
-    },
-    {
-      "img": "/images/portfolio/yongjuk-pumpkin-imok.jpg",
-      "title": "유용욱 × 펌킨",
-      "venue": "이목 스모크 다이닝",
-      "cat": "주류·F&B",
-      "alt": "셰프 협업 다이닝 이벤트"
     },
     {
       "img": "/images/portfolio/cookierun-4y-suwon-2.jpg",
@@ -969,6 +936,24 @@
       "venue": "향동중학교",
       "cat": "페스티벌·공연",
       "alt": "학교 축제"
+    },
+    {
+      "img": "/images/portfolio/dj-party-itaewon.jpg",
+      "title": "프라이빗 DJ 파티",
+      "venue": "이태원",
+      "cat": "파티·웨딩"
+    },
+    {
+      "img": "/images/portfolio/wedding-party.jpg",
+      "title": "Wedding Party",
+      "venue": "프라이빗 웨딩",
+      "cat": "파티·웨딩"
+    },
+    {
+      "img": "/images/portfolio/wedding-jacks-bar.jpg",
+      "title": "웨딩 애프터파티",
+      "venue": "잭스바",
+      "cat": "파티·웨딩"
     }
   ],
   "mics": [

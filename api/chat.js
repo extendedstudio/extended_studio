@@ -66,8 +66,9 @@ export default async function handler(req, res) {
 - 손님의 행사 정보(인원, 장소, 일자)를 모르면 먼저 가볍게 물어봐서 맞춤 추천하세요.
 
 ■ 패키지 (구성/커버리지/가격)
-- Special Package (최대 100인): STUDIOMASTER 121K 1Pair, XDJ-XZ 1EA | 패키지 가격 1,200,000원 + 설치 및 철수 200,000원
-- DJ FULL SET (최대 100인): STUDIOMASTER 121K 1Pair, XDJ-XZ 1EA, DJ TABLE, LED Moving, Beam Moving, LED Par, LED Bar | 패키지 가격 1,200,000원 + 설치 및 철수 200,000원
+- Special Package (최대 100인): STUDIOMASTER 121K 1Pair, XDJ-XZ 1EA | 패키지 가격 500,000원 + 설치 및 철수 200,000원
+- DJ FULL SET (최대 100인): STUDIOMASTER 121K 1Pair, XDJ-XZ 1EA, DJ TABLE, LED Moving, Beam Moving, LED Par, LED Bar | 패키지 가격 1,200,000원 + 설치 및 철수 400,000원
+  ※ Special Package와 DJ FULL SET은 서로 다른 패키지입니다. Special Package는 스피커 1Pair와 XDJ-XZ만, DJ FULL SET은 여기에 DJ 테이블과 조명이 더해집니다. 두 가격을 섞어 안내하지 마세요.
 - HK AUDIO POLAR 8 (최대 50인): HK AUDIO POLAR 8 1Pair, 아날로그 믹싱콘솔 1EA | 직접 수령 / 반납 560,000원 + 설치 및 철수 200,000원
 - STUDIOMASTER DIRECT 121K (최대 100인): STUDIO MASTER 1Pair, 아날로그 믹싱콘솔 1EA | 직접 수령 / 반납 500,000원 + 설치 및 철수 200,000원
 - HK AUDIO POLAR 10 (최대 100인): HK AUDIO POLAR 10 1Pair, 아날로그 믹싱콘솔 1EA | 직접 수령 / 반납 700,000원 + 설치 및 철수 200,000원

@@ -989,3 +989,16 @@ input[type="date"], input[type="time"], input[type="datetime-local"] {
 }
 input[type="date"]::-webkit-date-and-time-value,
 input[type="time"]::-webkit-date-and-time-value { text-align: left; }
+
+/* ── 첫 화면 포트폴리오 미리보기: 가로 사진 3열, 글씨 크게 ───────────────── */
+.wk-grid.wk-grid-pf { grid-template-columns: repeat(3, 1fr); gap: 44px 28px; }
+.wk-grid-pf .wk-tile-img { aspect-ratio: 1065 / 612; border-radius: 6px; }
+.wk-grid-pf .wk-tile figcaption { padding-top: 12px; gap: 4px; }
+.wk-grid-pf .wk-tile figcaption b { font-size: 17px; line-height: 1.3; -webkit-line-clamp: 2; text-transform: none; }
+.wk-grid-pf .wk-tile figcaption span { font-size: 14px; }
+@media (max-width: 1100px) { .wk-grid.wk-grid-pf { grid-template-columns: repeat(2, 1fr); } .wk-grid-pf .wk-tile:nth-child(n+15) { display: none; } }
+@media (max-width: 700px) {
+  .wk-grid.wk-grid-pf { grid-template-columns: 1fr; gap: 28px; }
+  .wk-grid-pf .wk-tile:nth-child(n+9) { display: none; }
+  .wk-grid-pf .wk-tile figcaption b { font-size: 16px; }
+}

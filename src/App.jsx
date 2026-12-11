@@ -1524,7 +1524,7 @@ function Landing({ setPage, goToRental }) {
 
       {/* PORTFOLIO GRID */}
       <section className="wk-sec" id="wk-works">
-        <div className="wk-grid">
+        <div className="wk-grid wk-grid-pf">
           {pf.slice(0, 15).map((p, i) => (
             <figure className="wk-tile" key={i} onClick={() => setPage('portfolio')}>
               <div className="wk-tile-img">{p.img && <img src={p.img} alt={pfTitle(p) || ''} loading="lazy" referrerPolicy="no-referrer" />}</div>

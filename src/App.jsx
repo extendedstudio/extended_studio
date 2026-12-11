@@ -704,6 +704,11 @@ function requiresOperator(item) {
 const OPERATOR_FEE_REQUIRED = 350000  // 무선/콘솔용 필수 오퍼레이터 일당
 const OPERATOR_FEE_OPTIONAL = 350000  // 일반 요청 오퍼레이터 일당
 const INSTALL_FEE = 200000  // 전체 설치/철수 비용 (선택)
+// 설치/철수와 스텝이 필수인 패키지 (선택하면 자동 체크, 해제 불가)
+// DJ FULL SET: 설치/철수 + 스텝 2명 필수, 합쳐서 400,000원 고정 (스텝 2명이 설치/철수까지 담당)
+const REQUIRED_SERVICES = {
+  'DJ FULL SET': { install: true, staff: 2, bundleFee: 400000 },
+}
 
 function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty }) {
   // 날짜는 기본값 없이 고객이 직접 고르게 함 (기본값이면 실제 필요한 날짜인지 구분 불가)
@@ -771,11 +776,22 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
   const effectiveOperator = operatorRequired ? 'yes' : form.operator
   const operatorFeePerDay = operatorRequired ? OPERATOR_FEE_REQUIRED : OPERATOR_FEE_OPTIONAL
   const operatorFee = effectiveOperator === 'yes' ? operatorFeePerDay * days : 0
-  const installFee = form.install ? INSTALL_FEE : 0
+  // 필수 설치/스텝 패키지 자동 감지 (락됨)
+  const requiredServiceItems = selectedItems.filter(it => REQUIRED_SERVICES[it.name])
+  const installRequired = requiredServiceItems.some(it => REQUIRED_SERVICES[it.name].install)
+  const staffMin = requiredServiceItems.reduce((m, it) => Math.max(m, REQUIRED_SERVICES[it.name].staff || 0), 0)
+  const requiredServiceNames = requiredServiceItems.map(it => it.name).join(', ')
+  const effectiveInstall = installRequired || form.install
+  const effectiveStaff = Math.max(form.staffCount || 0, staffMin)
+  // 필수 서비스 묶음 요금 (설치/철수 + 필수 스텝 합산 고정가)
+  const serviceBundleFee = requiredServiceItems.reduce((m, it) => Math.max(m, REQUIRED_SERVICES[it.name].bundleFee || 0), 0)
+  const hasBundle = serviceBundleFee > 0
+  const installFee = hasBundle ? 0 : (effectiveInstall ? INSTALL_FEE : 0)
   const STAFF_FEE = 200000
-  const staffFee = (form.staffCount || 0) * STAFF_FEE * days
+  const billableStaff = hasBundle ? effectiveStaff - staffMin : effectiveStaff
+  const staffFee = billableStaff * STAFF_FEE * days
   const rehearsalFee = form.rehearsal ? Math.round(subtotal * 0.5) : 0
-  const finalPrice = grossTotal - discountAmount + operatorFee + installFee + staffFee + rehearsalFee
+  const finalPrice = grossTotal - discountAmount + operatorFee + serviceBundleFee + installFee + staffFee + rehearsalFee
 
   const removeCartItem = (name) => {
     removeFromCart(name)
@@ -801,9 +817,12 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
         operator: effectiveOperator,
         operatorRequired,
         operatorFee,
-        install: form.install,
+        install: effectiveInstall,
+        installRequired,
         installFee,
-        staffCount: form.staffCount || 0,
+        staffCount: effectiveStaff,
+        staffRequired: staffMin,
+        serviceBundleFee,
         staffFee,
         rehearsal: form.rehearsal,
         rehearsalDate: form.rehearsalDate,
@@ -999,11 +1018,15 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
           <div>
             <label style={{ fontSize: 11, letterSpacing: '.12em', color: '#1a1a1a', display: 'block', marginBottom: 10 }}>
               스텝 상주
-              <span style={{ marginLeft: 8, color: '#1a1a1a', fontSize: 10 }}>· 선택 사항 · 200,000원/일 · 인원당</span>
+              {staffMin > 0 ? (
+                <span style={{ marginLeft: 8, color: 'var(--accent)', fontSize: 10, letterSpacing: '.05em' }}>· {requiredServiceNames} 선택으로 {staffMin}명 자동 적용됨{hasBundle ? ' · 패키지 포함, 추가 인원은 200,000원/일' : ' · 200,000원/일 · 인원당'}</span>
+              ) : (
+                <span style={{ marginLeft: 8, color: '#1a1a1a', fontSize: 10 }}>· 선택 사항 · 200,000원/일 · 인원당</span>
+              )}
             </label>
             <div style={{
-              background: (form.staffCount||0) > 0 ? 'rgba(var(--accent-rgb),0.08)' : '#f4f4f3',
-              border: `1px solid ${(form.staffCount||0) > 0 ? 'var(--accent)' : '#e4e4e2'}`,
+              background: effectiveStaff > 0 ? 'rgba(var(--accent-rgb),0.08)' : '#f4f4f3',
+              border: `1px solid ${effectiveStaff > 0 ? 'var(--accent)' : '#e4e4e2'}`,
               borderRadius: 8, padding: '12px 14px',
               display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12
             }}>
@@ -1012,16 +1035,16 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                 <div style={{ fontSize: 10, color: '#1a1a1a', marginTop: 2 }}>행사 진행 보조 스텝 현장 상주</div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                {(form.staffCount||0) > 0 && (
+                {effectiveStaff > 0 && (
                   <div style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 16, color: 'var(--accent)' }}>
-                    + {won((form.staffCount||0) * 200000)}/일
+                    {hasBundle && billableStaff === 0 ? '패키지 포함' : `+ ${won(billableStaff * 200000)}/일`}
                   </div>
                 )}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <button onClick={e => { e.stopPropagation(); set('staffCount', Math.max(0, (form.staffCount||0) - 1)) }}
+                  <button onClick={e => { e.stopPropagation(); set('staffCount', Math.max(staffMin, effectiveStaff - 1)) }}
                     style={{ width: 28, height: 28, borderRadius: '50%', border: '1px solid #e4e4e2', background: '#f4f4f3', color: '#111111', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}>−</button>
-                  <span style={{ fontSize: 16, fontWeight: 700, color: (form.staffCount||0) > 0 ? 'var(--accent)' : '#2b2b2b', minWidth: 20, textAlign: 'center' }}>{form.staffCount||0}</span>
-                  <button onClick={e => { e.stopPropagation(); set('staffCount', (form.staffCount||0) + 1) }}
+                  <span style={{ fontSize: 16, fontWeight: 700, color: effectiveStaff > 0 ? 'var(--accent)' : '#2b2b2b', minWidth: 20, textAlign: 'center' }}>{effectiveStaff}</span>
+                  <button onClick={e => { e.stopPropagation(); set('staffCount', effectiveStaff + 1) }}
                     style={{ width: 28, height: 28, borderRadius: '50%', border: '1px solid #e4e4e2', background: '#f4f4f3', color: '#111111', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}>+</button>
                 </div>
               </div>
@@ -1032,26 +1055,30 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
           <div>
             <label style={{ fontSize: 11, letterSpacing: '.12em', color: '#1a1a1a', display: 'block', marginBottom: 10 }}>
               설치 / 철수
-              <span style={{ marginLeft: 8, color: '#1a1a1a', fontSize: 10 }}>· 선택 사항</span>
+              {installRequired ? (
+                <span style={{ marginLeft: 8, color: 'var(--accent)', fontSize: 10, letterSpacing: '.05em' }}>· {requiredServiceNames} 선택으로 자동 적용됨</span>
+              ) : (
+                <span style={{ marginLeft: 8, color: '#1a1a1a', fontSize: 10 }}>· 선택 사항</span>
+              )}
             </label>
-            <div onClick={() => set('install', !form.install)}
+            <div onClick={() => { if (!installRequired) set('install', !form.install) }}
               style={{
-                background: form.install ? 'rgba(var(--accent-rgb),0.08)' : '#f4f4f3',
-                border: `1px solid ${form.install ? 'var(--accent)' : '#e4e4e2'}`,
-                borderRadius: 8, padding: '12px 14px', cursor: 'pointer',
+                background: effectiveInstall ? 'rgba(var(--accent-rgb),0.08)' : '#f4f4f3',
+                border: `1px solid ${effectiveInstall ? 'var(--accent)' : '#e4e4e2'}`,
+                borderRadius: 8, padding: '12px 14px', cursor: installRequired ? 'default' : 'pointer',
                 transition: 'all .15s ease',
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12
               }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ fontSize: 13, color: form.install ? 'var(--accent)' : '#555555' }}>{form.install ? '☑' : '☐'}</span>
+                <span style={{ fontSize: 13, color: effectiveInstall ? 'var(--accent)' : '#555555' }}>{effectiveInstall ? '☑' : '☐'}</span>
                 <div>
                   <div style={{ fontSize: 13, fontWeight: 600, color: '#111111' }}>전체 설치 / 철수 요청</div>
                   <div style={{ fontSize: 10, color: '#1a1a1a', marginTop: 2 }}>장비 운반 + 현장 설치 + 철수</div>
                 </div>
               </div>
               <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                <div style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 18, color: form.install ? 'var(--accent)' : '#555555', letterSpacing: '.04em' }}>
-                  + {won(INSTALL_FEE)}
+                <div style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 18, color: effectiveInstall ? 'var(--accent)' : '#555555', letterSpacing: '.04em' }}>
+                  {hasBundle ? '패키지 포함' : `+ ${won(INSTALL_FEE)}`}
                 </div>
               </div>
             </div>
@@ -1217,21 +1244,27 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                       </div>
                     </div>
                   )}
+                  {hasBundle && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: 'var(--accent)' }}>
+                      <span>{requiredServiceNames} 필수 (설치/철수 + 스텝 {staffMin}명)</span>
+                      <span>+ {won(serviceBundleFee)}</span>
+                    </div>
+                  )}
                   {installFee > 0 && (
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#1a1a1a' }}>
-                      <span>설치 / 철수</span>
+                      <span>설치 / 철수{installRequired ? ' (패키지 필수)' : ''}</span>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <span>+ {won(installFee)}</span>
-                        <button onClick={() => set('install', false)} style={{ background: 'transparent', border: 'none', color: '#1a1a1a', cursor: 'pointer', fontSize: 15, lineHeight: 1, padding: '0 2px' }} onMouseEnter={e => e.currentTarget.style.color='#ef4444'} onMouseLeave={e => e.currentTarget.style.color='#8f8f8f'}>×</button>
+                        {!installRequired && <button onClick={() => set('install', false)} style={{ background: 'transparent', border: 'none', color: '#1a1a1a', cursor: 'pointer', fontSize: 15, lineHeight: 1, padding: '0 2px' }} onMouseEnter={e => e.currentTarget.style.color='#ef4444'} onMouseLeave={e => e.currentTarget.style.color='#8f8f8f'}>×</button>}
                       </div>
                     </div>
                   )}
                   {staffFee > 0 && (
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#1a1a1a' }}>
-                      <span>스텝 상주 {form.staffCount}명 ({days}일)</span>
+                      <span>스텝 상주 {hasBundle ? `추가 ${billableStaff}` : effectiveStaff}명 ({days}일){staffMin > 0 && !hasBundle ? ' · 패키지 필수 ' + staffMin + '명' : ''}</span>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <span>+ {won(staffFee)}</span>
-                        <button onClick={() => set('staffCount', 0)} style={{ background: 'transparent', border: 'none', color: '#1a1a1a', cursor: 'pointer', fontSize: 15, lineHeight: 1, padding: '0 2px' }} onMouseEnter={e => e.currentTarget.style.color='#ef4444'} onMouseLeave={e => e.currentTarget.style.color='#8f8f8f'}>×</button>
+                        {effectiveStaff > staffMin && <button onClick={() => set('staffCount', staffMin)} style={{ background: 'transparent', border: 'none', color: '#1a1a1a', cursor: 'pointer', fontSize: 15, lineHeight: 1, padding: '0 2px' }} onMouseEnter={e => e.currentTarget.style.color='#ef4444'} onMouseLeave={e => e.currentTarget.style.color='#8f8f8f'}>×</button>}
                       </div>
                     </div>
                   )}

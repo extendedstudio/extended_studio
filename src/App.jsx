@@ -1533,11 +1533,13 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                             <div style={{
                               position: 'absolute', top: 8, right: 8,
                               width: 24, height: 24, borderRadius: '50%',
-                              background: on ? 'var(--accent)' : 'rgba(0,0,0,0.6)',
-                              border: `2px solid ${on ? 'var(--accent)' : '#e4e4e2'}`,
+                              // 담음: 검은 원 + 흰 체크 / 안 담음: 흰 바탕 빈 테두리 원 + 회색 "+"
+                              background: on ? '#111111' : 'rgba(255,255,255,0.92)',
+                              border: `2px solid ${on ? '#111111' : '#bdbdbd'}`,
+                              boxShadow: on ? '0 0 0 2px #ffffff' : 'none',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              fontSize: 13, color: on ? '#111111' : '#555555', fontWeight: 700,
-                            }}>{on ? '✓' : ''}</div>
+                              fontSize: on ? 14 : 16, lineHeight: 1, color: on ? '#ffffff' : '#9a9a9a', fontWeight: 700,
+                            }}>{on ? '✓' : '+'}</div>
                           </div>
 
                           {/* 본문 */}

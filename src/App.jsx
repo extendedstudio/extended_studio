@@ -1496,8 +1496,10 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                       return (
                         <div key={name}
                           style={{
-                            background: on ? 'rgba(var(--accent-rgb),0.08)' : '#f4f4f3',
-                            border: `1px solid ${on ? 'var(--accent)' : '#e4e4e2'}`,
+                            // 담음: 연한 회색 카드 + 진한 테두리 / 안 담음: 흰 카드
+                            background: on ? '#e6e6e4' : '#ffffff',
+                            border: `1px solid ${on ? '#111111' : '#e4e4e2'}`,
+                            boxShadow: on ? '0 0 0 1px #111111' : 'none',
                             borderRadius: 10,
                             overflow: 'hidden',
                             cursor: 'pointer',
@@ -1510,13 +1512,13 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                           {/* 이미지 영역 */}
                           <div style={{
                             position: 'relative', width: '100%', aspectRatio: '1.3 / 1',
-                            background: '#ffffff',
+                            background: on ? '#f0f0ee' : '#ffffff',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             overflow: 'hidden'
                           }}>
                             {img ? (
                               <img src={img} alt={name} loading="lazy"
-                                style={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'center' }} />
+                                style={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'center', opacity: on ? 0.8 : 1, transition: 'opacity .15s ease' }} />
                             ) : (
                               <div style={{ fontSize: 32, color: '#111111' }}>♪</div>
                             )}
@@ -1532,14 +1534,15 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                             {/* 선택 뱃지 */}
                             <div style={{
                               position: 'absolute', top: 8, right: 8,
-                              width: 24, height: 24, borderRadius: '50%',
-                              // 담음: 검은 원 + 흰 체크 / 안 담음: 흰 바탕 빈 테두리 원 + 회색 "+"
+                              // 담음: 검은 바탕 흰 글씨 "✓ 담김" / 안 담음: 흰 바탕 빈 테두리 원 + 회색 "+"
+                              height: 24, minWidth: 24, padding: on ? '0 9px' : 0, borderRadius: 12,
                               background: on ? '#111111' : 'rgba(255,255,255,0.92)',
                               border: `2px solid ${on ? '#111111' : '#bdbdbd'}`,
                               boxShadow: on ? '0 0 0 2px #ffffff' : 'none',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              fontSize: on ? 14 : 16, lineHeight: 1, color: on ? '#ffffff' : '#9a9a9a', fontWeight: 700,
-                            }}>{on ? '✓' : '+'}</div>
+                              fontSize: on ? 11 : 16, lineHeight: 1, color: on ? '#ffffff' : '#9a9a9a', fontWeight: 700,
+                              whiteSpace: 'nowrap',
+                            }}>{on ? '✓ 담김' : '+'}</div>
                           </div>
 
                           {/* 본문 */}

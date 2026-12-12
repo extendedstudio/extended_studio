@@ -708,7 +708,7 @@ function recommendsOperator(name) {
 const OPERATOR_FEE = 500000  // 음향 오퍼레이터 일당 (선택)
 // 스텝 인원을 추천하는 패키지 (필수 아님, 고르면 스텝 금액 200,000원/일 · 인원당)
 const STAFF_RECOMMEND = {
-  'Special Package': 2,
+  'Special Package': 1,
 }
 const INSTALL_FEE = 200000  // 전체 설치/철수 비용 (선택)
 // 설치/철수와 스텝이 필수인 패키지 (선택하면 자동 체크, 해제 불가)

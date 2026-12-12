@@ -934,10 +934,33 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
     setForm(f => ({ ...f, gear: f.gear.filter(g => g !== name) }))
   }
 
+  // 필수 칸이 비어 있으면 경고 창 대신 시트를 닫고 첫 빈 칸으로 이동 (빨간 테두리 + 짧은 안내)
+  const reqRefs = useRef({})
+  const [missingTried, setMissingTried] = useState(false)
+  const REQUIRED_FIELDS = [['name', '이름을 입력해 주세요'], ['phone', '연락처를 입력해 주세요'], ['startDate', '대여 시작일을 골라 주세요'], ['endDate', '반납일을 골라 주세요']]
+  const missingMsg = (k) => {
+    if (!missingTried || form[k]) return null
+    const hit = REQUIRED_FIELDS.find(([key]) => key === k)
+    return hit ? hit[1] : null
+  }
+  const missStyle = (k) => missingMsg(k) ? { borderColor: '#d93025', boxShadow: '0 0 0 1px #d93025' } : undefined
+  const missHint = (k) => missingMsg(k) ? <div style={{ color: '#d93025', fontSize: 12, marginTop: 6, fontWeight: 600 }}>{missingMsg(k)}</div> : null
+  const jumpToMissing = () => {
+    const first = REQUIRED_FIELDS.find(([k]) => !form[k])
+    if (!first) return false
+    setMissingTried(true)
+    setQuoteOpen(false)
+    const el = reqRefs.current[first[0]]
+    if (el) {
+      // 아이폰은 탭 안에서 바로 포커스해야 키보드가 뜸 (날짜 칸은 달력이 갑자기 뜨지 않게 포커스 안 함)
+      if (el.type !== 'date') { try { el.focus({ preventScroll: true }) } catch (_) { el.focus() } }
+      setTimeout(() => { el.scrollIntoView({ behavior: 'smooth', block: 'center' }) }, 220)
+    }
+    return true
+  }
+
   const submit = async () => {
-    if (!form.name || !form.phone) return alert('이름과 연락처를 입력해주세요')
-    if (!form.startDate) return alert('대여 시작일을 선택해주세요')
-    if (!form.endDate) return alert('반납일을 선택해주세요')
+    if (jumpToMissing()) return
     try {
       await addDoc(collection(db, 'requests'), {
         name: form.name,
@@ -1055,7 +1078,9 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
             {[['name','이름 *','김익텐','text'],['phone','연락처 *','010-0000-0000','tel']].map(([k,l,p,t]) => (
               <div key={k}>
                 <label style={{ fontSize: 11, letterSpacing: '.12em', color: '#1a1a1a', display: 'block', marginBottom: 7 }}>{l}</label>
-                <input type={t} className="field" placeholder={p} value={form[k]} onChange={e => set(k, e.target.value)} />
+                <input type={t} className="field" placeholder={p} value={form[k]} onChange={e => set(k, e.target.value)}
+                  ref={el => { reqRefs.current[k] = el }} style={missStyle(k)} />
+                {missHint(k)}
               </div>
             ))}
           </div>
@@ -1065,6 +1090,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
             <div>
               <label style={{ fontSize: 11, letterSpacing: '.12em', color: '#1a1a1a', display: 'block', marginBottom: 7 }}>대여 시작일 *</label>
               <input type="date" className="field" value={form.startDate} min={kstToday()}
+                ref={el => { reqRefs.current.startDate = el }} style={missStyle('startDate')}
                 onChange={e => {
                   const v = e.target.value
                   setForm(f => ({
@@ -1074,12 +1100,15 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                     endDate: (!f.endDate || f.endDate < v) ? v : f.endDate
                   }))
                 }} />
+              {missHint('startDate')}
             </div>
             <div>
               <label style={{ fontSize: 11, letterSpacing: '.12em', color: '#1a1a1a', display: 'block', marginBottom: 7 }}>반납일 *</label>
               <input type="date" className="field" value={form.endDate}
                 min={form.startDate || undefined}
+                ref={el => { reqRefs.current.endDate = el }} style={missStyle('endDate')}
                 onChange={e => set('endDate', e.target.value)} />
+              {missHint('endDate')}
             </div>
             <div>
               <label style={{ fontSize: 11, letterSpacing: '.12em', color: '#1a1a1a', display: 'block', marginBottom: 7 }}>행사 유형</label>

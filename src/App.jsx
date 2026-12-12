@@ -153,7 +153,10 @@ function Portfolio({ setPage }) {
         </div>
         <div style={{ textAlign: 'center', padding: '40px 0', borderTop: `1px solid ${$.border}` }}>
           <p style={{ color: '#1a1a1a', fontSize: 13, marginBottom: 20, letterSpacing: '.06em' }}>YOUR EVENT IS NEXT</p>
-          <button className="btn-gold" style={{ fontSize: 16, padding: '14px 48px' }} onClick={() => setPage('booking')}>지금 예약하기</button>
+          <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <button className="btn-gold" style={{ fontSize: 16, padding: '14px 48px' }} onClick={() => setPage('quote')}>행사 견적 문의</button>
+            <button className="btn-ghost" style={{ fontSize: 14, padding: '14px 32px' }} onClick={() => setPage('booking')}>장비 렌탈 예약</button>
+          </div>
         </div>
       </div>
       {modal && <PfModal item={modal} onClose={() => setModal(null)} />}
@@ -1515,12 +1518,13 @@ function Landing({ setPage, goToRental }) {
       <section className="wk-band">
         <p className="wk-hash">#Sound Rental &amp; Event Production</p>
         <p className="wk-band-sub">Better Experience, Extended Life.</p>
+        <button className="ag-cta" onClick={() => setPage('quote')}>행사 견적 문의</button>
         <button className="wk-down" aria-label="아래로" onClick={() => document.getElementById('wk-works')?.scrollIntoView({ behavior: 'smooth' })}>↓</button>
       </section>
 
       {/* PORTFOLIO GRID */}
       <section className="wk-sec" id="wk-works">
-        <div className="wk-grid">
+        <div className="wk-grid wk-grid-pf">
           {pf.slice(0, 15).map((p, i) => (
             <figure className="wk-tile" key={i} onClick={() => setPage('portfolio')}>
               <div className="wk-tile-img">{p.img && <img src={p.img} alt={pfTitle(p) || ''} loading="lazy" referrerPolicy="no-referrer" />}</div>
@@ -1528,7 +1532,10 @@ function Landing({ setPage, goToRental }) {
             </figure>
           ))}
         </div>
-        <button className="wk-link" onClick={() => setPage('portfolio')}>View all {pf.length} projects →</button>
+        <div className="wk-links">
+          <button className="wk-link" onClick={() => setPage('portfolio')}>View all {pf.length} projects →</button>
+          <button className="wk-link" onClick={() => setPage('quote')}>행사 견적 문의 →</button>
+        </div>
       </section>
 
       {/* ABOUT */}
@@ -1600,6 +1607,7 @@ function Landing({ setPage, goToRental }) {
           <a className="wk-big" href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
           <a className="wk-big" href={`tel:${CONTACT.phone.replace(/-/g, '')}`}>{CONTACT.phone}</a>
           <div className="wk-contact-links">
+            <button onClick={() => setPage('quote')}>행사 견적 문의</button>
             <button onClick={() => setPage('booking')}>장비 예약 문의</button>
             <button onClick={() => setPage('agency')}>인력 섭외 문의</button>
             <a href={CONTACT.kakao} target="_blank" rel="noreferrer">KakaoTalk</a>
@@ -1873,8 +1881,198 @@ function Agency({ setPage }) {
   )
 }
 
+// ─── 행사 견적 문의 (브랜드·기업 담당자용) ─────────────────
+// 장비를 고르지 않아도 행사 조건만으로 견적을 요청하는 폼.
+// 접수: Firestore 'requests' (관리자 예약 목록에 종류 '행사'로 표시) + /api/notify (텔레그램·관리자 푸시)
+const QUOTE_EVENT_TYPES = ['', '브랜드 런칭 · 팝업', '페스티벌 · 야외 공연', '기업 · 호텔 행사', '파티 · 애프터파티', '전시 · 컨퍼런스', '스포츠 · 골프 대회', '웨딩', '기타']
+const QUOTE_SPACES = ['', '실내', '야외', '실내 + 야외']
+const QUOTE_GUESTS = ['', '50명 이하', '50~100명', '100~300명', '300~1,000명', '1,000명 이상']
+const QUOTE_BUDGETS = ['', '협의', '100만원 미만', '100~300만원', '300~500만원', '500~1,000만원', '1,000만원 이상']
+const QUOTE_NEEDS = [
+  { key: 'sound', ko: '음향 시스템' },
+  { key: 'dj', ko: 'DJ 장비 · DJ 섭외' },
+  { key: 'light', ko: '조명' },
+  { key: 'engineer', ko: '오퍼레이터 · 엔지니어' },
+  { key: 'staff', ko: '행사 인력 (프로모터 · 의전)' },
+]
+
+function Quote({ setPage }) {
+  const empty = {
+    company: '', name: '', phone: '', email: '', eventName: '', eventType: '',
+    startDate: '', endDate: '', venue: '', space: '', guests: '', budget: '',
+    needs: [], note: '',
+  }
+  const [form, setForm] = useState(empty)
+  const [sending, setSending] = useState(false)
+  const [done, setDone] = useState(false)
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
+  const toggleNeed = k => setForm(f => ({ ...f, needs: f.needs.includes(k) ? f.needs.filter(x => x !== k) : [...f.needs, k] }))
+  const label = (t, sub) => <label className="ag-label">{t}{sub && <span>{sub}</span>}</label>
+
+  const submit = async () => {
+    if (!form.name || !form.phone) return alert('담당자 이름과 연락처를 입력해주세요')
+    if (!form.startDate) return alert('행사 날짜를 선택해주세요')
+    setSending(true)
+    const needs = QUOTE_NEEDS.filter(n => form.needs.includes(n.key)).map(n => n.ko)
+    const who = form.company ? `${form.company} · ${form.name}` : form.name
+    const summary = [
+      form.eventName && `행사명: ${form.eventName}`,
+      form.venue && `장소: ${form.venue}`,
+      form.space && `실내/야외: ${form.space}`,
+      form.guests && `예상 인원: ${form.guests}`,
+      form.budget && `예산: ${form.budget}`,
+      form.email && `이메일: ${form.email}`,
+    ].filter(Boolean)
+    try {
+      await addDoc(collection(db, 'requests'), {
+        kind: 'quote',
+        category: 'event',
+        name: who,
+        phone: form.phone,
+        date: form.startDate,
+        startDate: form.startDate,
+        endDate: form.endDate || form.startDate,
+        type: form.eventType,
+        gear: needs,
+        quote: { ...form, needs },
+        note: [...summary, form.note].filter(Boolean).join('\n'),
+        status: '신청',
+        channel: 'app',
+        createdAt: new Date().toISOString(),
+        serverTime: serverTimestamp(),
+      })
+      fetch('/api/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: who,
+          kind: 'quote',
+          phone: form.phone,
+          date: [form.startDate, form.endDate && form.endDate !== form.startDate ? form.endDate : ''].filter(Boolean).join(' ~ '),
+          type: form.eventType,
+          gear: needs,
+          note: [...summary, form.note].filter(Boolean).join(' / '),
+        }),
+      }).catch(err => console.warn('알림 발송 실패 (무시됨):', err))
+      setDone(true)
+      window.scrollTo(0, 0)
+    } catch (e) {
+      console.error('견적 문의 저장 실패:', e)
+      alert('문의 접수 중 오류가 발생했습니다. 대표번호 또는 카카오톡으로 연락 부탁드립니다.\n\n' + (e?.message || ''))
+    } finally {
+      setSending(false)
+    }
+  }
+
+  if (done) return (
+    <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#ffffff', padding: 24 }}>
+      <div style={{ textAlign: 'center', maxWidth: 460 }}>
+        <div style={{ fontSize: 44, marginBottom: 20 }}>✓</div>
+        <h2 style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 34, letterSpacing: '.08em', marginBottom: 14 }}>견적 문의 접수 완료</h2>
+        <p style={{ color: '#1a1a1a', marginBottom: 36, fontSize: 14, lineHeight: 1.7 }}>
+          행사 조건을 확인한 뒤<br />담당자가 연락드리겠습니다.
+        </p>
+        <button className="btn-ghost" onClick={() => setPage('portfolio')}>포트폴리오 보기</button>
+      </div>
+    </div>
+  )
+
+  return (
+    <div className="wk ag">
+      <section className="wk-band ag-band">
+        <p className="ag-kicker">EXTENDED STUDIO · EVENT SOUND</p>
+        <h1 className="ag-title">Event Quote</h1>
+        <p className="wk-band-sub">행사 음향 · DJ · 조명 견적 문의</p>
+      </section>
+
+      <section className="wk-sec wk-about">
+        <h2 className="wk-h">Quote</h2>
+        <div className="wk-about-body">
+          <p className="wk-lead">장비를 몰라도 괜찮습니다. 행사 조건만 알려주세요.</p>
+          <p>날짜 · 장소 · 인원을 보고 현장에 맞는 음향 구성과 운영 인력을 맞춤 견적으로 안내드립니다. 장비 설치부터 행사 당일 운영까지 직접 진행합니다.</p>
+        </div>
+      </section>
+
+      <section className="wk-sec" id="quote-form">
+        <h2 className="wk-h">Inquiry</h2>
+        <div className="ag-form">
+          <div className="ag-grid">
+            <div>{label('회사 / 브랜드명')}<input className="field" value={form.company} onChange={e => set('company', e.target.value)} placeholder="회사 또는 브랜드명" /></div>
+            <div>{label('담당자 이름 *')}<input className="field" value={form.name} onChange={e => set('name', e.target.value)} placeholder="홍길동" /></div>
+            <div>{label('연락처 *')}<input className="field" type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="010-0000-0000" /></div>
+            <div>{label('이메일', '· 견적서 수신용')}<input className="field" type="email" value={form.email} onChange={e => set('email', e.target.value)} placeholder="name@company.com" /></div>
+          </div>
+
+          <div className="ag-grid">
+            <div>{label('행사명')}<input className="field" value={form.eventName} onChange={e => set('eventName', e.target.value)} placeholder="행사명" /></div>
+            <div>{label('행사 유형')}
+              <select className="field" value={form.eventType} onChange={e => set('eventType', e.target.value)}>
+                {QUOTE_EVENT_TYPES.map(t => <option key={t} value={t}>{t || '선택'}</option>)}
+              </select>
+            </div>
+            <div>{label('장소')}<input className="field" value={form.venue} onChange={e => set('venue', e.target.value)} placeholder="행사 장소 (주소 또는 장소명)" /></div>
+          </div>
+
+          <div className="ag-grid ag-grid-4">
+            <div>{label('행사 시작일 *')}
+              <input type="date" className="field" value={form.startDate} min={kstToday()}
+                onChange={e => { const v = e.target.value; setForm(f => ({ ...f, startDate: v, endDate: (!f.endDate || f.endDate < v) ? v : f.endDate })) }} />
+            </div>
+            <div>{label('행사 종료일')}<input type="date" className="field" value={form.endDate} min={form.startDate || undefined} onChange={e => set('endDate', e.target.value)} /></div>
+            <div>{label('실내 / 야외')}
+              <select className="field" value={form.space} onChange={e => set('space', e.target.value)}>
+                {QUOTE_SPACES.map(t => <option key={t} value={t}>{t || '선택'}</option>)}
+              </select>
+            </div>
+            <div>{label('예상 인원')}
+              <select className="field" value={form.guests} onChange={e => set('guests', e.target.value)}>
+                {QUOTE_GUESTS.map(t => <option key={t} value={t}>{t || '선택'}</option>)}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            {label('필요한 것', '· 여러 개 선택 가능')}
+            <div className="ag-checks">
+              {QUOTE_NEEDS.map(n => (
+                <label key={n.key}><input type="checkbox" checked={form.needs.includes(n.key)} onChange={() => toggleNeed(n.key)} /> {n.ko}</label>
+              ))}
+            </div>
+          </div>
+
+          <div className="ag-grid">
+            <div>{label('예산 범위')}
+              <select className="field" value={form.budget} onChange={e => set('budget', e.target.value)}>
+                {QUOTE_BUDGETS.map(b => <option key={b} value={b}>{b || '선택'}</option>)}
+              </select>
+            </div>
+          </div>
+
+          <div>{label('행사 내용 · 요청 사항')}
+            <textarea className="field" rows={4} value={form.note} onChange={e => set('note', e.target.value)} placeholder="행사 진행 순서, 공연 · DJ 여부, 참고 링크 등을 자유롭게 적어주세요" />
+          </div>
+
+          <button className="btn-gold ag-submit" disabled={sending} onClick={submit}>{sending ? '접수 중…' : '견적 문의 보내기'}</button>
+        </div>
+      </section>
+
+      <section className="wk-sec wk-contact">
+        <h2 className="wk-h">Contact</h2>
+        <div className="wk-contact-body">
+          <div className="ag-contact-btns">
+            <a className="ag-btn ag-btn-kakao" href={CONTACT.kakao} target="_blank" rel="noreferrer">카카오톡 문의</a>
+            <button className="ag-btn" onClick={() => setPage('portfolio')}>포트폴리오 보기</button>
+          </div>
+          <p className="ag-rep">대표번호 <a href={`tel:${CONTACT.phone.replace(/-/g, '')}`}>{CONTACT.phone}</a></p>
+        </div>
+      </section>
+
+      <footer className="wk-foot">© 2026 EXTENDED STUDIO all rights reserved.</footer>
+    </div>
+  )
+}
+
 // ─── 어드민 ─────────────────────────────────────────────
-const ADMIN_PIN = '0903'
 
 // ─── 어드민: 방문자 통계 (Vercel Web Analytics) ─────────────
 function VisitorStats() {
@@ -1885,7 +2083,9 @@ function VisitorStats() {
   const load = async () => {
     setLoading(true); setErr(null)
     try {
-      const r = await fetch('/api/analytics', { headers: { 'x-admin-pin': ADMIN_PIN } })
+      // 로그인한 관리자 토큰으로 조회 (앱 코드에 비밀번호를 두지 않음)
+      const token = await auth.currentUser?.getIdToken()
+      const r = await fetch('/api/analytics', { headers: { Authorization: `Bearer ${token || ''}` } })
       const j = await r.json().catch(() => ({}))
       if (!r.ok) throw Object.assign(new Error(j.error || `오류 (${r.status})`), { code: j.code })
       setStats(j)
@@ -2494,6 +2694,7 @@ function Nav({ page, setPage, cartCount = 0 }) {
           <span className={`nav-link${page === 'rental' ? ' active' : ''}`} onClick={() => setPage('rental')}>RENTAL GEAR</span>
           <span className={`nav-link${page === 'agency' ? ' active' : ''}`} onClick={() => setPage('agency')}>AGENCY</span>
           <span className={`nav-link${page === 'portfolio' ? ' active' : ''}`} onClick={() => setPage('portfolio')}>PORTFOLIO</span>
+          <span className={`nav-link${page === 'quote' ? ' active' : ''}`} onClick={() => setPage('quote')}>행사 견적</span>
           <button className="btn-booking" onClick={() => setPage('booking')}>장비 예약</button>
           <a className="btn-kakao" href="http://pf.kakao.com/_mANXG/chat" target="_blank" rel="noreferrer">카카오톡</a>
           <span className="nav-link admin" style={{ fontSize: 10, opacity: .4 }} onClick={() => setPage('admin')}>ADMIN</span>
@@ -2523,6 +2724,7 @@ function Nav({ page, setPage, cartCount = 0 }) {
           <div className={`mobile-menu-item${page === 'rental' ? ' active' : ''}`} onClick={() => go('rental')}>RENTAL GEAR</div>
           <div className={`mobile-menu-item${page === 'agency' ? ' active' : ''}`} onClick={() => go('agency')}>AGENCY · 인력 섭외</div>
           <div className={`mobile-menu-item${page === 'portfolio' ? ' active' : ''}`} onClick={() => go('portfolio')}>PORTFOLIO</div>
+          <div className={`mobile-menu-item${page === 'quote' ? ' active' : ''}`} onClick={() => go('quote')}>행사 견적 문의</div>
           <div className={`mobile-menu-item${page === 'booking' ? ' active' : ''}`} onClick={() => go('booking')}>장비 예약</div>
           <a className="mobile-menu-item kakao" href="http://pf.kakao.com/_mANXG/chat" target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>카카오톡 문의</a>
           <div className="mobile-menu-item admin" onClick={() => go('admin')}>ADMIN</div>
@@ -2566,7 +2768,7 @@ export default function App() {
   const [page, setPageRaw] = useState(() => {
     try {
       const p = new URLSearchParams(window.location.search).get('page')
-      return ['rental', 'portfolio', 'booking', 'agency', 'admin'].includes(p) ? p : 'landing'
+      return ['rental', 'portfolio', 'booking', 'agency', 'quote', 'admin'].includes(p) ? p : 'landing'
     } catch { return 'landing' }
   })
   const setPage = (p) => { setPageRaw(p); window.scrollTo(0, 0) }
@@ -2636,6 +2838,7 @@ export default function App() {
       {page === 'rental' && <RentalGear setPage={setPage} addToCart={addToCart} cartItems={cartItems} clearCart={clearCart} initialTab={rentalTab} initialCat={rentalCat} />}
       {page === 'portfolio' && <Portfolio setPage={setPage} />}
       {page === 'agency' && <Agency setPage={setPage} />}
+      {page === 'quote' && <Quote setPage={setPage} />}
       {page === 'booking' && <Booking setPage={setPage} cartItems={cartItems} removeFromCart={removeFromCart} clearCart={clearCart} updateCartQty={updateCartQty} />}
       {page === 'admin' && <Admin />}
       <UpdateBanner />

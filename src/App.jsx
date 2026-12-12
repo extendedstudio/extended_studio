@@ -742,31 +742,30 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
     document.body.style.overflow = quoteOpen ? 'hidden' : ''
     return () => { document.body.style.overflow = '' }
   }, [quoteOpen])
-  // 시트 머리(손잡이 막대 포함)를 아래로 쓸어내리면 닫기. 덜 내리면 제자리로 돌아옴.
-  // 안쪽 목록 스크롤과 섞이지 않게 머리에서만 받음.
+  // 시트를 아래로 쓸어내리면 닫기. 덜 내리면 제자리로 돌아옴.
+  // 머리(손잡이 막대 포함)는 언제든, 안쪽 목록은 맨 위까지 올라가 있을 때만 끌림.
+  // 아이폰 사파리에서 확실히 되게 손가락은 터치 이벤트로 받고, 마우스만 포인터 이벤트로 받음.
   const sheetRef = useRef(null)
   const backdropRef = useRef(null)
-  const sheetDrag = useRef({ y0: 0, dy: 0, t0: 0, active: false, moved: false })
-  const onSheetPointerDown = (e) => {
-    if (!quoteOpen || !e.isPrimary || e.button > 0) return
-    sheetDrag.current = { y0: e.clientY, dy: 0, t0: Date.now(), active: true, moved: false }
-    if (sheetRef.current) sheetRef.current.style.transition = 'none'
+  const sheetDrag = useRef({ y0: 0, dy: 0, t0: 0, active: false, moved: false, mode: '' })
+  const sheetDragStart = (y) => {
+    sheetDrag.current = { y0: y, dy: 0, t0: Date.now(), active: true, moved: false, mode: '' }
   }
-  const onSheetPointerMove = (e) => {
+  const sheetDragMove = (y) => {
     const d = sheetDrag.current
-    if (!d.active) return
-    const dy = Math.max(0, e.clientY - d.y0)
+    const dy = Math.max(0, y - d.y0)
     d.dy = dy
-    if (dy > 6 && !d.moved) {
-      d.moved = true
-      // 끌기 시작한 뒤에만 잡아 둠 (그냥 누르기는 '비우기'·'닫기' 버튼으로 그대로 감)
-      try { e.currentTarget.setPointerCapture(e.pointerId) } catch (_) {}
-    }
+    if (dy > 6) d.moved = true
     const el = sheetRef.current
-    if (el) el.style.transform = `translateY(${dy}px)`
-    if (backdropRef.current && el) backdropRef.current.style.opacity = String(Math.max(0, 1 - dy / el.offsetHeight))
+    if (!el) return
+    el.style.transition = 'none'
+    el.style.transform = `translateY(${dy}px)`
+    if (backdropRef.current) {
+      backdropRef.current.style.transition = 'none'
+      backdropRef.current.style.opacity = String(Math.max(0, 1 - dy / el.offsetHeight))
+    }
   }
-  const onSheetPointerUp = () => {
+  const sheetDragEnd = () => {
     const d = sheetDrag.current
     if (!d.active) return
     d.active = false
@@ -785,6 +784,63 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
     if (shouldClose) setTimeout(() => setQuoteOpen(false), 190)
     else setTimeout(() => { if (el) el.style.transition = '' }, 210)
   }
+  // 마우스 (컴퓨터)
+  const onSheetPointerDown = (e) => {
+    if (!quoteOpen || e.pointerType !== 'mouse' || e.button > 0) return
+    sheetDragStart(e.clientY)
+  }
+  const onSheetPointerMove = (e) => {
+    const d = sheetDrag.current
+    if (e.pointerType !== 'mouse' || !d.active) return
+    if (!d.moved && e.clientY - d.y0 > 6) {
+      try { e.currentTarget.setPointerCapture(e.pointerId) } catch (_) {}
+    }
+    sheetDragMove(e.clientY)
+  }
+  const onSheetPointerUp = (e) => { if (e.pointerType === 'mouse') sheetDragEnd() }
+  // 손가락 (휴대폰) — touchmove를 막아야 해서 passive: false로 직접 붙임
+  useEffect(() => {
+    if (!quoteOpen) return
+    const el = sheetRef.current
+    if (!el) return
+    const onStart = (e) => {
+      if (e.touches.length !== 1) { sheetDrag.current.active = false; return }
+      const t = e.target
+      const body = t && t.closest ? t.closest('.quote-sheet-body') : null
+      if (body && t.closest('input, textarea, select')) { sheetDrag.current.active = false; return }
+      sheetDragStart(e.touches[0].clientY)
+      sheetDrag.current.mode = body ? 'body' : 'head'
+      sheetDrag.current.body = body
+    }
+    const onMove = (e) => {
+      const d = sheetDrag.current
+      if (!d.active) return
+      const y = e.touches[0].clientY
+      const raw = y - d.y0
+      if (d.mode === 'body' && !d.claimed) {
+        if (raw === 0) return
+        // 목록이 맨 위이고 아래로 끌 때만 시트를 끌고, 아니면 목록 스크롤에 맡김
+        if (raw < 0 || (d.body && d.body.scrollTop > 0)) { d.active = false; return }
+      }
+      d.claimed = true
+      if (e.cancelable) e.preventDefault()
+      sheetDragMove(y)
+    }
+    const onEnd = () => {
+      const d = sheetDrag.current
+      if (d.claimed) { d.claimed = false; sheetDragEnd() } else d.active = false
+    }
+    el.addEventListener('touchstart', onStart, { passive: true })
+    el.addEventListener('touchmove', onMove, { passive: false })
+    el.addEventListener('touchend', onEnd)
+    el.addEventListener('touchcancel', onEnd)
+    return () => {
+      el.removeEventListener('touchstart', onStart)
+      el.removeEventListener('touchmove', onMove)
+      el.removeEventListener('touchend', onEnd)
+      el.removeEventListener('touchcancel', onEnd)
+    }
+  }, [quoteOpen])
   // 닫힌 뒤 (그려지기 전에) 끌던 흔적 지우기
   useLayoutEffect(() => {
     if (quoteOpen) return

@@ -930,11 +930,11 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
           {/* ─── 서비스 안내 ─── */}
           <div style={{ fontSize: 11, color: '#1a1a1a', lineHeight: 1.8, padding: '14px 16px', background: 'rgba(var(--accent-rgb),0.04)', borderLeft: `2px solid ${'var(--accent)'}`, borderRadius: 4 }}>
             <strong style={{ color: 'var(--accent)', letterSpacing: '.05em', display: 'block', marginBottom: 8 }}>📋 서비스 안내</strong>
-            기본 대여는 직접 수령 / 반납 기준이며 행사 시간 6시간 기준입니다. 배송 요청 시 퀵비 별도 (서울 기준 80,000원), 설치 및 철수 +200,000원은 선택 가능합니다. 현장 상주가 필요하신 경우 음향 오퍼레이터 +350,000원 / 스텝 +200,000원으로 별도 요청 가능합니다.
+            기본 대여는 직접 수령 / 반납 기준이며 행사 시간 6시간 기준입니다. 배송 요청 시 퀵비 별도 (서울 기준 왕복 80,000원, 시가에 따라 변동될 수 있어요), 설치 및 철수 +200,000원은 선택 가능합니다. 현장 상주가 필요하신 경우 음향 오퍼레이터 +350,000원 / 스텝 +200,000원으로 별도 요청 가능합니다.
             <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(var(--accent-rgb),0.15)' }}>
               <strong style={{ color: 'var(--accent)', fontSize: 10, letterSpacing: '.05em' }}>📦 수령 / 배송</strong><br />
               · <strong style={{ color: '#2b2b2b' }}>직접 수령</strong>: 창고 방문 (고양시 향동 현대테라타워) / DJ 장비는 이태원 또는 논현동 픽업 가능<br />
-              · <strong style={{ color: '#2b2b2b' }}>배송</strong>: 퀵비 서울 80,000원 기준 / 그외 지방 별도 시세 협의
+              · <strong style={{ color: '#2b2b2b' }}>배송</strong>: 퀵비 서울 왕복 80,000원 기준 (시가에 따라 변동될 수 있어요) / 그외 지방 별도 시세 협의
             </div>
             <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(var(--accent-rgb),0.15)' }}>
               <strong style={{ color: 'var(--accent)', fontSize: 10, letterSpacing: '.05em' }}>🗓️ 장기 렌탈 할인</strong><br />
@@ -1310,7 +1310,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                   <div style={{ fontSize: 10, color: '#1a1a1a', lineHeight: 1.5, marginTop: 8, padding: '8px 10px', background: 'rgba(0,0,0,0.02)', borderRadius: 4, border: '1px solid #e4e4e2' }}>
                     {hasBundle
                       ? `* ${requiredServiceNames}에는 스텝 ${staffMin}명 현장 상주와 설치/철수가 포함됩니다 (${won(serviceBundleFee)}, 대여 기간과 관계없이 1회). 추가 스텝 인원과 음향 오퍼레이터 비용만 별도입니다.`
-                      : '* 기본 대여는 직접 수령 / 반납 기준이며 배송 퀵비(서울 기준 80,000원)는 별도입니다. 설치/철수, 스텝 상주, 음향 오퍼레이터는 선택하거나 필요한 경우에만 위 합계에 더해집니다.'}
+                      : '* 기본 대여는 직접 수령 / 반납 기준입니다. 배송 퀵비는 별도이며, 서울 기준 왕복 80,000원입니다 (시가에 따라 변동될 수 있어요). 설치/철수, 스텝 상주, 음향 오퍼레이터는 선택하거나 필요한 경우에만 위 합계에 더해집니다.'}
                   </div>
                   {/* 예약 문의 버튼 (견적 박스 안) */}
                   <button className="btn-gold"

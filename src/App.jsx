@@ -1308,7 +1308,9 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                     }}>{won(finalPrice)}</span>
                   </div>
                   <div style={{ fontSize: 10, color: '#1a1a1a', lineHeight: 1.5, marginTop: 8, padding: '8px 10px', background: 'rgba(0,0,0,0.02)', borderRadius: 4, border: '1px solid #e4e4e2' }}>
-                    * 익스텐디드 스텝의 현장 상주 / 오퍼레이팅 비용은 별도입니다. 장비 왕복 배송료와 세팅/철수만 포함됩니다.
+                    {hasBundle
+                      ? `* ${requiredServiceNames}에는 스텝 ${staffMin}명 현장 상주와 설치/철수가 포함됩니다 (${won(serviceBundleFee)}, 대여 기간과 관계없이 1회). 추가 스텝 인원과 음향 오퍼레이터 비용만 별도입니다.`
+                      : '* 익스텐디드 스텝의 현장 상주 / 오퍼레이팅 비용은 별도입니다. 장비 왕복 배송료와 세팅/철수만 포함됩니다.'}
                   </div>
                   {/* 예약 문의 버튼 (견적 박스 안) */}
                   <button className="btn-gold"

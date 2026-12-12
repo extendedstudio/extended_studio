@@ -1310,7 +1310,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                   <div style={{ fontSize: 10, color: '#1a1a1a', lineHeight: 1.5, marginTop: 8, padding: '8px 10px', background: 'rgba(0,0,0,0.02)', borderRadius: 4, border: '1px solid #e4e4e2' }}>
                     {hasBundle
                       ? `* ${requiredServiceNames}에는 스텝 ${staffMin}명 현장 상주와 설치/철수가 포함됩니다 (${won(serviceBundleFee)}, 대여 기간과 관계없이 1회). 추가 스텝 인원과 음향 오퍼레이터 비용만 별도입니다.`
-                      : '* 기본 대여는 직접 수령 / 반납 기준이며 배송 퀵비(서울 기준 80,000원)는 별도입니다. 설치/철수, 스텝 상주, 음향 오퍼레이터는 선택하거나 필요한 경우에만 위 합계에 더해집니다.'}
+                      : '* 기본 대여는 직접 수령 / 반납 기준이며 배송 퀵비(서울 기준 80,000원, 시가)는 별도입니다. 설치/철수, 스텝 상주, 음향 오퍼레이터는 선택하거나 필요한 경우에만 위 합계에 더해집니다.'}
                   </div>
                   {/* 예약 문의 버튼 (견적 박스 안) */}
                   <button className="btn-gold"

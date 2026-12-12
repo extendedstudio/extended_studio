@@ -710,6 +710,10 @@ const OPERATOR_FEE = 500000  // 음향 오퍼레이터 일당 (선택)
 const STAFF_RECOMMEND = {
   'Special Package': 1,
 }
+// 스텝 추천 안내 아래에 보여 줄 참고 (짐 양 등)
+const STAFF_RECOMMEND_NOTE = {
+  'Special Package': '참고: 웨건 1대에 모두 실을 수 있는 분량이에요',
+}
 const INSTALL_FEE = 200000  // 전체 설치/철수 비용 (선택)
 // 설치/철수와 스텝이 필수인 패키지 (선택하면 자동 체크, 해제 불가)
 // DJ FULL SET: 설치/철수 + 스텝 2명 필수, 합쳐서 400,000원 고정 (스텝 2명이 설치/철수까지 담당)
@@ -1200,6 +1204,9 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                   <div style={{ fontSize: 11, color: '#1a1a1a' }}>
                     필수는 아니에요. 스텝을 고르시면 1명당 200,000원/일이 합계에 더해져요.
                   </div>
+                  {staffRecommendItems.filter(it => STAFF_RECOMMEND_NOTE[it.name]).map(it => (
+                    <div key={it.name} style={{ fontSize: 11, color: '#1a1a1a', marginTop: 4 }}>{STAFF_RECOMMEND_NOTE[it.name]}</div>
+                  ))}
                 </div>
                 {effectiveStaff < staffRecommend && (
                   <button onClick={e => { e.stopPropagation(); set('staffCount', staffRecommend) }}

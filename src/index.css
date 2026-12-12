@@ -1008,3 +1008,51 @@ input[type="time"]::-webkit-date-and-time-value { text-align: left; }
   .wk-grid-pf .wk-tile:nth-child(n+9) { display: none; }
   .wk-grid-pf .wk-tile figcaption b { font-size: 16px; }
 }
+
+/* ─── 아래 버튼 묶음 (장바구니 + AI 상담) ─── */
+.fab-dock { position: fixed; right: 22px; bottom: 22px; z-index: 9999; display: flex; align-items: center; gap: 10px; }
+.fab-dock .ai-btn { position: static; }
+.dock-cart { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border: 0; border-radius: 999px; background: #111; color: #fff; font-family: 'Pretendard Variable', Pretendard, sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; animation: cartPulse .4s ease-out; }
+.dock-cart .cart-badge { background: #fff; color: #111; }
+.dock-cart-go { font-weight: 500; opacity: .75; margin-left: 4px; }
+.fab-dock.has-cart .ai-btn { background: #fff; color: #111; border: 1px solid #111; }
+.fab-dock-spacer { display: none; }
+@media (max-width: 768px) {
+  .fab-dock { right: 16px; bottom: 16px; }
+  .fab-dock.has-cart { left: 0; right: 0; bottom: 0; gap: 8px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #e4e4e2; }
+  .fab-dock.has-cart .dock-cart { flex: 1; justify-content: center; height: 48px; border-radius: 12px; font-size: 15px; }
+  .fab-dock.has-cart .ai-btn { height: 48px; border-radius: 12px; padding: 0 16px; font-size: 14px; }
+  .fab-dock-spacer { display: block; height: 76px; }
+  .fab-dock.has-cart ~ .ai-box, .fab-dock.has-cart .ai-box { bottom: 84px; }
+}
+.fab-dock .ai-box { bottom: 76px; right: 22px; }
+@media (max-width: 768px) { .fab-dock .ai-box { right: 16px; bottom: 72px; } .fab-dock.has-cart .ai-box { bottom: calc(84px + env(safe-area-inset-bottom)); } }
+
+/* ─── 견적 요약: 아래 고정 바 / 펼치면 시트 ─── */
+.quote-backdrop { position: fixed; inset: 0; z-index: 9100; background: rgba(0,0,0,.45); animation: qFade .2s ease-out; }
+@keyframes qFade { from { opacity: 0; } to { opacity: 1; } }
+.quote-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9101; background: #fff; border-top: 1px solid #e4e4e2; box-shadow: 0 -4px 16px rgba(0,0,0,.08); padding-bottom: env(safe-area-inset-bottom); }
+.quote-sheet.open { max-height: 88vh; display: flex; flex-direction: column; border-radius: 16px 16px 0 0; border-top: 0; box-shadow: 0 -8px 30px rgba(0,0,0,.2); animation: qUp .25s ease-out; }
+@keyframes qUp { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
+.quote-sheet-head { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 20px; cursor: pointer; user-select: none; flex-shrink: 0; }
+.quote-sheet.open .quote-sheet-head { padding-top: 22px; border-bottom: 1px solid #eee; }
+.quote-grip { position: absolute; top: 8px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 4px; background: #d6d6d4; }
+.quote-sheet-sum { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.quote-sheet-label { font-size: 12px; color: #555; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quote-sheet-total { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 20px; font-weight: 700; color: #111; letter-spacing: .01em; }
+.quote-sheet-actions { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.quote-clear { background: none; border: 0; color: #888; font-size: 13px; cursor: pointer; padding: 6px 2px; }
+.quote-toggle { display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 10px; background: #111; color: #fff; font-size: 14px; font-weight: 600; }
+.quote-sheet.open .quote-toggle { background: #f1f1f0; color: #111; }
+.quote-sheet-body { padding: 16px 20px 20px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+@media (min-width: 900px) { .quote-sheet.open { left: 50%; right: auto; width: 640px; margin-left: -320px; } }
+
+/* 장비 추가 담기 (렌탈 화면으로 돌아가기) */
+.add-more-btn {
+  width: 100%; height: 48px; margin: 0 0 14px;
+  background: #fff; color: #111;
+  border: 1px dashed #b5b5b2; border-radius: 12px;
+  font-size: 14px; font-weight: 600; letter-spacing: .02em;
+  cursor: pointer;
+}
+.add-more-btn:active { background: #f4f4f2; }

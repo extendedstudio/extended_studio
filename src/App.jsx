@@ -720,20 +720,46 @@ const REQUIRED_SERVICES = {
 
 function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty }) {
   // 날짜는 기본값 없이 고객이 직접 고르게 함 (기본값이면 실제 필요한 날짜인지 구분 불가)
-  const [form, setForm] = useState({ name: '', phone: '', startDate: '', endDate: '', type: '', gear: [], qty: {}, operator: 'no', install: false, staffCount: 0, rehearsal: false, rehearsalDate: '', note: '' })
+  // 장비를 더 담으러 렌탈 화면에 다녀와도 적던 내용이 남도록 이 창(탭) 안에서만 임시 저장
+  const [form, setForm] = useState(() => {
+    const blank = { name: '', phone: '', startDate: '', endDate: '', type: '', gear: [], qty: {}, operator: 'no', install: false, staffCount: 0, rehearsal: false, rehearsalDate: '', note: '' }
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('bookingDraft') || 'null')
+      return saved ? { ...blank, ...saved } : blank
+    } catch (_) { return blank }
+  })
   const [done, setDone] = useState(false)
-  const [quoteOpen, setQuoteOpen] = useState(true)
-
-  // 장바구니 → form.gear 동기화
   useEffect(() => {
-    if (!cartItems?.length) return
+    try {
+      if (done) sessionStorage.removeItem('bookingDraft')   // 접수 끝나면 임시 저장 지움
+      else sessionStorage.setItem('bookingDraft', JSON.stringify(form))
+    } catch (_) {}
+  }, [form, done])
+  // 렌탈 화면으로 돌아가 장비·패키지 더 담기 (담은 장비와 적던 내용은 그대로)
+  const goAddMore = () => { setQuoteOpen(false); setPage('rental') }
+  // 견적 요약은 접힌 채로 시작 (펼치면 화면 아래에서 올라오는 시트 + 뒤 화면 어둡게)
+  const [quoteOpen, setQuoteOpen] = useState(false)
+  useEffect(() => {
+    document.body.style.overflow = quoteOpen ? 'hidden' : ''
+    return () => { document.body.style.overflow = '' }
+  }, [quoteOpen])
+
+  // 장바구니 ↔ form.gear 동기화
+  // fromCart: 장바구니에서 들어온 장비 이름. 장바구니에서 빠지면 폼에서도 뺌
+  // (예약 화면 장비 목록에서 직접 고른 장비는 건드리지 않음)
+  useEffect(() => {
+    const names = (cartItems || []).map(c => c.name)
     setForm(f => {
-      const names = cartItems.map(c => c.name)
+      const fromCart = f.fromCart || []
+      const removed = fromCart.filter(n => !names.includes(n))
       const missing = names.filter(n => !f.gear.includes(n))
-      if (!missing.length) return f
+      const newFromCart = names
+      if (!removed.length && !missing.length && fromCart.length === newFromCart.length) return f
       const newQty = { ...f.qty }
+      removed.forEach(n => { delete newQty[n] })
       missing.forEach(n => { if (!newQty[n]) newQty[n] = 1 })
-      return { ...f, gear: [...f.gear, ...missing], qty: newQty }
+      const gear = [...f.gear.filter(g => !removed.includes(g)), ...missing]
+      return { ...f, gear, qty: newQty, fromCart: newFromCart }
     })
   }, [cartItems])
 
@@ -866,6 +892,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
         }).catch(err => console.warn('알림 발송 실패 (무시됨):', err))
       } catch (_) {}
       clearCart && clearCart()
+      try { sessionStorage.removeItem('bookingDraft') } catch (_) {}
       setDone(true)
     } catch (e) {
       console.error('예약 저장 실패:', e)
@@ -1152,50 +1179,34 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
             </div>
           )}
 
-          {/* ─── 견적 요약 (fixed bottom) ─── */}
+          {/* ─── 견적 요약 (아래 고정 바 → 누르면 시트로 펼침) ─── */}
+          {selectedItems.length > 0 && quoteOpen && (
+            <div className="quote-backdrop" onClick={() => setQuoteOpen(false)} />
+          )}
           {selectedItems.length > 0 && (
-            <div style={{
-              position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 200,
-              background: '#ffffff',
-              borderTop: `2px solid ${'var(--accent)'}`,
-              boxShadow: '0 -8px 40px rgba(0,0,0,0.85)',
-              maxHeight: quoteOpen ? '70vh' : '56px',
-              overflow: 'hidden',
-              transition: 'max-height 0.3s ease',
-            }}>
+            <div className={`quote-sheet${quoteOpen ? ' open' : ''}`}>
               {/* 토글 헤더 */}
-              <div onClick={() => setQuoteOpen(o => !o)} style={{
-                display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                padding: '14px 20px', cursor: 'pointer', userSelect: 'none',
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span style={{ fontSize: 10, letterSpacing: '.2em', color: 'var(--accent)', fontWeight: 700 }}>
-                    견적 요약 · {selectedItems.length}개 장비
-                  </span>
-                  {subtotal > 0 && (
-                    <span style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 20, color: 'var(--accent)', letterSpacing: '.04em' }}>
-                      {won(finalPrice)}
-                    </span>
-                  )}
+              <div className="quote-sheet-head" onClick={() => setQuoteOpen(o => !o)}>
+                {quoteOpen && <span className="quote-grip" aria-hidden="true" />}
+                <div className="quote-sheet-sum">
+                  <span className="quote-sheet-label">견적 요약 · {selectedItems.length}개 장비{form.startDate && form.endDate ? ` · ${formatDuration(days)}` : ''}</span>
+                  {subtotal > 0 && <span className="quote-sheet-total">{won(finalPrice)}</span>}
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                  {form.startDate && form.endDate && (
-                    <span style={{ fontSize: 11, color: '#1a1a1a' }}>{formatDuration(days)}</span>
+                <div className="quote-sheet-actions">
+                  {quoteOpen && (
+                    <button className="quote-clear" onClick={(e) => { e.stopPropagation(); clearCart(); setForm(f => ({...f, gear: []})); setQuoteOpen(false) }}>비우기</button>
                   )}
-                  <button onClick={(e) => { e.stopPropagation(); clearCart(); setForm(f => ({...f, gear: []})) }}
-                    style={{ background: 'transparent', border: 'none', color: '#1a1a1a', fontSize: 11, cursor: 'pointer' }}>비우기</button>
-                  <span style={{ color: 'var(--accent)', fontSize: 18, lineHeight: 1 }}>{quoteOpen ? '▼' : '▲'}</span>
+                  <span className="quote-toggle">{quoteOpen ? '닫기' : '자세히 보기'}</span>
                 </div>
               </div>
               {/* 펼쳐진 내용 */}
-              <div style={{ padding: '0 20px 20px', overflowY: 'auto', maxHeight: 'calc(70vh - 56px)' }}>
-              <div style={{ marginBottom: 12 }}></div>
+              {quoteOpen && (
+              <div className="quote-sheet-body">
 
               {/* 장비 명세 */}
               <div style={{
                 display: 'flex', flexDirection: 'column', gap: 6,
-                marginBottom: 14, maxHeight: 200, overflowY: 'auto',
-                paddingRight: 4
+                marginBottom: 14
               }}>
                 {selectedItems.map(item => (
                   <div key={item.name} style={{
@@ -1208,10 +1219,10 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                     </span>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                       <button onClick={() => updateCartQty(item.name, (item.qty||1) - 1)}
-                        style={{ background: 'transparent', border: '1px solid #e4e4e2', color: '#1a1a1a', width: 22, height: 22, borderRadius: '50%', cursor: 'pointer', fontSize: 13, lineHeight: 1 }}>−</button>
+                        style={{ background: 'transparent', border: '1px solid #e4e4e2', color: '#1a1a1a', width: 32, height: 32, borderRadius: '50%', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}>−</button>
                       <span style={{ fontSize: 13, fontWeight: 700, color: (item.qty||1) > 1 ? 'var(--accent)' : '#555555', minWidth: 16, textAlign: 'center' }}>{item.qty || 1}</span>
                       <button onClick={() => updateCartQty(item.name, (item.qty||1) + 1)}
-                        style={{ background: 'transparent', border: '1px solid #e4e4e2', color: '#1a1a1a', width: 22, height: 22, borderRadius: '50%', cursor: 'pointer', fontSize: 13, lineHeight: 1 }}>+</button>
+                        style={{ background: 'transparent', border: '1px solid #e4e4e2', color: '#1a1a1a', width: 32, height: 32, borderRadius: '50%', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}>+</button>
                     </div>
                     <span style={{ color: '#1a1a1a', flexShrink: 0, minWidth: 60, textAlign: 'right' }}>
                       {item.price > 0 ? won(item.price * (item.qty || 1)) : '견적'}
@@ -1223,6 +1234,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                   </div>
                 ))}
               </div>
+              <button type="button" className="add-more-btn" onClick={goAddMore}>+ 장비 추가 담기</button>
 
               {/* 계산 라인 */}
               {subtotal > 0 && (
@@ -1307,11 +1319,9 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                 </div>
               )}
             </div>
+              )}
             </div>
           )}
-
-          {/* fixed 패널 가림 방지 여백 */}
-          {selectedItems.length > 0 && <div style={{ height: 80 }} />}
 
           {/* 장비 선택 */}
           <div>
@@ -1444,12 +1454,14 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
               value={form.note} onChange={e => set('note', e.target.value)} style={{ resize: 'vertical' }} />
           </div>
 
-          {/* 견적 요약이 안 보일 때(장비 미선택)도 예약 보낼 수 있게 폴백 */}
-          {selectedItems.length === 0 && (
-            <button className="btn-gold" style={{ width: '100%', padding: '14px', fontSize: 14, letterSpacing: '.1em' }} onClick={submit}>
-              예약 문의 보내기
-            </button>
-          )}
+          {/* 렌탈 화면으로 돌아가 더 담기 */}
+          <button type="button" className="add-more-btn" style={{ marginBottom: 0 }} onClick={goAddMore}>+ 장비 추가 담기</button>
+          {/* 폼 맨 아래 보내기 버튼 (견적 요약을 안 펼쳐도 보낼 수 있게) */}
+          <button className="btn-gold" style={{ width: '100%', padding: '14px', fontSize: 14, letterSpacing: '.1em' }} onClick={submit}>
+            예약 문의 보내기
+          </button>
+          {/* 아래 고정된 견적 요약 바에 가리지 않게 여백 */}
+          {selectedItems.length > 0 && <div style={{ height: 72 }} />}
         </div>
       </div>
     </div>
@@ -1587,7 +1599,7 @@ function Landing({ setPage, goToRental }) {
       {/* JOURNAL (블로그) */}
       {blog.posts.length > 0 && (
         <section className="wk-sec">
-          <h2 className="wk-h">Journal</h2>
+          <h2 className="wk-h">현장 후기</h2>
           <div className="wk-grid wk-grid-blog">
             {blog.posts.map(p => (
               <a className="wk-tile" key={p.link} href={p.link} target="_blank" rel="noreferrer">
@@ -2842,14 +2854,25 @@ export default function App() {
       {page === 'booking' && <Booking setPage={setPage} cartItems={cartItems} removeFromCart={removeFromCart} clearCart={clearCart} updateCartQty={updateCartQty} />}
       {page === 'admin' && <Admin />}
       <UpdateBanner />
-      {/* Floating cart button (rental 페이지에서만 보임, 1개 이상일 때) */}
-      {page === 'rental' && cartItems.length > 0 && (
-        <button onClick={() => setPage('booking')} className="floating-cart">
-          🛒 장바구니 <span className="cart-badge">{cartItems.length}</span>
-        </button>
-      )}
-      {/* AI 상담 버튼: 예약 화면(하단 '예약 문의 보내기'와 겹침)과 관리자 화면에서는 숨김 */}
-      {page !== 'booking' && page !== 'admin' && <AiChat />}
+      {/* 아래 버튼 묶음: 장바구니(렌탈 화면, 1개 이상일 때) + AI 상담을 한 줄로.
+          예약 화면(견적 요약 바)과 관리자 화면에서는 숨김 */}
+      {page !== 'booking' && page !== 'admin' && (() => {
+        const showCart = page === 'rental' && cartItems.length > 0
+        return (
+          <>
+            {showCart && <div className="fab-dock-spacer" />}
+            <div className={`fab-dock${showCart ? ' has-cart' : ''}`}>
+              {showCart && (
+                <button onClick={() => setPage('booking')} className="dock-cart">
+                  장바구니 <span className="cart-badge">{cartItems.length}</span>
+                  <span className="dock-cart-go">견적 보기 →</span>
+                </button>
+              )}
+              <AiChat />
+            </div>
+          </>
+        )
+      })()}
     </div>
   )
 }

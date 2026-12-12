@@ -1801,6 +1801,27 @@ const AGENCY_STEPS = ['문의 접수', '후보 프로필 PDF 전달', '확정 ·
 const AGENCY_EVENT_TYPES = ['', '골프 대회', '팝업스토어', '브랜드 런칭', '기업 행사', '호텔 행사', '전시 · 박람회', '페스티벌 · 파티', '기타']
 const AGENCY_BUDGETS = ['', '협의', '100만원 미만', '100~300만원', '300~500만원', '500~1,000만원', '1,000만원 이상']
 
+// 빈 필수 칸: 경고 창 대신 첫 빈 칸으로 이동하고 빨간 테두리·짧은 안내 표시
+function useRequiredJump(fields, isMissing) {
+  const refs = useRef({})
+  const [tried, setTried] = useState(false)
+  const msg = (k) => { if (!tried || !isMissing(k)) return null; const hit = fields.find(([key]) => key === k); return hit ? hit[1] : null }
+  const style = (k, box) => msg(k) ? (box ? { outline: '2px solid #d93025', outlineOffset: 4, borderRadius: 8 } : { borderColor: '#d93025', boxShadow: '0 0 0 1px #d93025' }) : undefined
+  const hint = (k) => msg(k) ? <div style={{ color: '#d93025', fontSize: 12, marginTop: 6, fontWeight: 600 }}>{msg(k)}</div> : null
+  const bind = (k) => (el) => { refs.current[k] = el }
+  const jump = () => {
+    const first = fields.find(([k]) => isMissing(k)); if (!first) return false
+    setTried(true)
+    const el = refs.current[first[0]]
+    if (el) {
+      if (el.tagName === 'INPUT' && el.type !== 'date') { try { el.focus({ preventScroll: true }) } catch (_) { el.focus() } }
+      setTimeout(() => { el.scrollIntoView({ behavior: 'smooth', block: 'center' }) }, 60)
+    }
+    return true
+  }
+  return { bind, style, hint, jump }
+}
+
 function Agency({ setPage }) {
   const empty = {
     company: '', name: '', phone: '', email: '', eventName: '', eventType: '',
@@ -1816,10 +1837,11 @@ function Agency({ setPage }) {
   const totalHeads = Object.values(form.counts).reduce((s, n) => s + n, 0)
   const scrollToForm = () => document.getElementById('ag-form')?.scrollIntoView({ behavior: 'smooth' })
 
+  const req = useRequiredJump(
+    [['name', '담당자 이름을 입력해 주세요'], ['phone', '연락처를 입력해 주세요'], ['startDate', '행사 시작일을 골라 주세요'], ['heads', '필요한 인력을 1명 이상 골라 주세요']],
+    (k) => k === 'heads' ? totalHeads === 0 : !form[k])
   const submit = async () => {
-    if (!form.name || !form.phone) return alert('담당자 이름과 연락처를 입력해주세요')
-    if (!form.startDate) return alert('행사 날짜를 선택해주세요')
-    if (totalHeads === 0) return alert('필요한 인력을 1명 이상 선택해주세요')
+    if (req.jump()) return
     setSending(true)
     const roleSummary = AGENCY_ROLES.filter(r => form.counts[r.key] > 0).map(r => `${r.ko} ${form.counts[r.key]}명`)
     try {
@@ -1954,8 +1976,8 @@ function Agency({ setPage }) {
         <div className="ag-form">
           <div className="ag-grid">
             <div>{label('회사 / 브랜드명')}<input className="field" value={form.company} onChange={e => set('company', e.target.value)} placeholder="회사 또는 브랜드명" /></div>
-            <div>{label('담당자 이름 *')}<input className="field" value={form.name} onChange={e => set('name', e.target.value)} placeholder="김익텐" /></div>
-            <div>{label('연락처 *')}<input className="field" type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="010-0000-0000" /></div>
+            <div>{label('담당자 이름 *')}<input ref={req.bind('name')} style={req.style('name')} className="field" value={form.name} onChange={e => set('name', e.target.value)} placeholder="김익텐" />{req.hint('name')}</div>
+            <div>{label('연락처 *')}<input ref={req.bind('phone')} style={req.style('phone')} className="field" type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="010-0000-0000" />{req.hint('phone')}</div>
             <div>{label('이메일', '· 후보 프로필 PDF 수신용')}<input className="field" type="email" value={form.email} onChange={e => set('email', e.target.value)} placeholder="name@company.com" /></div>
           </div>
 
@@ -1971,8 +1993,9 @@ function Agency({ setPage }) {
 
           <div className="ag-grid ag-grid-4">
             <div>{label('행사 시작일 *')}
-              <input type="date" className="field" value={form.startDate} min={kstToday()}
+              <input ref={req.bind('startDate')} style={req.style('startDate')} type="date" className="field" value={form.startDate} min={kstToday()}
                 onChange={e => { const v = e.target.value; setForm(f => ({ ...f, startDate: v, endDate: (!f.endDate || f.endDate < v) ? v : f.endDate })) }} />
+              {req.hint('startDate')}
             </div>
             <div>{label('행사 종료일')}<input type="date" className="field" value={form.endDate} min={form.startDate || undefined} onChange={e => set('endDate', e.target.value)} /></div>
             <div>{label('근무 시작')}<input type="time" className="field" value={form.startTime} onChange={e => set('startTime', e.target.value)} /></div>
@@ -1981,7 +2004,7 @@ function Agency({ setPage }) {
 
           <div>
             {label('필요 인력 *', totalHeads > 0 ? `· 총 ${totalHeads}명` : '')}
-            <div className="ag-counts">
+            <div className="ag-counts" ref={req.bind('heads')} style={req.style('heads', true)}>
               {AGENCY_ROLES.map(r => {
                 const n = form.counts[r.key]
                 return (
@@ -1996,6 +2019,7 @@ function Agency({ setPage }) {
                 )
               })}
             </div>
+            {req.hint('heads')}
           </div>
 
           <div className="ag-grid">
@@ -2075,9 +2099,11 @@ function Quote({ setPage }) {
   const toggleNeed = k => setForm(f => ({ ...f, needs: f.needs.includes(k) ? f.needs.filter(x => x !== k) : [...f.needs, k] }))
   const label = (t, sub) => <label className="ag-label">{t}{sub && <span>{sub}</span>}</label>
 
+  const req = useRequiredJump(
+    [['name', '담당자 이름을 입력해 주세요'], ['phone', '연락처를 입력해 주세요'], ['startDate', '행사 시작일을 골라 주세요']],
+    (k) => !form[k])
   const submit = async () => {
-    if (!form.name || !form.phone) return alert('담당자 이름과 연락처를 입력해주세요')
-    if (!form.startDate) return alert('행사 날짜를 선택해주세요')
+    if (req.jump()) return
     setSending(true)
     const needs = QUOTE_NEEDS.filter(n => form.needs.includes(n.key)).map(n => n.ko)
     const who = form.company ? `${form.company} · ${form.name}` : form.name
@@ -2164,8 +2190,8 @@ function Quote({ setPage }) {
         <div className="ag-form">
           <div className="ag-grid">
             <div>{label('회사 / 브랜드명')}<input className="field" value={form.company} onChange={e => set('company', e.target.value)} placeholder="회사 또는 브랜드명" /></div>
-            <div>{label('담당자 이름 *')}<input className="field" value={form.name} onChange={e => set('name', e.target.value)} placeholder="김익텐" /></div>
-            <div>{label('연락처 *')}<input className="field" type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="010-0000-0000" /></div>
+            <div>{label('담당자 이름 *')}<input ref={req.bind('name')} style={req.style('name')} className="field" value={form.name} onChange={e => set('name', e.target.value)} placeholder="김익텐" />{req.hint('name')}</div>
+            <div>{label('연락처 *')}<input ref={req.bind('phone')} style={req.style('phone')} className="field" type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="010-0000-0000" />{req.hint('phone')}</div>
             <div>{label('이메일', '· 견적서 수신용')}<input className="field" type="email" value={form.email} onChange={e => set('email', e.target.value)} placeholder="name@company.com" /></div>
           </div>
 
@@ -2181,8 +2207,9 @@ function Quote({ setPage }) {
 
           <div className="ag-grid ag-grid-4">
             <div>{label('행사 시작일 *')}
-              <input type="date" className="field" value={form.startDate} min={kstToday()}
+              <input ref={req.bind('startDate')} style={req.style('startDate')} type="date" className="field" value={form.startDate} min={kstToday()}
                 onChange={e => { const v = e.target.value; setForm(f => ({ ...f, startDate: v, endDate: (!f.endDate || f.endDate < v) ? v : f.endDate })) }} />
+              {req.hint('startDate')}
             </div>
             <div>{label('행사 종료일')}<input type="date" className="field" value={form.endDate} min={form.startDate || undefined} onChange={e => set('endDate', e.target.value)} /></div>
             <div>{label('실내 / 야외')}

@@ -720,8 +720,20 @@ const REQUIRED_SERVICES = {
 
 function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty }) {
   // 날짜는 기본값 없이 고객이 직접 고르게 함 (기본값이면 실제 필요한 날짜인지 구분 불가)
-  const [form, setForm] = useState({ name: '', phone: '', startDate: '', endDate: '', type: '', gear: [], qty: {}, operator: 'no', install: false, staffCount: 0, rehearsal: false, rehearsalDate: '', note: '' })
+  // 장비를 더 담으러 렌탈 화면에 다녀와도 적던 내용이 남도록 이 창(탭) 안에서만 임시 저장
+  const [form, setForm] = useState(() => {
+    const blank = { name: '', phone: '', startDate: '', endDate: '', type: '', gear: [], qty: {}, operator: 'no', install: false, staffCount: 0, rehearsal: false, rehearsalDate: '', note: '' }
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('bookingDraft') || 'null')
+      return saved ? { ...blank, ...saved } : blank
+    } catch (_) { return blank }
+  })
+  useEffect(() => {
+    try { sessionStorage.setItem('bookingDraft', JSON.stringify(form)) } catch (_) {}
+  }, [form])
   const [done, setDone] = useState(false)
+  // 렌탈 화면으로 돌아가 장비·패키지 더 담기 (담은 장비와 적던 내용은 그대로)
+  const goAddMore = () => { setQuoteOpen(false); setPage('rental') }
   // 견적 요약은 접힌 채로 시작 (펼치면 화면 아래에서 올라오는 시트 + 뒤 화면 어둡게)
   const [quoteOpen, setQuoteOpen] = useState(false)
   useEffect(() => {
@@ -871,6 +883,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
         }).catch(err => console.warn('알림 발송 실패 (무시됨):', err))
       } catch (_) {}
       clearCart && clearCart()
+      try { sessionStorage.removeItem('bookingDraft') } catch (_) {}
       setDone(true)
     } catch (e) {
       console.error('예약 저장 실패:', e)
@@ -1212,6 +1225,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                   </div>
                 ))}
               </div>
+              <button type="button" className="add-more-btn" onClick={goAddMore}>+ 장비 추가 담기</button>
 
               {/* 계산 라인 */}
               {subtotal > 0 && (
@@ -1431,6 +1445,8 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
               value={form.note} onChange={e => set('note', e.target.value)} style={{ resize: 'vertical' }} />
           </div>
 
+          {/* 렌탈 화면으로 돌아가 더 담기 */}
+          <button type="button" className="add-more-btn" style={{ marginBottom: 0 }} onClick={goAddMore}>+ 장비 추가 담기</button>
           {/* 폼 맨 아래 보내기 버튼 (견적 요약을 안 펼쳐도 보낼 수 있게) */}
           <button className="btn-gold" style={{ width: '100%', padding: '14px', fontSize: 14, letterSpacing: '.1em' }} onClick={submit}>
             예약 문의 보내기

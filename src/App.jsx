@@ -1587,7 +1587,7 @@ function Landing({ setPage, goToRental }) {
       {/* JOURNAL (블로그) */}
       {blog.posts.length > 0 && (
         <section className="wk-sec">
-          <h2 className="wk-h">Journal</h2>
+          <h2 className="wk-h">현장 후기</h2>
           <div className="wk-grid wk-grid-blog">
             {blog.posts.map(p => (
               <a className="wk-tile" key={p.link} href={p.link} target="_blank" rel="noreferrer">

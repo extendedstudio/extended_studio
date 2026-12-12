@@ -47,8 +47,10 @@ function AiChat() {
       if (reply) {
         setMsgs(prev => [...prev, { role: 'assistant', content: reply }])
       } else {
-        console.warn('AI chat unexpected response:', d)
-        setMsgs(prev => [...prev, { role: 'assistant', content: '죄송해요, 지금 응답이 어려워요. 카카오톡으로 문의해 주세요 🙏' }])
+        console.warn('AI chat unexpected response:', r.status, d)
+        // 오류 코드를 작게 붙여서 원인 파악이 쉽게
+        const code = d?.code || r.status
+        setMsgs(prev => [...prev, { role: 'assistant', content: `죄송해요, 지금 응답이 어려워요. 카카오톡으로 문의해 주세요 🙏${code ? `\n(오류 코드 ${code})` : ''}` }])
       }
     } catch (err) {
       console.error('AI chat error:', err)
@@ -68,8 +70,8 @@ function AiChat() {
           <div className="ai-header">
             <div className="ai-avatar">🤖</div>
             <div style={{ flex: 1 }}>
-              <div style={{ color: '#111111', fontSize: 13, fontWeight: 700 }}>AI 장비 상담</div>
-              <div style={{ color: '#1a1a1a', fontSize: 11 }}>Extended Studio</div>
+              <div style={{ color: '#ffffff', fontSize: 13, fontWeight: 700 }}>AI 장비 상담</div>
+              <div style={{ color: '#bdbdbd', fontSize: 11 }}>Extended Studio</div>
             </div>
             <button className="ai-close-btn" onClick={() => setOpen(false)}>✕</button>
           </div>

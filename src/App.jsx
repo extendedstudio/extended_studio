@@ -728,10 +728,13 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
       return saved ? { ...blank, ...saved } : blank
     } catch (_) { return blank }
   })
-  useEffect(() => {
-    try { sessionStorage.setItem('bookingDraft', JSON.stringify(form)) } catch (_) {}
-  }, [form])
   const [done, setDone] = useState(false)
+  useEffect(() => {
+    try {
+      if (done) sessionStorage.removeItem('bookingDraft')   // 접수 끝나면 임시 저장 지움
+      else sessionStorage.setItem('bookingDraft', JSON.stringify(form))
+    } catch (_) {}
+  }, [form, done])
   // 렌탈 화면으로 돌아가 장비·패키지 더 담기 (담은 장비와 적던 내용은 그대로)
   const goAddMore = () => { setQuoteOpen(false); setPage('rental') }
   // 견적 요약은 접힌 채로 시작 (펼치면 화면 아래에서 올라오는 시트 + 뒤 화면 어둡게)
@@ -741,16 +744,22 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
     return () => { document.body.style.overflow = '' }
   }, [quoteOpen])
 
-  // 장바구니 → form.gear 동기화
+  // 장바구니 ↔ form.gear 동기화
+  // fromCart: 장바구니에서 들어온 장비 이름. 장바구니에서 빠지면 폼에서도 뺌
+  // (예약 화면 장비 목록에서 직접 고른 장비는 건드리지 않음)
   useEffect(() => {
-    if (!cartItems?.length) return
+    const names = (cartItems || []).map(c => c.name)
     setForm(f => {
-      const names = cartItems.map(c => c.name)
+      const fromCart = f.fromCart || []
+      const removed = fromCart.filter(n => !names.includes(n))
       const missing = names.filter(n => !f.gear.includes(n))
-      if (!missing.length) return f
+      const newFromCart = names
+      if (!removed.length && !missing.length && fromCart.length === newFromCart.length) return f
       const newQty = { ...f.qty }
+      removed.forEach(n => { delete newQty[n] })
       missing.forEach(n => { if (!newQty[n]) newQty[n] = 1 })
-      return { ...f, gear: [...f.gear, ...missing], qty: newQty }
+      const gear = [...f.gear.filter(g => !removed.includes(g)), ...missing]
+      return { ...f, gear, qty: newQty, fromCart: newFromCart }
     })
   }, [cartItems])
 

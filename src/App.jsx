@@ -748,22 +748,26 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
   const sheetRef = useRef(null)
   const backdropRef = useRef(null)
   const sheetDrag = useRef({ y0: 0, dy: 0, t0: 0, active: false, moved: false })
-  const onSheetTouchStart = (e) => {
-    if (!quoteOpen || e.touches.length !== 1) return
-    sheetDrag.current = { y0: e.touches[0].clientY, dy: 0, t0: Date.now(), active: true, moved: false }
+  const onSheetPointerDown = (e) => {
+    if (!quoteOpen || !e.isPrimary || e.button > 0) return
+    sheetDrag.current = { y0: e.clientY, dy: 0, t0: Date.now(), active: true, moved: false }
     if (sheetRef.current) sheetRef.current.style.transition = 'none'
   }
-  const onSheetTouchMove = (e) => {
+  const onSheetPointerMove = (e) => {
     const d = sheetDrag.current
     if (!d.active) return
-    const dy = Math.max(0, e.touches[0].clientY - d.y0)
+    const dy = Math.max(0, e.clientY - d.y0)
     d.dy = dy
-    if (dy > 6) d.moved = true
+    if (dy > 6 && !d.moved) {
+      d.moved = true
+      // 끌기 시작한 뒤에만 잡아 둠 (그냥 누르기는 '비우기'·'닫기' 버튼으로 그대로 감)
+      try { e.currentTarget.setPointerCapture(e.pointerId) } catch (_) {}
+    }
     const el = sheetRef.current
     if (el) el.style.transform = `translateY(${dy}px)`
     if (backdropRef.current && el) backdropRef.current.style.opacity = String(Math.max(0, 1 - dy / el.offsetHeight))
   }
-  const onSheetTouchEnd = () => {
+  const onSheetPointerUp = () => {
     const d = sheetDrag.current
     if (!d.active) return
     d.active = false
@@ -1232,8 +1236,8 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
               {/* 토글 헤더 */}
               <div className="quote-sheet-head"
                 onClick={() => { if (sheetDrag.current.moved) { sheetDrag.current.moved = false; return } setQuoteOpen(o => !o) }}
-                onTouchStart={onSheetTouchStart} onTouchMove={onSheetTouchMove}
-                onTouchEnd={onSheetTouchEnd} onTouchCancel={onSheetTouchEnd}>
+                onPointerDown={onSheetPointerDown} onPointerMove={onSheetPointerMove}
+                onPointerUp={onSheetPointerUp} onPointerCancel={onSheetPointerUp}>
                 {quoteOpen && <span className="quote-grip" aria-hidden="true" />}
                 <div className="quote-sheet-sum">
                   <span className="quote-sheet-label">견적 요약 · {selectedItems.length}개 장비{form.startDate && form.endDate ? ` · ${formatDuration(days)}` : ''}</span>

@@ -707,13 +707,9 @@ function recommendsOperator(name) {
 
 const OPERATOR_FEE = 500000  // 음향 오퍼레이터 일당 (선택)
 // 스텝 인원을 추천하는 패키지 (필수 아님, 고르면 스텝 금액 200,000원/일 · 인원당)
-const STAFF_RECOMMEND = {
-  'Special Package': 1,
-}
-// 스텝 추천 안내 아래에 보여 줄 참고 (짐 양 등)
-const STAFF_RECOMMEND_NOTE = {
-  'Special Package': '참고: 웨건 1대에 모두 실을 수 있는 분량이에요',
-}
+// 지금은 없음: 스텝은 DJ FULL SET(필수)만 안내하고, 그 외에는 손님이 원할 때 스텝 칸에서 고름
+const STAFF_RECOMMEND = {}
+const STAFF_RECOMMEND_NOTE = {}
 const INSTALL_FEE = 200000  // 전체 설치/철수 비용 (선택)
 // 설치/철수와 스텝이 필수인 패키지 (선택하면 자동 체크, 해제 불가)
 // DJ FULL SET: 설치/철수 + 스텝 2명 필수, 합쳐서 400,000원 고정 (스텝 2명이 설치/철수까지 담당)

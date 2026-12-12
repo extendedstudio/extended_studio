@@ -709,8 +709,8 @@ function requiresOperator(item) {
   return false
 }
 
-const OPERATOR_FEE_REQUIRED = 350000  // 무선/콘솔용 필수 오퍼레이터 일당
-const OPERATOR_FEE_OPTIONAL = 350000  // 일반 요청 오퍼레이터 일당
+const OPERATOR_FEE_REQUIRED = 500000  // 무선/콘솔용 필수 오퍼레이터 일당
+const OPERATOR_FEE_OPTIONAL = 500000  // 일반 요청 오퍼레이터 일당
 const INSTALL_FEE = 200000  // 전체 설치/철수 비용 (선택)
 // 설치/철수와 스텝이 필수인 패키지 (선택하면 자동 체크, 해제 불가)
 // DJ FULL SET: 설치/철수 + 스텝 2명 필수, 합쳐서 400,000원 고정 (스텝 2명이 설치/철수까지 담당)
@@ -978,7 +978,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
           {/* ─── 서비스 안내 ─── */}
           <div style={{ fontSize: 11, color: '#1a1a1a', lineHeight: 1.8, padding: '14px 16px', background: 'rgba(var(--accent-rgb),0.04)', borderLeft: `2px solid ${'var(--accent)'}`, borderRadius: 4 }}>
             <strong style={{ color: 'var(--accent)', letterSpacing: '.05em', display: 'block', marginBottom: 8 }}>📋 서비스 안내</strong>
-            기본 대여는 직접 수령 / 반납 기준이며 행사 시간 6시간 기준입니다. 배송 요청 시 퀵비 별도 (서울 기준 왕복 80,000원, 시가에 따라 변동될 수 있어요), 설치 및 철수 +200,000원은 선택 가능합니다. 현장 상주가 필요하신 경우 음향 오퍼레이터 +350,000원 / 스텝 +200,000원으로 별도 요청 가능합니다.
+            기본 대여는 직접 수령 / 반납 기준이며 행사 시간 6시간 기준입니다. 배송 요청 시 퀵비 별도 (서울 기준 왕복 80,000원, 시가에 따라 변동될 수 있어요), 설치 및 철수 +200,000원은 선택 가능합니다. 현장 상주가 필요하신 경우 음향 오퍼레이터 +500,000원 / 스텝 +200,000원으로 별도 요청 가능합니다.
             <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(var(--accent-rgb),0.15)' }}>
               <strong style={{ color: 'var(--accent)', fontSize: 10, letterSpacing: '.05em' }}>📦 수령 / 배송</strong><br />
               · <strong style={{ color: '#2b2b2b' }}>직접 수령</strong>: 창고 방문 (고양시 향동 현대테라타워) / DJ 장비는 이태원 또는 논현동 픽업 가능<br />
@@ -998,7 +998,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
 
           {/* 이름/연락처 */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px,100%),1fr))', gap: 14 }}>
-            {[['name','이름 *','홍길동','text'],['phone','연락처 *','010-0000-0000','tel']].map(([k,l,p,t]) => (
+            {[['name','이름 *','김익텐','text'],['phone','연락처 *','010-0000-0000','tel']].map(([k,l,p,t]) => (
               <div key={k}>
                 <label style={{ fontSize: 11, letterSpacing: '.12em', color: '#1a1a1a', display: 'block', marginBottom: 7 }}>{l}</label>
                 <input type={t} className="field" placeholder={p} value={form[k]} onChange={e => set(k, e.target.value)} />
@@ -1853,7 +1853,7 @@ function Agency({ setPage }) {
         <div className="ag-form">
           <div className="ag-grid">
             <div>{label('회사 / 브랜드명')}<input className="field" value={form.company} onChange={e => set('company', e.target.value)} placeholder="회사 또는 브랜드명" /></div>
-            <div>{label('담당자 이름 *')}<input className="field" value={form.name} onChange={e => set('name', e.target.value)} placeholder="홍길동" /></div>
+            <div>{label('담당자 이름 *')}<input className="field" value={form.name} onChange={e => set('name', e.target.value)} placeholder="김익텐" /></div>
             <div>{label('연락처 *')}<input className="field" type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="010-0000-0000" /></div>
             <div>{label('이메일', '· 후보 프로필 PDF 수신용')}<input className="field" type="email" value={form.email} onChange={e => set('email', e.target.value)} placeholder="name@company.com" /></div>
           </div>
@@ -2063,7 +2063,7 @@ function Quote({ setPage }) {
         <div className="ag-form">
           <div className="ag-grid">
             <div>{label('회사 / 브랜드명')}<input className="field" value={form.company} onChange={e => set('company', e.target.value)} placeholder="회사 또는 브랜드명" /></div>
-            <div>{label('담당자 이름 *')}<input className="field" value={form.name} onChange={e => set('name', e.target.value)} placeholder="홍길동" /></div>
+            <div>{label('담당자 이름 *')}<input className="field" value={form.name} onChange={e => set('name', e.target.value)} placeholder="김익텐" /></div>
             <div>{label('연락처 *')}<input className="field" type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="010-0000-0000" /></div>
             <div>{label('이메일', '· 견적서 수신용')}<input className="field" type="email" value={form.email} onChange={e => set('email', e.target.value)} placeholder="name@company.com" /></div>
           </div>

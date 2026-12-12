@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import data from './data.json'
 import { db, getFcmMessaging, getToken, onMessage, VAPID_KEY, auth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from './firebase'
 import { collection, onSnapshot, doc, updateDoc, addDoc, deleteDoc, setDoc, serverTimestamp, query, orderBy, limit } from 'firebase/firestore'
@@ -695,22 +695,21 @@ function formatDuration(days) {
   return `${days - 1}박 ${days}일`
 }
 
-// 오퍼레이터 필수 장비 판별 (무선 마이크 / 디지털·아날로그 콘솔 / 믹서)
-// 스테이지박스는 I/O 확장이라 제외
-function requiresOperator(item) {
-  if (!item) return false
-  const sub = (item.sub || '').toLowerCase()
-  const name = (item.name || '').toLowerCase()
-  if (sub.includes('스테이지박스')) return false
-  if (sub.includes('무선')) return true
-  if (sub.includes('콘솔') || sub.includes('믹서')) return true
-  // 이름으로 fallback (data.json sub가 비어있는 경우)
-  if (/(ew-?d|slx|blx|qlx|ulx|wireless)/i.test(name)) return true
-  return false
+// 오퍼레이터 추천 장비 판별 (마이크 / 콘솔). 장비만 빌릴 수도 있어서 필수가 아니라 추천만 함
+// 인이어 모니터, 스테이지박스는 제외
+const OPERATOR_RECOMMEND_NAMES = new Set([
+  ...(data.mics || []).filter(g => g.cat !== '인이어 모니터').map(g => g.name),
+  ...(data.consoles || []).filter(g => g.cat !== '스테이지박스').map(g => g.name),
+])
+function recommendsOperator(name) {
+  return OPERATOR_RECOMMEND_NAMES.has(name)
 }
 
-const OPERATOR_FEE_REQUIRED = 350000  // 무선/콘솔용 필수 오퍼레이터 일당
-const OPERATOR_FEE_OPTIONAL = 350000  // 일반 요청 오퍼레이터 일당
+const OPERATOR_FEE = 500000  // 음향 오퍼레이터 일당 (선택)
+// 스텝 인원을 추천하는 패키지 (필수 아님, 고르면 스텝 금액 200,000원/일 · 인원당)
+const STAFF_RECOMMEND = {
+  'Special Package': 2,
+}
 const INSTALL_FEE = 200000  // 전체 설치/철수 비용 (선택)
 // 설치/철수와 스텝이 필수인 패키지 (선택하면 자동 체크, 해제 불가)
 // DJ FULL SET: 설치/철수 + 스텝 2명 필수, 합쳐서 400,000원 고정 (스텝 2명이 설치/철수까지 담당)
@@ -742,6 +741,110 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
   useEffect(() => {
     document.body.style.overflow = quoteOpen ? 'hidden' : ''
     return () => { document.body.style.overflow = '' }
+  }, [quoteOpen])
+  // 시트를 아래로 쓸어내리면 닫기. 덜 내리면 제자리로 돌아옴.
+  // 머리(손잡이 막대 포함)는 언제든, 안쪽 목록은 맨 위까지 올라가 있을 때만 끌림.
+  // 아이폰 사파리에서 확실히 되게 손가락은 터치 이벤트로 받고, 마우스만 포인터 이벤트로 받음.
+  const sheetRef = useRef(null)
+  const backdropRef = useRef(null)
+  const sheetDrag = useRef({ y0: 0, dy: 0, t0: 0, active: false, moved: false, mode: '' })
+  const sheetDragStart = (y) => {
+    sheetDrag.current = { y0: y, dy: 0, t0: Date.now(), active: true, moved: false, mode: '' }
+  }
+  const sheetDragMove = (y) => {
+    const d = sheetDrag.current
+    const dy = Math.max(0, y - d.y0)
+    d.dy = dy
+    if (dy > 6) d.moved = true
+    const el = sheetRef.current
+    if (!el) return
+    el.style.transition = 'none'
+    el.style.transform = `translateY(${dy}px)`
+    if (backdropRef.current) {
+      backdropRef.current.style.transition = 'none'
+      backdropRef.current.style.opacity = String(Math.max(0, 1 - dy / el.offsetHeight))
+    }
+  }
+  const sheetDragEnd = () => {
+    const d = sheetDrag.current
+    if (!d.active) return
+    d.active = false
+    const el = sheetRef.current
+    const h = el ? el.offsetHeight : 600
+    const speed = d.dy / Math.max(1, Date.now() - d.t0)
+    const shouldClose = d.dy > Math.min(120, h * 0.25) || (d.dy > 30 && speed > 0.6)
+    if (el) {
+      el.style.transition = 'transform .2s ease-out'
+      el.style.transform = shouldClose ? `translateY(${h}px)` : ''
+    }
+    if (backdropRef.current) {
+      backdropRef.current.style.transition = 'opacity .2s ease-out'
+      backdropRef.current.style.opacity = shouldClose ? '0' : ''
+    }
+    if (shouldClose) setTimeout(() => setQuoteOpen(false), 190)
+    else setTimeout(() => { if (el) el.style.transition = '' }, 210)
+  }
+  // 마우스 (컴퓨터)
+  const onSheetPointerDown = (e) => {
+    if (!quoteOpen || e.pointerType !== 'mouse' || e.button > 0) return
+    sheetDragStart(e.clientY)
+  }
+  const onSheetPointerMove = (e) => {
+    const d = sheetDrag.current
+    if (e.pointerType !== 'mouse' || !d.active) return
+    if (!d.moved && e.clientY - d.y0 > 6) {
+      try { e.currentTarget.setPointerCapture(e.pointerId) } catch (_) {}
+    }
+    sheetDragMove(e.clientY)
+  }
+  const onSheetPointerUp = (e) => { if (e.pointerType === 'mouse') sheetDragEnd() }
+  // 손가락 (휴대폰) — touchmove를 막아야 해서 passive: false로 직접 붙임
+  useEffect(() => {
+    if (!quoteOpen) return
+    const el = sheetRef.current
+    if (!el) return
+    const onStart = (e) => {
+      if (e.touches.length !== 1) { sheetDrag.current.active = false; return }
+      const t = e.target
+      const body = t && t.closest ? t.closest('.quote-sheet-body') : null
+      if (body && t.closest('input, textarea, select')) { sheetDrag.current.active = false; return }
+      sheetDragStart(e.touches[0].clientY)
+      sheetDrag.current.mode = body ? 'body' : 'head'
+      sheetDrag.current.body = body
+    }
+    const onMove = (e) => {
+      const d = sheetDrag.current
+      if (!d.active) return
+      const y = e.touches[0].clientY
+      const raw = y - d.y0
+      if (d.mode === 'body' && !d.claimed) {
+        if (raw === 0) return
+        // 목록이 맨 위이고 아래로 끌 때만 시트를 끌고, 아니면 목록 스크롤에 맡김
+        if (raw < 0 || (d.body && d.body.scrollTop > 0)) { d.active = false; return }
+      }
+      d.claimed = true
+      if (e.cancelable) e.preventDefault()
+      sheetDragMove(y)
+    }
+    const onEnd = () => {
+      const d = sheetDrag.current
+      if (d.claimed) { d.claimed = false; sheetDragEnd() } else d.active = false
+    }
+    el.addEventListener('touchstart', onStart, { passive: true })
+    el.addEventListener('touchmove', onMove, { passive: false })
+    el.addEventListener('touchend', onEnd)
+    el.addEventListener('touchcancel', onEnd)
+    return () => {
+      el.removeEventListener('touchstart', onStart)
+      el.removeEventListener('touchmove', onMove)
+      el.removeEventListener('touchend', onEnd)
+      el.removeEventListener('touchcancel', onEnd)
+    }
+  }, [quoteOpen])
+  // 닫힌 뒤 (그려지기 전에) 끌던 흔적 지우기
+  useLayoutEffect(() => {
+    if (quoteOpen) return
+    if (sheetRef.current) { sheetRef.current.style.transform = ''; sheetRef.current.style.transition = '' }
   }, [quoteOpen])
 
   // 장바구니 ↔ form.gear 동기화
@@ -800,21 +903,20 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
   const grossTotal = subtotal * days
   const discountAmount = Math.round(grossTotal * discount.rate)
 
-  // 무선 마이크 / 콘솔 자동 감지 → 필수 오퍼레이터 (락됨)
-  const requiredOperatorItems = selectedItems.filter(it => {
-    const meta = getGearMeta(it.name)
-    return requiresOperator(meta)
-  })
-  const operatorRequired = requiredOperatorItems.length > 0
-  // 효과적 오퍼레이터 상태: 필수면 무조건 'yes', 아니면 사용자 선택
-  const effectiveOperator = operatorRequired ? 'yes' : form.operator
-  const operatorFeePerDay = operatorRequired ? OPERATOR_FEE_REQUIRED : OPERATOR_FEE_OPTIONAL
-  const operatorFee = effectiveOperator === 'yes' ? operatorFeePerDay * days : 0
+  // 마이크 / 콘솔이 담기면 오퍼레이터 추천 (필수 아님, 손님이 고를 때만 합계에 더함)
+  const recommendOperatorItems = selectedItems.filter(it => recommendsOperator(it.name))
+  const operatorRecommended = recommendOperatorItems.length > 0
+  const effectiveOperator = form.operator
+  const operatorFee = effectiveOperator === 'yes' ? OPERATOR_FEE * days : 0
   // 필수 설치/스텝 패키지 자동 감지 (락됨)
   const requiredServiceItems = selectedItems.filter(it => REQUIRED_SERVICES[it.name])
   const installRequired = requiredServiceItems.some(it => REQUIRED_SERVICES[it.name].install)
   const staffMin = requiredServiceItems.reduce((m, it) => Math.max(m, REQUIRED_SERVICES[it.name].staff || 0), 0)
   const requiredServiceNames = requiredServiceItems.map(it => it.name).join(', ')
+  // 스텝 추천 패키지 (필수 아님)
+  const staffRecommendItems = selectedItems.filter(it => STAFF_RECOMMEND[it.name])
+  const staffRecommend = staffRecommendItems.reduce((m, it) => Math.max(m, STAFF_RECOMMEND[it.name]), 0)
+  const staffRecommendNames = staffRecommendItems.map(it => it.name).join(', ')
   const effectiveInstall = installRequired || form.install
   const effectiveStaff = Math.max(form.staffCount || 0, staffMin)
   // 필수 서비스 묶음 요금 (설치/철수 + 필수 스텝 합산 고정가)
@@ -849,7 +951,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
         gear: form.gear,
         qty: form.qty,
         operator: effectiveOperator,
-        operatorRequired,
+        operatorRecommended,
         operatorFee,
         install: effectiveInstall,
         installRequired,
@@ -930,7 +1032,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
           {/* ─── 서비스 안내 ─── */}
           <div style={{ fontSize: 11, color: '#1a1a1a', lineHeight: 1.8, padding: '14px 16px', background: 'rgba(var(--accent-rgb),0.04)', borderLeft: `2px solid ${'var(--accent)'}`, borderRadius: 4 }}>
             <strong style={{ color: 'var(--accent)', letterSpacing: '.05em', display: 'block', marginBottom: 8 }}>📋 서비스 안내</strong>
-            기본 대여는 직접 수령 / 반납 기준이며 행사 시간 6시간 기준입니다. 배송 요청 시 퀵비 별도 (서울 기준 왕복 80,000원, 시가에 따라 변동될 수 있어요), 설치 및 철수 +200,000원은 선택 가능합니다. 현장 상주가 필요하신 경우 음향 오퍼레이터 +350,000원 / 스텝 +200,000원으로 별도 요청 가능합니다.
+            기본 대여는 직접 수령 / 반납 기준이며 행사 시간 6시간 기준입니다. 배송 요청 시 퀵비 별도 (서울 기준 왕복 80,000원, 시가에 따라 변동될 수 있어요), 설치 및 철수 +200,000원은 선택 가능합니다. 현장 상주가 필요하신 경우 음향 오퍼레이터 +500,000원 / 스텝 +200,000원으로 별도 요청 가능합니다.
             <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(var(--accent-rgb),0.15)' }}>
               <strong style={{ color: 'var(--accent)', fontSize: 10, letterSpacing: '.05em' }}>📦 수령 / 배송</strong><br />
               · <strong style={{ color: '#2b2b2b' }}>직접 수령</strong>: 창고 방문 (고양시 향동 현대테라타워) / DJ 장비는 이태원 또는 논현동 픽업 가능<br />
@@ -950,7 +1052,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
 
           {/* 이름/연락처 */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px,100%),1fr))', gap: 14 }}>
-            {[['name','이름 *','홍길동','text'],['phone','연락처 *','010-0000-0000','tel']].map(([k,l,p,t]) => (
+            {[['name','이름 *','김익텐','text'],['phone','연락처 *','010-0000-0000','tel']].map(([k,l,p,t]) => (
               <div key={k}>
                 <label style={{ fontSize: 11, letterSpacing: '.12em', color: '#1a1a1a', display: 'block', marginBottom: 7 }}>{l}</label>
                 <input type={t} className="field" placeholder={p} value={form[k]} onChange={e => set(k, e.target.value)} />
@@ -991,41 +1093,35 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
           <div>
             <label style={{ fontSize: 11, letterSpacing: '.12em', color: '#1a1a1a', display: 'block', marginBottom: 10 }}>
               오퍼레이터 / 엔지니어
-              {operatorRequired && (
+              {operatorRecommended ? (
                 <span style={{ marginLeft: 8, color: 'var(--accent)', fontSize: 10, letterSpacing: '.05em' }}>
-                  · 무선 마이크/콘솔 선택으로 자동 적용됨
+                  · 추천
                 </span>
+              ) : (
+                <span style={{ marginLeft: 8, color: '#1a1a1a', fontSize: 10 }}>· 선택 사항</span>
               )}
             </label>
-            {operatorRequired ? (
+            {operatorRecommended && (
               <div style={{
                 background: 'rgba(var(--accent-rgb),0.07)',
                 border: `1px solid ${'var(--accent)'}`,
-                borderRadius: 8, padding: '14px 18px',
-                display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12
+                borderRadius: 8, padding: '12px 16px', marginBottom: 10,
               }}>
-                <div>
-                  <div style={{ fontSize: 13, color: 'var(--accent)', fontWeight: 700, marginBottom: 4 }}>
-                    🎚 오퍼레이터 필수 적용
-                  </div>
-                  <div style={{ fontSize: 11, color: '#1a1a1a' }}>
-                    선택하신 {requiredOperatorItems.map(it => it.name).slice(0, 2).join(', ')}
-                    {requiredOperatorItems.length > 2 && ` 외 ${requiredOperatorItems.length - 2}개`}
-                    {' '}운영을 위해 전문 엔지니어가 동행합니다
-                  </div>
+                <div style={{ fontSize: 13, color: 'var(--accent)', fontWeight: 700, marginBottom: 4 }}>
+                  🎚 마이크·콘솔이 들어가는 행사는 오퍼레이터를 추천해요 (일당 {won(OPERATOR_FEE)})
                 </div>
-                <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                  <div style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 20, color: 'var(--accent)', letterSpacing: '.04em' }}>
-                    {won(OPERATOR_FEE_REQUIRED)}
-                  </div>
-                  <div style={{ fontSize: 10, color: '#1a1a1a' }}>/ 일</div>
+                <div style={{ fontSize: 11, color: '#1a1a1a' }}>
+                  선택하신 {recommendOperatorItems.map(it => it.name).slice(0, 2).join(', ')}
+                  {recommendOperatorItems.length > 2 && ` 외 ${recommendOperatorItems.length - 2}개`}
+                  {' '}운영에 전문 엔지니어를 추천드려요. 장비만 빌리셔도 되고, '필요함'을 고르시면 합계에 더해져요.
                 </div>
               </div>
-            ) : (
+            )}
+            {(
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px,1fr))', gap: 10 }}>
                 {[
                   { v: 'no', label: '필요 없음', sub: '셀프 운영' },
-                  { v: 'yes', label: '필요함', sub: `+ 일당 ${won(OPERATOR_FEE_OPTIONAL)} (참고)` },
+                  { v: 'yes', label: '필요함', sub: `+ 일당 ${won(OPERATOR_FEE)}` },
                   { v: 'consult', label: '협의', sub: '카톡 상의' },
                 ].map(opt => {
                   const on = form.operator === opt.v
@@ -1055,10 +1151,35 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
               스텝 상주
               {staffMin > 0 ? (
                 <span style={{ marginLeft: 8, color: 'var(--accent)', fontSize: 10, letterSpacing: '.05em' }}>· {requiredServiceNames} 선택으로 {staffMin}명 자동 적용됨{hasBundle ? ' · 패키지 포함, 추가 인원은 200,000원/일' : ' · 200,000원/일 · 인원당'}</span>
+              ) : staffRecommend > 0 ? (
+                <span style={{ marginLeft: 8, color: 'var(--accent)', fontSize: 10, letterSpacing: '.05em' }}>· 추천 {staffRecommend}명 · 200,000원/일 · 인원당</span>
               ) : (
                 <span style={{ marginLeft: 8, color: '#1a1a1a', fontSize: 10 }}>· 선택 사항 · 200,000원/일 · 인원당</span>
               )}
             </label>
+            {staffMin === 0 && staffRecommend > 0 && (
+              <div style={{
+                background: 'rgba(var(--accent-rgb),0.07)',
+                border: `1px solid ${'var(--accent)'}`,
+                borderRadius: 8, padding: '12px 16px', marginBottom: 10,
+                display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12,
+              }}>
+                <div>
+                  <div style={{ fontSize: 13, color: 'var(--accent)', fontWeight: 700, marginBottom: 4 }}>
+                    👥 {staffRecommendNames}는 스텝 {staffRecommend}명을 추천해요
+                  </div>
+                  <div style={{ fontSize: 11, color: '#1a1a1a' }}>
+                    필수는 아니에요. 스텝을 고르시면 1명당 200,000원/일이 합계에 더해져요.
+                  </div>
+                </div>
+                {effectiveStaff < staffRecommend && (
+                  <button onClick={e => { e.stopPropagation(); set('staffCount', staffRecommend) }}
+                    style={{ flexShrink: 0, border: '1px solid var(--accent)', background: '#ffffff', color: '#111111', borderRadius: 999, padding: '7px 12px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+                    {staffRecommend}명 담기
+                  </button>
+                )}
+              </div>
+            )}
             <div style={{
               background: effectiveStaff > 0 ? 'rgba(var(--accent-rgb),0.08)' : '#f4f4f3',
               border: `1px solid ${effectiveStaff > 0 ? 'var(--accent)' : '#e4e4e2'}`,
@@ -1181,12 +1302,15 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
 
           {/* ─── 견적 요약 (아래 고정 바 → 누르면 시트로 펼침) ─── */}
           {selectedItems.length > 0 && quoteOpen && (
-            <div className="quote-backdrop" onClick={() => setQuoteOpen(false)} />
+            <div className="quote-backdrop" ref={backdropRef} onClick={() => setQuoteOpen(false)} />
           )}
           {selectedItems.length > 0 && (
-            <div className={`quote-sheet${quoteOpen ? ' open' : ''}`}>
+            <div className={`quote-sheet${quoteOpen ? ' open' : ''}`} ref={sheetRef}>
               {/* 토글 헤더 */}
-              <div className="quote-sheet-head" onClick={() => setQuoteOpen(o => !o)}>
+              <div className="quote-sheet-head"
+                onClick={() => { if (sheetDrag.current.moved) { sheetDrag.current.moved = false; return } setQuoteOpen(o => !o) }}
+                onPointerDown={onSheetPointerDown} onPointerMove={onSheetPointerMove}
+                onPointerUp={onSheetPointerUp} onPointerCancel={onSheetPointerUp}>
                 {quoteOpen && <span className="quote-grip" aria-hidden="true" />}
                 <div className="quote-sheet-sum">
                   <span className="quote-sheet-label">견적 요약 · {selectedItems.length}개 장비{form.startDate && form.endDate ? ` · ${formatDuration(days)}` : ''}</span>
@@ -1256,11 +1380,11 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                     </div>
                   )}
                   {operatorFee > 0 && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: operatorRequired ? 'var(--accent)' : '#555555' }}>
-                      <span>오퍼레이터 {operatorRequired ? '(무선/콘솔 필수)' : '(요청)'} × {days}일</span>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#555555' }}>
+                      <span>오퍼레이터 (요청) × {days}일</span>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <span>+ {won(operatorFee)}</span>
-                        {!operatorRequired && <button onClick={() => set('operator', 'no')} style={{ background: 'transparent', border: 'none', color: '#1a1a1a', cursor: 'pointer', fontSize: 15, lineHeight: 1, padding: '0 2px' }} onMouseEnter={e => e.currentTarget.style.color='#ef4444'} onMouseLeave={e => e.currentTarget.style.color='#8f8f8f'}>×</button>}
+                        {<button onClick={() => set('operator', 'no')} style={{ background: 'transparent', border: 'none', color: '#1a1a1a', cursor: 'pointer', fontSize: 15, lineHeight: 1, padding: '0 2px' }} onMouseEnter={e => e.currentTarget.style.color='#ef4444'} onMouseLeave={e => e.currentTarget.style.color='#8f8f8f'}>×</button>}
                       </div>
                     </div>
                   )}
@@ -1336,8 +1460,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                     {group.items.map(({name, price, img}) => {
                       const on = form.gear.includes(name)
                       const qty = form.qty[name] || 1
-                      const meta = getGearMeta(name)
-                      const needsOp = requiresOperator(meta)
+                      const needsOp = recommendsOperator(name)
                       return (
                         <div key={name}
                           style={{
@@ -1365,14 +1488,14 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                             ) : (
                               <div style={{ fontSize: 32, color: '#111111' }}>♪</div>
                             )}
-                            {/* 오퍼레이터 필수 배지 */}
+                            {/* 오퍼레이터 추천 배지 */}
                             {needsOp && (
                               <div style={{
                                 position: 'absolute', top: 8, left: 8,
                                 background: 'rgba(var(--accent-rgb),0.95)', color: '#111111',
                                 fontSize: 9, letterSpacing: '.1em', fontWeight: 700,
                                 padding: '3px 7px', borderRadius: 3
-                              }}>OPERATOR 필수</div>
+                              }}>OPERATOR 추천</div>
                             )}
                             {/* 선택 뱃지 */}
                             <div style={{
@@ -1802,7 +1925,7 @@ function Agency({ setPage }) {
         <div className="ag-form">
           <div className="ag-grid">
             <div>{label('회사 / 브랜드명')}<input className="field" value={form.company} onChange={e => set('company', e.target.value)} placeholder="회사 또는 브랜드명" /></div>
-            <div>{label('담당자 이름 *')}<input className="field" value={form.name} onChange={e => set('name', e.target.value)} placeholder="홍길동" /></div>
+            <div>{label('담당자 이름 *')}<input className="field" value={form.name} onChange={e => set('name', e.target.value)} placeholder="김익텐" /></div>
             <div>{label('연락처 *')}<input className="field" type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="010-0000-0000" /></div>
             <div>{label('이메일', '· 후보 프로필 PDF 수신용')}<input className="field" type="email" value={form.email} onChange={e => set('email', e.target.value)} placeholder="name@company.com" /></div>
           </div>
@@ -2012,7 +2135,7 @@ function Quote({ setPage }) {
         <div className="ag-form">
           <div className="ag-grid">
             <div>{label('회사 / 브랜드명')}<input className="field" value={form.company} onChange={e => set('company', e.target.value)} placeholder="회사 또는 브랜드명" /></div>
-            <div>{label('담당자 이름 *')}<input className="field" value={form.name} onChange={e => set('name', e.target.value)} placeholder="홍길동" /></div>
+            <div>{label('담당자 이름 *')}<input className="field" value={form.name} onChange={e => set('name', e.target.value)} placeholder="김익텐" /></div>
             <div>{label('연락처 *')}<input className="field" type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="010-0000-0000" /></div>
             <div>{label('이메일', '· 견적서 수신용')}<input className="field" type="email" value={form.email} onChange={e => set('email', e.target.value)} placeholder="name@company.com" /></div>
           </div>

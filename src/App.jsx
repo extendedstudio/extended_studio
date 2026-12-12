@@ -22,6 +22,9 @@ const CAT_ICON = {
 }
 
 // ─── AI 챗봇 ────────────────────────────────────────────
+// 2026-12-12 준 요청으로 손님 화면에서 숨김. 다시 켜려면 true로 바꾸면 됨.
+const SHOW_AI_CHAT = false
+
 function AiChat() {
   const [open, setOpen] = useState(false)
   const msgsEndRef = useRef(null)
@@ -3044,6 +3047,7 @@ export default function App() {
           예약 화면(견적 요약 바)과 관리자 화면에서는 숨김 */}
       {page !== 'booking' && page !== 'admin' && (() => {
         const showCart = page === 'rental' && cartItems.length > 0
+        if (!showCart && !SHOW_AI_CHAT) return null
         return (
           <>
             {showCart && <div className="fab-dock-spacer" />}
@@ -3054,7 +3058,7 @@ export default function App() {
                   <span className="dock-cart-go">견적 보기 →</span>
                 </button>
               )}
-              <AiChat />
+              {SHOW_AI_CHAT && <AiChat />}
             </div>
           </>
         )

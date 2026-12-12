@@ -139,32 +139,61 @@ export default async function handler(req, res) {
 손님이 무리한 요구를 하거나 답하기 어려운 경우 정중하게 "카카오톡 문의를 통해 사장님이 직접 안내드릴 수 있도록 도와드릴게요"라고 안내하세요.`
 
     // Gemini API 호출
-    const geminiMessages = trimmed.map(m => ({
+    // 대화는 반드시 손님(user) 말로 시작해야 해서, 앞쪽 인사말(model)은 빼고 보냄
+    let geminiMessages = trimmed.map(m => ({
       role: m.role === 'user' ? 'user' : 'model',
       parts: [{ text: m.content }]
     }))
+    while (geminiMessages.length && geminiMessages[0].role !== 'user') geminiMessages.shift()
+    if (!geminiMessages.length) return res.status(400).json({ error: '손님 메시지가 없습니다', code: 400 })
 
-    const r = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: systemPrompt }] },
-          contents: geminiMessages,
-          generationConfig: { maxOutputTokens: 8192, temperature: 0.7 }
-        }),
+    // 기본 모델이 한도 초과·일시 장애면 다음 모델로 자동 전환
+    const MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash']
+    let text = ''
+    let lastStatus = 0
+    let lastDetail = ''
+    for (const model of MODELS) {
+      const generationConfig = { maxOutputTokens: 2048, temperature: 0.7 }
+      if (model.startsWith('gemini-2.5')) generationConfig.thinkingConfig = { thinkingBudget: 0 }
+      let r
+      try {
+        r = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              system_instruction: { parts: [{ text: systemPrompt }] },
+              contents: geminiMessages,
+              generationConfig,
+            }),
+          }
+        )
+      } catch (netErr) {
+        lastStatus = 503
+        lastDetail = String(netErr?.message || netErr)
+        console.error('Gemini fetch error:', model, lastDetail)
+        continue
       }
-    )
-
-    if (!r.ok) {
-      const errText = await r.text()
-      console.error('Gemini API error:', r.status, errText)
-      return res.status(r.status).json({ error: 'AI 응답 실패', detail: errText.slice(0, 200) })
+      if (!r.ok) {
+        lastStatus = r.status
+        lastDetail = (await r.text()).slice(0, 300)
+        console.error('Gemini API error:', model, r.status, lastDetail)
+        // 키 자체 문제(400 잘못된 키, 401, 403)는 다른 모델로 바꿔도 안 되니 멈춤
+        if ([401, 403].includes(r.status) || (r.status === 400 && /API key/i.test(lastDetail))) break
+        continue
+      }
+      const geminiData = await r.json()
+      text = (geminiData?.candidates?.[0]?.content?.parts || []).map(p => p?.text || '').join('').trim()
+      if (text) break
+      lastStatus = 502
+      lastDetail = 'empty: ' + (geminiData?.candidates?.[0]?.finishReason || geminiData?.promptFeedback?.blockReason || 'unknown')
+      console.error('Gemini empty answer:', model, lastDetail)
     }
 
-    const geminiData = await r.json()
-    const text = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || ''
+    if (!text) {
+      return res.status(502).json({ error: 'AI 응답 실패', code: lastStatus || 502, detail: lastDetail.slice(0, 200) })
+    }
 
     // 채팅 로그 저장
     await saveChatLog(trimmed, text)

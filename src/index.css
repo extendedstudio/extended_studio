@@ -1035,7 +1035,7 @@ input[type="time"]::-webkit-date-and-time-value { text-align: left; }
 .quote-sheet.open { max-height: 88vh; display: flex; flex-direction: column; border-radius: 16px 16px 0 0; border-top: 0; box-shadow: 0 -8px 30px rgba(0,0,0,.2); animation: qUp .25s ease-out; }
 @keyframes qUp { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
 .quote-sheet-head { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 20px; cursor: pointer; user-select: none; flex-shrink: 0; }
-.quote-sheet.open .quote-sheet-head { padding-top: 22px; border-bottom: 1px solid #eee; }
+.quote-sheet.open .quote-sheet-head { padding-top: 22px; border-bottom: 1px solid #eee; touch-action: none; }
 .quote-grip { position: absolute; top: 8px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 4px; background: #d6d6d4; }
 .quote-sheet-sum { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .quote-sheet-label { font-size: 12px; color: #555; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

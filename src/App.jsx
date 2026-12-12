@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import data from './data.json'
 import { db, getFcmMessaging, getToken, onMessage, VAPID_KEY, auth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from './firebase'
 import { collection, onSnapshot, doc, updateDoc, addDoc, deleteDoc, setDoc, serverTimestamp, query, orderBy, limit } from 'firebase/firestore'
@@ -743,6 +743,50 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
     document.body.style.overflow = quoteOpen ? 'hidden' : ''
     return () => { document.body.style.overflow = '' }
   }, [quoteOpen])
+  // 시트 머리(손잡이 막대 포함)를 아래로 쓸어내리면 닫기. 덜 내리면 제자리로 돌아옴.
+  // 안쪽 목록 스크롤과 섞이지 않게 머리에서만 받음.
+  const sheetRef = useRef(null)
+  const backdropRef = useRef(null)
+  const sheetDrag = useRef({ y0: 0, dy: 0, t0: 0, active: false, moved: false })
+  const onSheetTouchStart = (e) => {
+    if (!quoteOpen || e.touches.length !== 1) return
+    sheetDrag.current = { y0: e.touches[0].clientY, dy: 0, t0: Date.now(), active: true, moved: false }
+    if (sheetRef.current) sheetRef.current.style.transition = 'none'
+  }
+  const onSheetTouchMove = (e) => {
+    const d = sheetDrag.current
+    if (!d.active) return
+    const dy = Math.max(0, e.touches[0].clientY - d.y0)
+    d.dy = dy
+    if (dy > 6) d.moved = true
+    const el = sheetRef.current
+    if (el) el.style.transform = `translateY(${dy}px)`
+    if (backdropRef.current && el) backdropRef.current.style.opacity = String(Math.max(0, 1 - dy / el.offsetHeight))
+  }
+  const onSheetTouchEnd = () => {
+    const d = sheetDrag.current
+    if (!d.active) return
+    d.active = false
+    const el = sheetRef.current
+    const h = el ? el.offsetHeight : 600
+    const speed = d.dy / Math.max(1, Date.now() - d.t0)
+    const shouldClose = d.dy > Math.min(120, h * 0.25) || (d.dy > 30 && speed > 0.6)
+    if (el) {
+      el.style.transition = 'transform .2s ease-out'
+      el.style.transform = shouldClose ? `translateY(${h}px)` : ''
+    }
+    if (backdropRef.current) {
+      backdropRef.current.style.transition = 'opacity .2s ease-out'
+      backdropRef.current.style.opacity = shouldClose ? '0' : ''
+    }
+    if (shouldClose) setTimeout(() => setQuoteOpen(false), 190)
+    else setTimeout(() => { if (el) el.style.transition = '' }, 210)
+  }
+  // 닫힌 뒤 (그려지기 전에) 끌던 흔적 지우기
+  useLayoutEffect(() => {
+    if (quoteOpen) return
+    if (sheetRef.current) { sheetRef.current.style.transform = ''; sheetRef.current.style.transition = '' }
+  }, [quoteOpen])
 
   // 장바구니 ↔ form.gear 동기화
   // fromCart: 장바구니에서 들어온 장비 이름. 장바구니에서 빠지면 폼에서도 뺌
@@ -1181,12 +1225,15 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
 
           {/* ─── 견적 요약 (아래 고정 바 → 누르면 시트로 펼침) ─── */}
           {selectedItems.length > 0 && quoteOpen && (
-            <div className="quote-backdrop" onClick={() => setQuoteOpen(false)} />
+            <div className="quote-backdrop" ref={backdropRef} onClick={() => setQuoteOpen(false)} />
           )}
           {selectedItems.length > 0 && (
-            <div className={`quote-sheet${quoteOpen ? ' open' : ''}`}>
+            <div className={`quote-sheet${quoteOpen ? ' open' : ''}`} ref={sheetRef}>
               {/* 토글 헤더 */}
-              <div className="quote-sheet-head" onClick={() => setQuoteOpen(o => !o)}>
+              <div className="quote-sheet-head"
+                onClick={() => { if (sheetDrag.current.moved) { sheetDrag.current.moved = false; return } setQuoteOpen(o => !o) }}
+                onTouchStart={onSheetTouchStart} onTouchMove={onSheetTouchMove}
+                onTouchEnd={onSheetTouchEnd} onTouchCancel={onSheetTouchEnd}>
                 {quoteOpen && <span className="quote-grip" aria-hidden="true" />}
                 <div className="quote-sheet-sum">
                   <span className="quote-sheet-label">견적 요약 · {selectedItems.length}개 장비{form.startDate && form.endDate ? ` · ${formatDuration(days)}` : ''}</span>

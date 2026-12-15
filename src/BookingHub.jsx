@@ -187,6 +187,10 @@ export function EditPanel({ r, defaultOpen = false, onSaved, withMaterials = fal
     try {
       if (f.endDate && f.endDate < f.startDate) return alert('종료일이 시작일보다 빠릅니다')
       const g = { ...f, mapUrl: f.mapUrl.trim(), links: f.links.split(/\s*\n\s*/).map(x => x.trim()).filter(Boolean) }
+      const changes = editChanges(r, g)
+      // 날짜·시간이 바뀌면 '3시간 전 알림'을 새 시간 기준으로 다시 보내도록 표시를 지움
+      const timeMoved = changes.some(c => c.time)
+      if (timeMoved) g.reminded3h = null
       if (r.seriesId && scope !== 'one') {
         // 반복분: 날짜는 각자 유지, 나머지(종류·채널·이름·연락처·시간·메모·지도·링크)만 맞춤
         const { startDate, endDate, ...rest } = g
@@ -195,8 +199,10 @@ export function EditPanel({ r, defaultOpen = false, onSaved, withMaterials = fal
         const batch = writeBatch(db)
         docs.forEach(d => batch.update(d.ref, d.id === r.id ? { ...g, date: g.startDate, endDate: g.endDate || g.startDate, needsReview: false } : rest))
         await batch.commit()
+        if (changes.length) notifyEdit(r, g, changes, docs.length)
       } else {
         await updateDoc(doc(db, 'requests', r.id), { ...g, date: g.startDate, endDate: g.endDate || g.startDate, needsReview: false })
+        if (changes.length) notifyEdit(r, g, changes, 1)
       }
       setOpen(false)
       onSaved && onSaved()
@@ -274,6 +280,31 @@ export function PayBadge({ r }) {
 }
 
 // 새 일정 알림 (텔레그램·앱 푸시) — 실패해도 등록에는 영향 없음
+// 수정 전/후 비교: 날짜·시간·메모·이름·연락처가 바뀐 것만 골라냄
+const EDIT_FIELDS = [
+  { k: 'startDate', label: '시작일', time: true }, { k: 'endDate', label: '종료일', time: true },
+  { k: 'startTime', label: '시작 시간', time: true }, { k: 'endTime', label: '종료 시간', time: true },
+  { k: 'note', label: '메모' }, { k: 'name', label: '이름' }, { k: 'phone', label: '연락처' },
+]
+function editChanges(r, g) {
+  const before = { ...r, startDate: r.startDate || r.date || '', endDate: r.endDate || r.startDate || r.date || '' }
+  const after = { ...g, endDate: g.endDate || g.startDate }
+  return EDIT_FIELDS.filter(x => String(before[x.k] || '').trim() !== String(after[x.k] || '').trim())
+    .map(x => ({ ...x, from: String(before[x.k] || '').trim(), to: String(after[x.k] || '').trim() }))
+}
+function notifyEdit(r, g, changes, count) {
+  const cut = v => (v ? (v.length > 80 ? v.slice(0, 80) + '…' : v) : '(없음)')
+  const lines = changes.map(c => `${c.label}: ${cut(c.from)} → ${cut(c.to)}`)
+  const end = g.endDate || g.startDate
+  const when = `${g.startDate}${end !== g.startDate ? `~${end}` : ''}${g.startTime ? ` ${g.startTime}${g.endTime ? `~${g.endTime}` : ''}` : ''}`
+  notifyNew({
+    kind: 'edit',
+    name: `${g.name || r.name}${count > 1 ? ` (반복 ${count}건)` : ''}`,
+    date: when,
+    note: lines.join('\n'),
+    dateChanged: changes.some(c => c.time) && r.channel !== 'naver',
+  })
+}
 function notifyNew(payload) {
   try { fetch('/api/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'manual', ...payload }) }).catch(() => {}) } catch { /* 무시 */ }
 }

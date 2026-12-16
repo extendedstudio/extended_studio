@@ -56,6 +56,31 @@
       "blogUrl": "https://m.blog.naver.com/extended-studio/224222176637"
     },
     {
+      "id": 18,
+      "cat": "PA SYSTEM",
+      "cc": "#6e9ec8",
+      "name": "JBL 8340A 2대 SET",
+      "sub": "벽 부착 서라운드 / 팝업 BGM",
+      "coverage": "벽 부착 서라운드 · BGM",
+      "items": [
+        "JBL 8340A 2EA",
+        "QSC DCA1824 파워 앰프 1EA"
+      ],
+      "pricing": [
+        {
+          "l": "직접 수령 / 반납",
+          "p": "200,000원"
+        },
+        {
+          "l": "설치 및 철수",
+          "p": "상담 후 결정"
+        }
+      ],
+      "note": "스피커 50,000원 × 2대 + 전용 앰프 100,000원",
+      "img": "",
+      "blogUrl": ""
+    },
+    {
       "id": 3,
       "cat": "PA SYSTEM",
       "cc": "#6e9ec8",
@@ -79,6 +104,31 @@
       "note": "소규모 실내 행사 / 버스킹에 최적화된 컴팩트 시스템",
       "img": "/images/pkg_hk_polar8.jpg",
       "blogUrl": "https://m.blog.naver.com/extended-studio/224216135458"
+    },
+    {
+      "id": 19,
+      "cat": "PA SYSTEM",
+      "cc": "#6e9ec8",
+      "name": "JBL 8340A 4대 SET",
+      "sub": "벽 부착 서라운드 / 팝업 BGM",
+      "coverage": "벽 부착 서라운드 · BGM",
+      "items": [
+        "JBL 8340A 4EA",
+        "QSC DCA1824 파워 앰프 1EA"
+      ],
+      "pricing": [
+        {
+          "l": "직접 수령 / 반납",
+          "p": "300,000원"
+        },
+        {
+          "l": "설치 및 철수",
+          "p": "상담 후 결정"
+        }
+      ],
+      "note": "스피커 50,000원 × 4대 + 전용 앰프 100,000원 / 복도·매장 엇갈림 배치 추천",
+      "img": "",
+      "blogUrl": ""
     },
     {
       "id": 15,
@@ -1590,7 +1640,7 @@
       "cat": "모니터",
       "name": "JBL 8340A",
       "sub": "패시브 서라운드 스피커 (1/4)",
-      "spec": "10인치 우퍼 + 1인치 트위터 | 96dB, 연속 250W\n457×457×260mm, 8.6kg | 전용 앰프 필수 (별도 대여)",
+      "spec": "10인치 우퍼 + 1인치 트위터 | 96dB, 연속 250W\n457×457×260mm, 8.6kg | 전용 앰프 QSC DCA1824 필수 (1일 100,000원)",
       "qty": "4ea",
       "price": 50000
     },
@@ -1741,9 +1791,9 @@
     {
       "id": "ac9",
       "cat": "파워 앰프",
-      "name": "JBL 8340A 전용 파워 앰프",
-      "sub": "JBL 8340A 구동용 앰프",
-      "spec": "",
+      "name": "QSC DCA1824",
+      "sub": "4채널 파워 앰프 (JBL 8340A 전용)",
+      "spec": "8Ω 채널당 170W × 4채널\nJBL 8340A 최대 4대 구동 (채널당 1대)",
       "qty": "보유",
       "price": 100000
     }

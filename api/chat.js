@@ -82,10 +82,13 @@ export default async function handler(req, res) {
 - Martin Audio W8LC SET (최대 800~1,000인): Martin Audio W8LC × 8, WLX Sub × 4, MA 4.8Q Amp × 2 | 패키지 가격 7,600,000원 + 설치 및 철수 상담 후 결정
 - Logic Systems VA LARGE (최대 2,000인): Logic Systems VA × 16, SB2 × 6 | 패키지 가격 8,400,000원 + 설치 및 철수 상담 후 결정
 - Logic Systems VA MAX (최대 5,000인): Logic Systems VA × 24, SB2 × 10 | 패키지 가격 12,000,000원 + 설치 및 철수 상담 후 결정
-- Behringer POPUP SET (최대 30인 (실내)): Behringer SAT1008SUBA 1Pair, Behringer PK108 1Pair | 직접 수령 / 반납 250,000원 + 설치 및 철수 200,000원
+- Behringer POPUP SET (최대 30인 (실내)): Behringer SAT1008SUBA 1Pair, Behringer PK108 1Pair | 직접 수령 / 반납 150,000원 + 설치 및 철수 200,000원
 - JBL EON One Compact SET (최대 50인 (실내)): JBL EON One Compact 2EA | 직접 수령 / 반납 200,000원 + 설치 및 철수 200,000원
+- JBL 8340A 2대 SET (벽 부착 서라운드 · BGM): JBL 8340A 2EA, QSC DCA1824 파워 앰프 1EA | 직접 수령 / 반납 200,000원 (스피커 50,000원×2 + 앰프 100,000원) + 설치 및 철수 상담 후 결정
+- JBL 8340A 4대 SET (벽 부착 서라운드 · BGM): JBL 8340A 4EA, QSC DCA1824 파워 앰프 1EA | 직접 수령 / 반납 300,000원 (스피커 50,000원×4 + 앰프 100,000원) + 설치 및 철수 상담 후 결정
+- JBL 8340A는 패시브라 앰프 없이 단독 대여 불가, 반드시 QSC DCA1824 앰프와 함께 안내
 
-■ 스피커: HK Audio POLAR 8(컬럼 PA (1/2)) 150,000원 / HK Audio POLAR 10(컬럼 PA (1/2)) 250,000원 / Studiomaster 121K(컬럼 PA (1/4)) 180,000원 / JBL PRX635(15인치 액티브 (1/2)) 250,000원 / EV ELX200-18SP(18인치 서브우퍼 (1/2)) 200,000원 / Montarbo WIND 2200(Mid/High (1/2)) 300,000원 / Montarbo BXB18A(서브우퍼 (1/2)) 400,000원 / BIEMA X10(컬럼 PA (1/2)) 650,000원 / Martin Audio W8LC(라인어레이 (1/6)) 600,000원 / Martin Audio WLX(서브우퍼 (1/4)) 1,000,000원 / Logic System VA(라인어레이 (1/24)) 300,000원 / Logic System SB2(서브우퍼 (1/8)) 500,000원 / X-Treme XTMLA(라인어레이 (1/10)) 300,000원 / X-Treme XTHPS33(서브우퍼 (1/2)) 600,000원 / Montarbo Fire12A MK2(액티브 모니터 (1/2)) 150,000원 / Mackie HD 1221(액티브 모니터 (1/2)) 150,000원 / X-Treme XTMON 15(패시브 모니터 (1/4)) 100,000원 / JBL EON ONE Compact(올인원 PA (1/2)) 100,000원 / Line 6 StageSource L3m(액티브 PA 스피커) 200,000원 / HK Audio SoundCaddy One(올인원 컬럼 PA) 200,000원 / Behringer PK108(8인치 패시브 위성 스피커) 50,000원 / Behringer SAT1008SUBA(8인치 액티브 서브우퍼) 50,000원
+■ 스피커: HK Audio POLAR 8(컬럼 PA (1/2)) 150,000원 / HK Audio POLAR 10(컬럼 PA (1/2)) 250,000원 / Studiomaster 121K(컬럼 PA (1/4)) 180,000원 / JBL PRX635(15인치 액티브 (1/2)) 250,000원 / EV ELX200-18SP(18인치 서브우퍼 (1/2)) 200,000원 / Montarbo WIND 2200(Mid/High (1/2)) 300,000원 / Montarbo BXB18A(서브우퍼 (1/2)) 400,000원 / BIEMA X10(컬럼 PA (1/2)) 650,000원 / Martin Audio W8LC(라인어레이 (1/6)) 600,000원 / Martin Audio WLX(서브우퍼 (1/4)) 1,000,000원 / Logic System VA(라인어레이 (1/24)) 300,000원 / Logic System SB2(서브우퍼 (1/8)) 500,000원 / X-Treme XTMLA(라인어레이 (1/10)) 300,000원 / X-Treme XTHPS33(서브우퍼 (1/2)) 600,000원 / Montarbo Fire12A MK2(액티브 모니터 (1/2)) 150,000원 / Mackie HD 1221(액티브 모니터 (1/2)) 150,000원 / X-Treme XTMON 15(패시브 모니터 (1/4)) 100,000원 / JBL 8340A(패시브 서라운드 스피커 (1/4), 전용 앰프 QSC DCA1824 필수) 50,000원 / JBL EON ONE Compact(올인원 PA (1/2)) 100,000원 / Line 6 StageSource L3m(액티브 PA 스피커) 200,000원 / HK Audio SoundCaddy One(올인원 컬럼 PA) 200,000원 / Behringer PK108(8인치 패시브 위성 스피커) 50,000원 / Behringer SAT1008SUBA(8인치 액티브 서브우퍼) 50,000원
 
 ■ 마이크: Sennheiser EW-D 835(디지털 무선 핸드마이크 (1/8)) 100,000원 / Sennheiser EW-D 845(디지털 무선 핸드마이크 (1/4)) 100,000원 / Kanals BK-3002(2채널 아날로그 무선 (1/2)) 100,000원 / Sennheiser E908 B-EW(악기용 콘덴서 마이크) 50,000원 / Shure Drum Kit5(드럼 마이크 세트) 50,000원 / Shure SM57(악기용 다이나믹) 10,000원 / Shure SM58(보컬용 다이나믹) 10,000원 / Sennheiser 인이어(무선 인이어 모니터) 100,000원 / Kanals 인이어(무선 인이어 모니터) 50,000원
 
@@ -93,7 +96,7 @@ export default async function handler(req, res) {
 
 ■ DJ장비: Pioneer CDJ-3000(프로 멀티플레이어) 150,000원 / Pioneer CDJ-2000NXS2(프로 멀티플레이어) 120,000원 / Pioneer XDJ-XZ(4채널 올인원 DJ 시스템) 200,000원 / Technics SL-1200MK7(프로 턴테이블) 150,000원 / Pioneer PLX-1000(프로 턴테이블) 120,000원 / Pioneer DJM-A9(4채널 플래그십 DJ 믹서) 150,000원 / Pioneer DJM-900NXS2(4채널 프로 DJ 믹서) 120,000원 / Pioneer DJM-S11(2채널 스크래치 DJ 믹서) 120,000원 / Pioneer DJM-2000(4채널 플래그십 DJ 믹서) 100,000원
 
-■ 액세서리: Laney AH 200(베이스 콤보 앰프) 40,000원 / Prox Z Shape Table(프로 DJ 테이블) 200,000원 / 고급형 보면대(오케스트라/공연용) 10,000원 / 마이크 스탠드(붐 마이크 스탠드) 10,000원 / Jackery Explorer 1000 Pro(포터블 파워뱅크) 100,000원 / DJ 테이블 포멕스 로고 제작(포멕스 로고 단독 제작) 400,000원 / DJ 테이블 전체 랩핑(테이블 전체 시트지 랩핑) 600,000원 / DJ 테이블 전체 랩핑 + 부스 로고 포멕스(전체 랩핑 + 부스 앞면 로고 제작 추가) 700,000원
+■ 액세서리: Laney AH 200(베이스 콤보 앰프) 40,000원 / Prox Z Shape Table(프로 DJ 테이블) 200,000원 / 고급형 보면대(오케스트라/공연용) 10,000원 / 마이크 스탠드(붐 마이크 스탠드) 10,000원 / Jackery Explorer 1000 Pro(포터블 파워뱅크) 100,000원 / QSC DCA1824(4채널 파워 앰프, JBL 8340A 전용) 100,000원 / DJ 테이블 포멕스 로고 제작(포멕스 로고 단독 제작) 400,000원 / DJ 테이블 전체 랩핑(테이블 전체 시트지 랩핑) 600,000원 / DJ 테이블 전체 랩핑 + 부스 로고 포멕스(전체 랩핑 + 부스 앞면 로고 제작 추가) 700,000원
 
 【가격 안내 시 주의 - 1대 vs 1Pair】
 스피커 단가는 **1대(개별) 기준**입니다. 보통 PA 운영은 1Pair(2대) 단위로 사용하므로, 가격을 안내할 때 **1대 가격과 1Pair 셋트 가격을 반드시 함께 명시**하세요. 그래야 손님이 셋트 가격으로 오해하지 않습니다.

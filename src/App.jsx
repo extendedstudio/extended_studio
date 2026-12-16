@@ -1106,6 +1106,10 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                   }))
                 }} />
               {missHint('startDate')}
+              {/* 아이폰 사파리는 빈 날짜 칸에 오늘 날짜를 회색으로 보여줘서 고른 것처럼 보임 → 안내 */}
+              {!form.startDate && form.endDate && (
+                <div style={{ fontSize: 11, color: '#d0021b', marginTop: 6 }}>시작일을 눌러서 골라 주세요 (회색 날짜는 선택 전이에요)</div>
+              )}
             </div>
             <div>
               <label style={{ fontSize: 11, letterSpacing: '.12em', color: '#1a1a1a', display: 'block', marginBottom: 7 }}>반납일 *</label>
@@ -1314,6 +1318,15 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
             )}
           </div>
 
+          {/* 시작일이 비어 있으면 기간·할인율을 계산할 수 없음 → 안내 */}
+          {!form.startDate && form.endDate && (
+            <div style={{
+              padding: '10px 14px', background: '#fff4f4', border: '1px solid #f3c7c7',
+              borderRadius: 8, marginTop: -8, fontSize: 12, color: '#b00020'
+            }}>
+              대여 시작일을 골라야 대여 기간과 장기 렌탈 할인율이 계산돼요
+            </div>
+          )}
           {/* 기간 자동 표시 */}
           {form.startDate && form.endDate && (
             <div style={{

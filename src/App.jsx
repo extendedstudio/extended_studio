@@ -1342,7 +1342,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                 <span style={{
                   marginLeft: 'auto', fontSize: 10, letterSpacing: '.15em',
                   padding: '4px 10px', borderRadius: 4,
-                  background: 'var(--accent)', color: '#111111', fontWeight: 700
+                  background: 'var(--accent)', color: '#ffffff', fontWeight: 700
                 }}>
                   {Math.round(discount.rate * 100)}% OFF
                 </span>
@@ -1365,6 +1365,11 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                 <div className="quote-sheet-sum">
                   <span className="quote-sheet-label">견적 요약 · {selectedItems.length}개 장비{form.startDate && form.endDate ? ` · ${formatDuration(days)}` : ''}</span>
                   {subtotal > 0 && <span className="quote-sheet-total">{won(finalPrice)}</span>}
+                  {subtotal > 0 && !quoteOpen && (
+                    discount.rate > 0
+                      ? <span className="quote-sheet-disc">장기 렌탈 {Math.round(discount.rate * 100)}% 할인 적용 · −{won(discountAmount)}</span>
+                      : <span className="quote-sheet-disc muted">3박 4일 이상 대여시 20% · 10박 11일 이상 50% · 최대 80% 할인</span>
+                  )}
                 </div>
                 <div className="quote-sheet-actions">
                   {quoteOpen && (
@@ -1542,19 +1547,20 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                             {needsOp && (
                               <div style={{
                                 position: 'absolute', top: 8, left: 8,
-                                background: 'rgba(var(--accent-rgb),0.95)', color: '#111111',
+                                background: 'rgba(var(--accent-rgb),0.95)', color: '#ffffff',
                                 fontSize: 9, letterSpacing: '.1em', fontWeight: 700,
                                 padding: '3px 7px', borderRadius: 3
                               }}>OPERATOR 추천</div>
                             )}
-                            {/* 선택 뱃지 */}
-                            <div style={{
+                            {/* 선택 체크박스 (흰 박스, 선택하면 ✓) */}
+                            <div aria-hidden="true" style={{
                               position: 'absolute', top: 8, right: 8,
-                              width: 24, height: 24, borderRadius: '50%',
-                              background: on ? 'var(--accent)' : 'rgba(0,0,0,0.6)',
-                              border: `2px solid ${on ? 'var(--accent)' : '#e4e4e2'}`,
+                              width: 24, height: 24, borderRadius: 5,
+                              background: '#ffffff',
+                              border: `2px solid ${on ? '#111111' : '#c8c8c6'}`,
+                              boxShadow: '0 1px 4px rgba(0,0,0,0.25)',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              fontSize: 13, color: on ? '#111111' : '#555555', fontWeight: 700,
+                              fontSize: 15, lineHeight: 1, color: '#111111', fontWeight: 900,
                             }}>{on ? '✓' : ''}</div>
                           </div>
 

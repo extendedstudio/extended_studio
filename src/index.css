@@ -1040,6 +1040,8 @@ input[type="time"]::-webkit-date-and-time-value { text-align: left; }
 .quote-sheet-sum { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .quote-sheet-label { font-size: 12px; color: #555; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .quote-sheet-total { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 20px; font-weight: 700; color: #111; letter-spacing: .01em; }
+.quote-sheet-disc { font-size: 12px; font-weight: 700; color: #d0021b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quote-sheet-disc.muted { color: #777; font-weight: 600; }
 .quote-sheet-actions { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
 .quote-clear { background: none; border: 0; color: #888; font-size: 13px; cursor: pointer; padding: 6px 2px; }
 .quote-toggle { display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 10px; background: #111; color: #fff; font-size: 14px; font-weight: 600; }

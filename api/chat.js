@@ -84,9 +84,8 @@ export default async function handler(req, res) {
 - Logic Systems VA MAX (최대 5,000인): Logic Systems VA × 24, SB2 × 10 | 패키지 가격 12,000,000원 + 설치 및 철수 상담 후 결정
 - Behringer POPUP SET (최대 30인 (실내)): Behringer SAT1008SUBA 1Pair, Behringer PK108 1Pair | 직접 수령 / 반납 150,000원 + 설치 및 철수 200,000원
 - JBL EON One Compact SET (최대 50인 (실내)): JBL EON One Compact 2EA | 직접 수령 / 반납 200,000원 + 설치 및 철수 200,000원
-- JBL 8340A 2대 SET (벽 부착 서라운드 · BGM): JBL 8340A 2EA, QSC DCA1824 파워 앰프 1EA | 직접 수령 / 반납 200,000원 (스피커 50,000원×2 + 앰프 100,000원) + 설치 및 철수 상담 후 결정
 - JBL 8340A 4대 SET (벽 부착 서라운드 · BGM): JBL 8340A 4EA, QSC DCA1824 파워 앰프 1EA | 직접 수령 / 반납 300,000원 (스피커 50,000원×4 + 앰프 100,000원) + 설치 및 철수 상담 후 결정
-- JBL 8340A는 패시브라 앰프 없이 단독 대여 불가, 반드시 QSC DCA1824 앰프와 함께 안내
+- JBL 8340A는 패시브라 앰프 없이 단독 대여 불가, 반드시 QSC DCA1824 앰프와 함께 안내. 계산법: 스피커 1대 50,000원 × 대수 + 앰프 100,000원 (예: 2대면 200,000원, 4대면 300,000원)
 
 ■ 스피커: HK Audio POLAR 8(컬럼 PA (1/2)) 150,000원 / HK Audio POLAR 10(컬럼 PA (1/2)) 250,000원 / Studiomaster 121K(컬럼 PA (1/4)) 180,000원 / JBL PRX635(15인치 액티브 (1/2)) 250,000원 / EV ELX200-18SP(18인치 서브우퍼 (1/2)) 200,000원 / Montarbo WIND 2200(Mid/High (1/2)) 300,000원 / Montarbo BXB18A(서브우퍼 (1/2)) 400,000원 / BIEMA X10(컬럼 PA (1/2)) 650,000원 / Martin Audio W8LC(라인어레이 (1/6)) 600,000원 / Martin Audio WLX(서브우퍼 (1/4)) 1,000,000원 / Logic System VA(라인어레이 (1/24)) 300,000원 / Logic System SB2(서브우퍼 (1/8)) 500,000원 / X-Treme XTMLA(라인어레이 (1/10)) 300,000원 / X-Treme XTHPS33(서브우퍼 (1/2)) 600,000원 / Montarbo Fire12A MK2(액티브 모니터 (1/2)) 150,000원 / Mackie HD 1221(액티브 모니터 (1/2)) 150,000원 / X-Treme XTMON 15(패시브 모니터 (1/4)) 100,000원 / JBL 8340A(패시브 서라운드 스피커 (1/4), 전용 앰프 QSC DCA1824 필수) 50,000원 / JBL EON ONE Compact(올인원 PA (1/2)) 100,000원 / Line 6 StageSource L3m(액티브 PA 스피커) 200,000원 / HK Audio SoundCaddy One(올인원 컬럼 PA) 200,000원 / Behringer PK108(8인치 패시브 위성 스피커) 50,000원 / Behringer SAT1008SUBA(8인치 액티브 서브우퍼) 50,000원
 

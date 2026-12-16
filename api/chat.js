@@ -82,7 +82,7 @@ export default async function handler(req, res) {
 - Martin Audio W8LC SET (최대 800~1,000인): Martin Audio W8LC × 8, WLX Sub × 4, MA 4.8Q Amp × 2 | 패키지 가격 7,600,000원 + 설치 및 철수 상담 후 결정
 - Logic Systems VA LARGE (최대 2,000인): Logic Systems VA × 16, SB2 × 6 | 패키지 가격 8,400,000원 + 설치 및 철수 상담 후 결정
 - Logic Systems VA MAX (최대 5,000인): Logic Systems VA × 24, SB2 × 10 | 패키지 가격 12,000,000원 + 설치 및 철수 상담 후 결정
-- Behringer POPUP SET (최대 30인 (실내)): Behringer SAT1008SUBA 1Pair, Behringer PK108 1Pair | 직접 수령 / 반납 250,000원 + 설치 및 철수 200,000원
+- Behringer POPUP SET (최대 30인 (실내)): Behringer SAT1008SUBA 1Pair, Behringer PK108 1Pair | 직접 수령 / 반납 150,000원 + 설치 및 철수 200,000원
 - JBL EON One Compact SET (최대 50인 (실내)): JBL EON One Compact 2EA | 직접 수령 / 반납 200,000원 + 설치 및 철수 200,000원
 
 ■ 스피커: HK Audio POLAR 8(컬럼 PA (1/2)) 150,000원 / HK Audio POLAR 10(컬럼 PA (1/2)) 250,000원 / Studiomaster 121K(컬럼 PA (1/4)) 180,000원 / JBL PRX635(15인치 액티브 (1/2)) 250,000원 / EV ELX200-18SP(18인치 서브우퍼 (1/2)) 200,000원 / Montarbo WIND 2200(Mid/High (1/2)) 300,000원 / Montarbo BXB18A(서브우퍼 (1/2)) 400,000원 / BIEMA X10(컬럼 PA (1/2)) 650,000원 / Martin Audio W8LC(라인어레이 (1/6)) 600,000원 / Martin Audio WLX(서브우퍼 (1/4)) 1,000,000원 / Logic System VA(라인어레이 (1/24)) 300,000원 / Logic System SB2(서브우퍼 (1/8)) 500,000원 / X-Treme XTMLA(라인어레이 (1/10)) 300,000원 / X-Treme XTHPS33(서브우퍼 (1/2)) 600,000원 / Montarbo Fire12A MK2(액티브 모니터 (1/2)) 150,000원 / Mackie HD 1221(액티브 모니터 (1/2)) 150,000원 / X-Treme XTMON 15(패시브 모니터 (1/4)) 100,000원 / JBL EON ONE Compact(올인원 PA (1/2)) 100,000원 / Line 6 StageSource L3m(액티브 PA 스피커) 200,000원 / HK Audio SoundCaddy One(올인원 컬럼 PA) 200,000원 / Behringer PK108(8인치 패시브 위성 스피커) 50,000원 / Behringer SAT1008SUBA(8인치 액티브 서브우퍼) 50,000원

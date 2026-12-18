@@ -4,6 +4,7 @@ import { db, getFcmMessaging, getToken, onMessage, VAPID_KEY, auth, signInWithEm
 import { collection, onSnapshot, doc, updateDoc, addDoc, deleteDoc, setDoc, serverTimestamp, query, orderBy, limit } from 'firebase/firestore'
 import './index.css'
 import AgencyAdmin from './AgencyAdmin.jsx'
+import AdminInbox from './AdminInbox.jsx'
 import { AGENCY_DIRECTOR, AGENCY_ROLES } from './agencyConfig.js'
 import { ChannelBadge, PayBadge, QuickAdd, CalendarView, PaymentPanel, SyncTools, EditPanel, BulkAdd, NaverBlock, needsNaverBlock, BookingModal, Materials, conflictsOf, channelOf, categoryOf } from './BookingHub.jsx'
 import { CHANNELS, CATEGORIES } from './paymentConfig.js'
@@ -2398,7 +2399,7 @@ function VisitorStats() {
 }
 
 
-function Admin() {
+function Admin({ openReq }) {
   // 관리자 인증: Firebase 로그인 (데이터 접근은 Firestore 보안 규칙이 관리자 이메일만 허용)
   const [user, setUser] = useState(undefined) // undefined = 확인 중, null = 로그아웃
   const authed = !!user
@@ -2429,6 +2430,16 @@ function Admin() {
   const isFull = access === 'full'
   const [chatLogs, setChatLogs] = useState([])
   const [chatLoading, setChatLoading] = useState(false)
+  // 상단 새 문의 알림에서 항목을 누르면 그 문의를 바로 연다
+  const openedReq = useRef(0)
+  useEffect(() => {
+    if (!openReq || openedReq.current === openReq.n || access === 'checking') return
+    if (openReq.col === 'agency') { openedReq.current = openReq.n; setAdminTab('agency'); return }
+    if (!isFull || !requests.some(r => r.id === openReq.id)) return
+    openedReq.current = openReq.n
+    setAdminTab('requests')
+    setModalId(openReq.id)
+  }, [openReq, requests, access, isFull])
   const STATUS = ['신청', '확인중', '확정', '취소']
   const STATUS_COLOR = { '신청': '#1c1c1c', '확인중': '#6f6f6f', '확정': '#22c55e', '취소': '#ef4444' }
 
@@ -2991,6 +3002,9 @@ export default function App() {
   const [cartItems, setCartItems] = useState([])
   // 유튜브 인트로 팝업: 2026-10 리뉴얼에서 사용 중지 (다시 켜려면 false → () => !sessionStorage.getItem('introSeen'))
   const [showIntro, setShowIntro] = useState(false)
+  // 관리자 새 문의 알림에서 누른 항목 (관리 화면에서 바로 열기)
+  const [openReq, setOpenReq] = useState(null)
+  const openFromInbox = (col, id) => { setOpenReq({ col, id, n: Date.now() }); setPage('admin') }
 
   // 카테고리 카드 → rental 페이지로 이동 + 탭 선택
   const goToRental = (tab, cat) => {
@@ -3054,7 +3068,8 @@ export default function App() {
       {page === 'agency' && <Agency setPage={setPage} />}
       {page === 'quote' && <Quote setPage={setPage} />}
       {page === 'booking' && <Booking setPage={setPage} cartItems={cartItems} removeFromCart={removeFromCart} clearCart={clearCart} updateCartQty={updateCartQty} />}
-      {page === 'admin' && <Admin />}
+      {page === 'admin' && <Admin openReq={openReq} />}
+      <AdminInbox onOpen={openFromInbox} />
       <UpdateBanner />
       {/* 아래 버튼 묶음: 장바구니(렌탈 화면, 1개 이상일 때) + AI 상담을 한 줄로.
           예약 화면(견적 요약 바)과 관리자 화면에서는 숨김 */}

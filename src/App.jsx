@@ -373,15 +373,21 @@ function GearCard({ item, onBook, inCart }) {
 const PKG_CATS = ['전체', 'DJ PACKAGE', 'POPUP SET', 'PA SYSTEM', 'LINE ARRAY']
 const RENTAL_TABS = ['패키지', 'DJ 장비', '스피커', '마이크', '콘솔', '액세서리']
 
-function RentalGear({ setPage, addToCart, cartItems, clearCart, initialTab, initialCat }) {
-  const [catFilter, setCatFilter] = useState('전체')
+function RentalGear({ setPage, addToCart, cartItems, clearCart, initialTab, initialCat, onViewChange }) {
+  const [catFilter, setCatFilter] = useState(initialCat || '전체')
   const [selected, setSelected] = useState(null)
   const [tab, setTab] = useState(initialTab || '패키지')
+  // 보던 탭·분류를 앱에 알려서 저장 (새로고침해도 유지)
+  useEffect(() => { onViewChange && onViewChange(tab, catFilter) }, [tab, catFilter])  // eslint-disable-line react-hooks/exhaustive-deps
   const [confirmModal, setConfirmModal] = useState(null) // { msg, onOk }
   const showConfirm = (msg, onOk, okLabel = '확인', cancelLabel = '취소') => setConfirmModal({ msg, onOk, okLabel, cancelLabel })
 
   // initialTab이 바뀌면 (홈에서 다른 카테고리 카드 클릭 시) 탭 동기화
+  const viewMounted = useRef(false)
   useEffect(() => {
+    // 이 화면에서 탭을 바꿔 앱에 알린 경우(같은 값)는 다시 맞출 필요 없음 (처음 열 때는 분류 위치로 스크롤해야 해서 통과)
+    const first = !viewMounted.current; viewMounted.current = true
+    if (!first && initialTab === tab && (initialCat || '전체') === catFilter) return
     if (initialTab) {
       setTab(initialTab)
       setCatFilter(initialCat || '전체')
@@ -787,15 +793,15 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
   const [form, setForm] = useState(() => {
     const blank = { name: '', phone: '', startDate: '', endDate: '', type: '', gear: [], qty: {}, operator: 'no', install: false, staffCount: 0, rehearsal: false, rehearsalDate: '', note: '' }
     try {
-      const saved = JSON.parse(sessionStorage.getItem('bookingDraft') || 'null')
+      const saved = loadSaved(LS_BOOKING_DRAFT, CART_TTL) || JSON.parse(sessionStorage.getItem('bookingDraft') || 'null')
       return saved ? { ...blank, ...saved } : blank
     } catch (_) { return blank }
   })
   const [done, setDone] = useState(false)
   useEffect(() => {
     try {
-      if (done) sessionStorage.removeItem('bookingDraft')   // 접수 끝나면 임시 저장 지움
-      else sessionStorage.setItem('bookingDraft', JSON.stringify(form))
+      if (done) { sessionStorage.removeItem('bookingDraft'); removeLocal(LS_BOOKING_DRAFT) }   // 접수 끝나면 임시 저장 지움
+      else saveLocal(LS_BOOKING_DRAFT, form)   // 기기에 저장(7일): 앱을 닫았다 열거나 새로고침해도 적던 내용 유지
     } catch (_) {}
   }, [form, done])
   // 렌탈 화면으로 돌아가 장비·패키지 더 담기 (담은 장비와 적던 내용은 그대로)
@@ -1100,7 +1106,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
         }).catch(err => console.warn('알림 발송 실패 (무시됨):', err))
       } catch (_) {}
       clearCart && clearCart()
-      try { sessionStorage.removeItem('bookingDraft') } catch (_) {}
+      try { sessionStorage.removeItem('bookingDraft'); removeLocal(LS_BOOKING_DRAFT) } catch (_) {}
       setDone(true)
     } catch (e) {
       console.error('예약 저장 실패:', e)
@@ -3064,6 +3070,43 @@ function Nav({ page, setPage, cartCount = 0 }) {
   )
 }
 
+// ─── 화면·장바구니 저장 도우미 (기기 localStorage, 시간 지나면 버림) ───
+const PAGES = ['landing', 'rental', 'portfolio', 'booking', 'agency', 'quote', 'admin']
+const LS_LAST_PAGE = 'es_last_page'
+const LS_RENTAL_VIEW = 'es_rental_view'
+const LS_CART = 'es_cart'
+const LS_BOOKING_DRAFT = 'es_booking_draft'
+const LAST_PAGE_TTL = 3 * 60 * 60 * 1000      // 3시간
+const CART_TTL = 7 * 24 * 60 * 60 * 1000      // 7일
+function readPageFromUrl() {
+  try {
+    const p = new URLSearchParams(window.location.search).get('page')
+    return PAGES.includes(p) && p !== 'landing' ? p : null
+  } catch { return null }
+}
+function pageUrl(p) {
+  try {
+    const u = new URL(window.location.href)
+    if (p && p !== 'landing') u.searchParams.set('page', p)
+    else u.searchParams.delete('page')
+    return u.pathname + (u.search || '') + u.hash
+  } catch { return p && p !== 'landing' ? `/?page=${p}` : '/' }
+}
+function saveLocal(key, value) {
+  try { localStorage.setItem(key, JSON.stringify({ v: value, t: Date.now() })) } catch (_) {}
+}
+function removeLocal(key) {
+  try { localStorage.removeItem(key) } catch (_) {}
+}
+function loadSaved(key, ttl) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(key) || 'null')
+    if (!raw || typeof raw !== 'object' || !('v' in raw)) return null
+    if (ttl && Date.now() - (raw.t || 0) > ttl) { localStorage.removeItem(key); return null }
+    return raw.v
+  } catch { return null }
+}
+
 // ─── 앱 루트 ────────────────────────────────────────────
 // 새 버전 알림: 열어둔 창이 예전 화면을 계속 쓰지 않도록, 서버의 최신 버전과 비교해서 안내
 function UpdateBanner() {
@@ -3094,17 +3137,54 @@ function UpdateBanner() {
 }
 
 export default function App() {
-  // 주소에 ?page=rental 처럼 붙어 오면 그 화면부터 연다 (윅스 RENTAL GEAR 페이지 연결용)
+  // ─── 화면 상태 유지 ───
+  // 주소에 ?page=rental 처럼 붙어 오면 그 화면부터 연다 (윅스 RENTAL GEAR 페이지 연결용).
+  // 화면을 옮길 때마다 주소(?page=)와 방문 기록을 바꿔서, 새로고침·새 버전 새로고침·뒤로 가기에도 그 화면이 유지되게 함.
+  // 아이폰 홈 화면 앱은 오래 두면 처음 주소(/)로 다시 열릴 수 있어서, 마지막 화면을 기기에 같이 저장해 두고 3시간 안이면 이어서 연다.
   const [page, setPageRaw] = useState(() => {
-    try {
-      const p = new URLSearchParams(window.location.search).get('page')
-      return ['rental', 'portfolio', 'booking', 'agency', 'quote', 'admin'].includes(p) ? p : 'landing'
-    } catch { return 'landing' }
+    const fromUrl = readPageFromUrl()
+    if (fromUrl) return fromUrl
+    const last = loadSaved(LS_LAST_PAGE, LAST_PAGE_TTL)
+    return last && PAGES.includes(last) && last !== 'admin' ? last : 'landing'
   })
-  const setPage = (p) => { setPageRaw(p); window.scrollTo(0, 0) }
-  const [rentalTab, setRentalTab] = useState('패키지')
-  const [rentalCat, setRentalCat] = useState('전체')
-  const [cartItems, setCartItems] = useState([])
+  const pageRef = useRef(page)
+  useEffect(() => { pageRef.current = page; saveLocal(LS_LAST_PAGE, page) }, [page])
+  // 첫 화면의 기록을 주소에 맞춰 둠 (뒤로 가기 시작점)
+  useEffect(() => {
+    try { window.history.replaceState({ page: pageRef.current, idx: 0 }, '', pageUrl(pageRef.current)) } catch (_) {}
+    const onPop = (e) => {
+      const p = (e.state && e.state.page) || readPageFromUrl() || 'landing'
+      setPageRaw(p)
+      window.scrollTo(0, 0)
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+  const setPage = (p) => {
+    if (p !== pageRef.current) {
+      try {
+        const idx = ((window.history.state && window.history.state.idx) || 0) + 1
+        window.history.pushState({ page: p, idx }, '', pageUrl(p))
+      } catch (_) {}
+      pageRef.current = p
+    }
+    setPageRaw(p)
+    window.scrollTo(0, 0)
+  }
+  // 렌탈 화면 탭·분류도 기기에 저장 (새로고침해도 보던 탭 그대로)
+  const savedView = loadSaved(LS_RENTAL_VIEW, CART_TTL) || {}
+  const [rentalTab, setRentalTab] = useState(savedView.tab || '패키지')
+  const [rentalCat, setRentalCat] = useState(savedView.cat || '전체')
+  useEffect(() => { saveLocal(LS_RENTAL_VIEW, { tab: rentalTab, cat: rentalCat }) }, [rentalTab, rentalCat])
+  // 장바구니도 기기에 저장 (7일) — 앱을 닫았다 열거나 새 버전으로 새로고침해도 남아 있음
+  const [cartItems, setCartItems] = useState(() => {
+    const saved = loadSaved(LS_CART, CART_TTL)
+    return Array.isArray(saved) ? applyRequiredAddons(saved.filter(it => it && it.name)) : []
+  })
+  useEffect(() => {
+    if (cartItems.length) saveLocal(LS_CART, cartItems)
+    else removeLocal(LS_CART)
+  }, [cartItems])
   // 유튜브 인트로 팝업: 2026-10 리뉴얼에서 사용 중지 (다시 켜려면 false → () => !sessionStorage.getItem('introSeen'))
   const [showIntro, setShowIntro] = useState(false)
   // 관리자 새 문의 알림에서 누른 항목 (관리 화면에서 바로 열기)
@@ -3129,14 +3209,27 @@ export default function App() {
 
   // 뒤로가기 로직
   const goBack = () => {
+    // 앱 안에서 넘어온 화면이면 실제 뒤로 가기 (방문 기록과 맞게)
+    if (window.history.state && window.history.state.idx > 0) { window.history.back(); return }
     if (page === 'booking') setPage('rental')
     else if (page !== 'landing') setPage('landing')
   }
 
   // 스와이프 뒤로가기 (모바일)
-  const handleTouchStart = e => { window._swipeX = e.touches[0].clientX }
+  // 예전에는 화면 어디서든 오른쪽으로 80px만 밀어도 뒤로 가서, 가로로 넘기는 목록·사진을 밀다가 처음 화면으로 튕겼음.
+  // 이제는 화면 왼쪽 끝(24px 안)에서 시작해 옆으로 길게 민 경우만 뒤로 감.
+  // 사파리 브라우저에는 자체 뒤로 가기 밀기가 있어서, 홈 화면 앱(standalone)에서만 이 밀기를 씀
+  const isStandalone = (() => { try { return window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches } catch { return false } })()
+  const handleTouchStart = e => {
+    const t = e.touches[0]
+    window._swipe = isStandalone && t.clientX <= 24 ? { x: t.clientX, y: t.clientY } : null
+  }
   const handleTouchEnd = e => {
-    if (e.changedTouches[0].clientX - window._swipeX > 80) goBack()
+    const s0 = window._swipe; window._swipe = null
+    if (!s0) return
+    const t = e.changedTouches[0]
+    const dx = t.clientX - s0.x, dy = Math.abs(t.clientY - s0.y)
+    if (dx > 90 && dy < 50) goBack()
   }
 
   // 키보드 단축키: ESC 또는 Backspace (input 안에 있을 때는 제외)
@@ -3169,7 +3262,7 @@ export default function App() {
         </button>
       )}
       {page === 'landing' && <Landing setPage={setPage} goToRental={goToRental} />}
-      {page === 'rental' && <RentalGear setPage={setPage} addToCart={addToCart} cartItems={cartItems} clearCart={clearCart} initialTab={rentalTab} initialCat={rentalCat} />}
+      {page === 'rental' && <RentalGear setPage={setPage} addToCart={addToCart} cartItems={cartItems} clearCart={clearCart} initialTab={rentalTab} initialCat={rentalCat} onViewChange={(t, c) => { setRentalTab(t); setRentalCat(c) }} />}
       {page === 'portfolio' && <Portfolio setPage={setPage} />}
       {page === 'agency' && <Agency setPage={setPage} />}
       {page === 'quote' && <Quote setPage={setPage} />}

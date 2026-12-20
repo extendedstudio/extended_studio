@@ -6,6 +6,8 @@
 //   제외: 관리자가 직접 넣은 일정(manual), 네이버·카톡 등 다른 경로
 
 const COL = 'inquiry_archive'
+// 보관 글 형식 버전. 2: 오퍼레이터를 '필요함'일 때만 표시 (1에서는 '필요 없음'도 오퍼레이터로 잘못 표시)
+const FORMAT_V = 2
 const won = n => `${Number(n || 0).toLocaleString('ko-KR')}원`
 const line = (label, v) => (v === undefined || v === null || v === '' || v === false) ? null : `${label}: ${v}`
 
@@ -26,6 +28,7 @@ export function toArchive(col, id, r) {
     source: col, sourceId: id,
     createdAt: r.createdAt || '',
     archivedAt: new Date().toISOString(),
+    v: FORMAT_V,
     phone: r.phone || '', email: r.email || r.quote?.email || '',
   }
   if (col === 'agency_requests') {
@@ -58,7 +61,9 @@ export function toArchive(col, id, r) {
     ? r.items.map(i => `- ${i.name}${i.qty > 1 ? ` ×${i.qty}` : ''}${i.price ? ` (${won(i.price)})` : ''}`)
     : (r.gear || []).map(g => `- ${g}${r.qty?.[g] > 1 ? ` ×${r.qty[g]}` : ''}`)
   const services = [
-    r.operator && `오퍼레이터${r.operatorFee ? ` ${won(r.operatorFee)}` : ''}`,
+    // 앱 폼 값: 'no'(필요 없음, 기본) / 'yes'(필요함) / 'consult'(협의)
+    (r.operator === 'yes' || r.operator === true) && `오퍼레이터${r.operatorFee ? ` ${won(r.operatorFee)}` : ''}`,
+    r.operator === 'consult' && '오퍼레이터 협의',
     r.install && `설치·철수${r.installFee ? ` ${won(r.installFee)}` : ''}`,
     r.staffCount > 0 && `스텝 ${r.staffCount}명${r.staffFee ? ` ${won(r.staffFee)}` : ''}`,
     r.rehearsal && `리허설${r.rehearsalDate ? ` ${r.rehearsalDate}` : ''}${r.rehearsalFee ? ` ${won(r.rehearsalFee)}` : ''}`,
@@ -92,12 +97,18 @@ export async function syncArchive(db, { sinceIso = '' } = {}) {
   const existing = []
   for (let i = 0; i < refs.length; i += 300) existing.push(...await db.getAll(...refs.slice(i, i + 300)))
   const missing = cands.filter((_, i) => !existing[i].exists)
-  for (let i = 0; i < missing.length; i += 400) {
+  // 예전 형식(v 없음)으로 보관된 글은 원본이 남아 있으면 새 형식으로 다시 만듦 (보관 시각은 그대로)
+  const outdated = cands.map((x, i) => [x, existing[i]]).filter(([, e]) => e.exists && (e.data().v || 1) < FORMAT_V)
+  const writes = [
+    ...missing.map(x => [x, toArchive(x.col, x.id, x.data)]),
+    ...outdated.map(([x, e]) => [x, { ...toArchive(x.col, x.id, x.data), archivedAt: e.data().archivedAt || new Date().toISOString() }]),
+  ]
+  for (let i = 0; i < writes.length; i += 400) {
     const batch = db.batch()
-    for (const x of missing.slice(i, i + 400)) batch.set(db.collection(COL).doc(`${x.col}_${x.id}`), toArchive(x.col, x.id, x.data))
+    for (const [x, doc] of writes.slice(i, i + 400)) batch.set(db.collection(COL).doc(`${x.col}_${x.id}`), doc)
     await batch.commit()
   }
-  return { added: missing.length, liveIds }
+  return { added: missing.length, updated: outdated.length, liveIds }
 }
 
 export async function listArchive(db) {

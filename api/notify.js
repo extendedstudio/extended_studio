@@ -57,7 +57,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method Not Allowed' })
 
   try {
-    const { name = '', phone = '', date = '', dur = '', type = '', gear = [], note = '', kind = '', dateChanged = false } = req.body || {}
+    const { name = '', phone = '', date = '', dur = '', type = '', gear = [], qty = null, finalPrice = 0, note = '', kind = '', dateChanged = false } = req.body || {}
     const isAgency = kind === 'agency' || String(name).startsWith('[에이전시]')
     const NAVER_CAL = process.env.NAVER_PARTNER_CALENDAR_URL || 'https://partner.booking.naver.com/bizes/1047770/booking-calendar-view'
     const headline = kind === 'naver' ? `🟢 네이버 새 예약: ${name}`
@@ -72,13 +72,18 @@ export default async function handler(req, res) {
     const blockLine = (kind === 'edit' ? dateChanged : (!isAgency && kind !== 'quote' && !String(kind).startsWith('naver') && kind !== 'reminder')) && date ? `🔒 네이버에서 이 시간 막기: ${NAVER_CAL}` : null
 
     // 텔레그램 (웹 푸시와 별개로 항상 시도 — 실패해도 웹 푸시는 계속)
+    // 앱 장비 예약: 장비마다 수량을 붙이고 합계 금액도 보여 줌 (예: JBL 8340A ×2)
+    const isAppBooking = !kind && !isAgency
+    const gearText = (Array.isArray(gear) ? gear : []).map(g => (isAppBooking && qty && qty[g]) ? `${g} ×${qty[g]}` : g)
+    const priceLine = isAppBooking && Number(finalPrice) > 0 ? `💰 합계: ${Number(finalPrice).toLocaleString('ko-KR')}원 (VAT 별도)` : null
     const siteUrl = `https://${req.headers.host || 'extended-studio.vercel.app'}/?page=admin`
     const tgText = [
       headline,
       phone && `📞 ${phone}`,
       (date || dur) && `📅 ${[date, dur].filter(Boolean).join(' · ')}`,
       type && `행사: ${type}`,
-      gear && gear.length ? `${isAgency ? '인력' : kind === 'quote' ? '필요' : '장비'}: ${gear.slice(0, 6).join(', ')}${gear.length > 6 ? ` 외 ${gear.length - 6}` : ''}` : null,
+      gearText.length ? `${isAgency ? '인력' : kind === 'quote' ? '필요' : '장비'}: ${gearText.slice(0, 8).join(', ')}${gearText.length > 8 ? ` 외 ${gearText.length - 8}` : ''}` : null,
+      priceLine,
       note && (kind === 'edit' ? `바뀐 내용:\n${String(note).slice(0, 500)}` : `메모: ${String(note).slice(0, 300)}`),
       blockLine,
       '',

@@ -123,7 +123,7 @@ function PfModal({ item, onClose }) {
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-content" onClick={e => e.stopPropagation()} style={{ position: 'relative' }}>
         <button className="modal-close" onClick={onClose}>✕</button>
-        <img className="modal-img" src={item.img} alt={pfTitle(item)} referrerPolicy="no-referrer" />
+        <img className="modal-img" src={item.img} alt={pfTitle(item)} referrerPolicy="no-referrer" onError={hideBrokenImg} />
         <div className="modal-body">
           <h2 style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 32, letterSpacing: '.06em', marginBottom: 6 }}>{pfTitle(item)}</h2>
           <p style={{ color: '#1a1a1a', fontSize: 13 }}>{pfVenue(item)}</p>
@@ -149,7 +149,7 @@ function Portfolio({ setPage }) {
         <div className="pf-grid">
           {PF_SORTED.map((item, i) => (
             <div key={i} className="pf-card" onClick={() => setModal(item)}>
-              <img src={item.img} alt={pfTitle(item)} loading="lazy" referrerPolicy="no-referrer" />
+              <img src={item.img} alt={pfTitle(item)} loading="lazy" referrerPolicy="no-referrer" onError={hideBrokenImg} />
               <div className="pf-overlay">
                 <h3 className="pf-title">{pfTitle(item)}</h3>
                 <p className="pf-venue">{pfVenue(item)}</p>
@@ -653,9 +653,44 @@ function buildGearGroups(d) {
 
 const GEAR_GROUPS = buildGearGroups(data)
 
+// 사진을 못 불러오면 깨진 그림 아이콘과 대체 글씨(제목)가 카드 위에 겹쳐 보이지 않게 숨김
+const hideBrokenImg = e => { e.currentTarget.style.visibility = 'hidden' }
 const won = n => n.toLocaleString('ko-KR') + '원'
 const getPrice = name => GEAR_GROUPS.flatMap(g => g.items).find(i => i.name === name)?.price || 0
 const getGearMeta = name => GEAR_GROUPS.flatMap(g => g.items).find(i => i.name === name) || null
+
+// ─── 같이 나가야 하는 장비 (필수 동반) ───────────────────
+// JBL 8340A는 패시브라 전용 앰프 QSC DCA1824 없이는 못 나감. 1대든 4대든 앰프 반드시 포함 (준, 2026-12-20)
+// 앰프 1대 = 8340A 최대 4대 (4채널, 채널당 1대)
+const REQUIRED_ADDONS = {
+  'JBL 8340A': { name: 'QSC DCA1824', per: 4 },
+}
+const addonMeta = name => [...(data.accessories || []), ...(data.amps || [])].find(g => g.name === name) || null
+const isLockedAddon = item => !!item?.requiredBy
+// 목록에 필수 동반 장비를 붙여서 돌려줌 (부모 바로 뒤에, requiredBy 표시, 수량은 부모 대수에 맞춰 고정)
+// 부모가 빠지면 자동으로 붙었던 장비도 빠짐. 부모가 있는 동안 앰프를 빼거나 수량을 줄여도 다시 맞춰짐
+function applyRequiredAddons(items) {
+  const need = {}
+  items.forEach(it => {
+    const rule = REQUIRED_ADDONS[it.name]
+    if (!rule) return
+    const q = Math.max(1, Math.ceil((it.qty || 1) / rule.per))
+    need[rule.name] = { qty: (need[rule.name]?.qty || 0) + q, by: it.name }
+  })
+  let out = items.filter(it => !(it.requiredBy && !need[it.name]))
+  Object.entries(need).forEach(([name, { qty, by }]) => {
+    const i = out.findIndex(it => it.name === name)
+    if (i >= 0) {
+      out[i] = { ...out[i], qty, requiredBy: by }
+    } else {
+      const meta = addonMeta(name)
+      const item = { ...(meta || {}), name, price: meta?.price || 0, img: meta?.img, qty, requiredBy: by }
+      const pi = out.findIndex(it => it.name === by)
+      out = [...out.slice(0, pi + 1), item, ...out.slice(pi + 1)]
+    }
+  })
+  return out
+}
 
 // 시작일~종료일 → 총 일수 (당일 = 1일, 1박2일 = 2일)
 function calcDays(startStr, endStr) {
@@ -873,15 +908,27 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
   }, [cartItems])
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
-  const toggleGear = g => setForm(f => {
-    const has = f.gear.includes(g)
-    if (has) {
-      const q = { ...f.qty }; delete q[g]
-      return { ...f, gear: f.gear.filter(x => x !== g), qty: q }
-    }
-    return { ...f, gear: [...f.gear, g], qty: { ...f.qty, [g]: 1 } }
-  })
+  const toggleGear = g => {
+    // 필수 동반 장비(8340A 전용 앰프)는 8340A가 있는 동안 못 뺌
+    if (selectedItems.some(it => it.name === g && isLockedAddon(it))) return
+    // 장바구니에서 온 장비를 끄면 장바구니에서도 뺌 (안 빼면 합계에 계속 남음)
+    if (form.gear.includes(g) && cartItems.some(c => c.name === g)) { removeCartItem(g); return }
+    setForm(f => {
+      const has = f.gear.includes(g)
+      if (has) {
+        const q = { ...f.qty }; delete q[g]
+        return { ...f, gear: f.gear.filter(x => x !== g), qty: q }
+      }
+      return { ...f, gear: [...f.gear, g], qty: { ...f.qty, [g]: 1 } }
+    })
+  }
   const setQty = (name, n) => setForm(f => ({ ...f, qty: { ...f.qty, [name]: Math.max(1, Math.min(99, n)) } }))
+  // 수량 바꾸기: 장바구니 장비면 장바구니 수량도 같이 (합계는 장바구니 수량을 따라감)
+  const changeQty = (name, n) => {
+    const v = Math.max(1, Math.min(99, n))
+    if (cartItems.some(c => c.name === name)) updateCartQty(name, v)
+    setQty(name, v)
+  }
 
   // 선택한 장비 명세 (form.gear + 카트의 커스텀 아이템 + 수량)
   const selectedItems = (() => {
@@ -900,8 +947,10 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
         items.push({ name: c.name, price: c.price || 0, img: c.img, qty: c.qty || form.qty[c.name] || 1 })
       }
     })
-    return items
+    // 8340A가 있으면 전용 앰프(QSC DCA1824)를 반드시 포함
+    return applyRequiredAddons(items)
   })()
+  const qtyOf = name => selectedItems.find(i => i.name === name)?.qty || form.qty[name] || 1
 
   const subtotal = selectedItems.reduce((s, i) => s + (i.price || 0) * (i.qty || 1), 0)
   const days = calcDays(form.startDate, form.endDate)
@@ -965,6 +1014,10 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
     return true
   }
 
+  // 저장·알림용 장비 목록과 수량은 합계를 계산한 목록(selectedItems)에서 그대로 가져옴
+  const savedGear = selectedItems.map(i => i.name)
+  const savedQty = Object.fromEntries(selectedItems.map(i => [i.name, i.qty || 1]))
+
   const submit = async () => {
     if (jumpToMissing()) return
     try {
@@ -977,8 +1030,9 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
         dur: formatDuration(days),  // 호환성
         days,
         type: form.type,
-        gear: form.gear,
-        qty: form.qty,
+        gear: savedGear,
+        qty: savedQty,
+        items: selectedItems.map(i => ({ name: i.name, price: i.price || 0, qty: i.qty || 1, ...(i.requiredBy ? { requiredBy: i.requiredBy } : {}) })),
         operator: effectiveOperator,
         operatorRecommended,
         operatorFee,
@@ -1014,8 +1068,8 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
             date: form.startDate,
             dur: formatDuration(days),
             type: form.type,
-            gear: form.gear,
-            qty: form.qty,
+            gear: savedGear,
+            qty: savedQty,
             operator: form.operator,
             note: form.note,
             finalPrice,
@@ -1343,7 +1397,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                 <span style={{
                   marginLeft: 'auto', fontSize: 10, letterSpacing: '.15em',
                   padding: '4px 10px', borderRadius: 4,
-                  background: 'var(--accent)', color: '#111111', fontWeight: 700
+                  background: 'var(--accent)', color: '#ffffff', fontWeight: 700
                 }}>
                   {Math.round(discount.rate * 100)}% OFF
                 </span>
@@ -1366,6 +1420,11 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                 <div className="quote-sheet-sum">
                   <span className="quote-sheet-label">견적 요약 · {selectedItems.length}개 장비{form.startDate && form.endDate ? ` · ${formatDuration(days)}` : ''}</span>
                   {subtotal > 0 && <span className="quote-sheet-total">{won(finalPrice)}</span>}
+                  {subtotal > 0 && !quoteOpen && (
+                    discount.rate > 0
+                      ? <span className="quote-sheet-disc">장기 렌탈 {Math.round(discount.rate * 100)}% 할인 적용 · −{won(discountAmount)}</span>
+                      : <span className="quote-sheet-disc muted">3박 4일 이상 대여시 20% · 10박 11일 이상 50% · 최대 80% 할인</span>
+                  )}
                 </div>
                 <div className="quote-sheet-actions">
                   {quoteOpen && (
@@ -1391,21 +1450,30 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                   }}>
                     <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {item.name}
+                      {isLockedAddon(item) && <span style={{ display: 'block', fontSize: 10, color: '#d0021b', fontWeight: 700 }}>{item.requiredBy} 전용 앰프 · 필수 포함</span>}
                     </span>
+                    {isLockedAddon(item) ? (
+                      <span style={{ fontSize: 13, fontWeight: 700, color: '#555555', flexShrink: 0, minWidth: 16, textAlign: 'center' }}>{item.qty || 1}대</span>
+                    ) : (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                      <button onClick={() => updateCartQty(item.name, (item.qty||1) - 1)}
+                      <button onClick={() => changeQty(item.name, (item.qty||1) - 1)}
                         style={{ background: 'transparent', border: '1px solid #e4e4e2', color: '#1a1a1a', width: 32, height: 32, borderRadius: '50%', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}>−</button>
                       <span style={{ fontSize: 13, fontWeight: 700, color: (item.qty||1) > 1 ? 'var(--accent)' : '#555555', minWidth: 16, textAlign: 'center' }}>{item.qty || 1}</span>
-                      <button onClick={() => updateCartQty(item.name, (item.qty||1) + 1)}
+                      <button onClick={() => changeQty(item.name, (item.qty||1) + 1)}
                         style={{ background: 'transparent', border: '1px solid #e4e4e2', color: '#1a1a1a', width: 32, height: 32, borderRadius: '50%', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}>+</button>
                     </div>
+                    )}
                     <span style={{ color: '#1a1a1a', flexShrink: 0, minWidth: 60, textAlign: 'right' }}>
                       {item.price > 0 ? won(item.price * (item.qty || 1)) : '견적'}
                     </span>
+                    {isLockedAddon(item) ? (
+                      <span style={{ width: 23, flexShrink: 0 }} aria-hidden="true" />
+                    ) : (
                     <button type="button" onClick={(e) => { e.stopPropagation(); removeCartItem(item.name) }}
                       style={{ background: 'transparent', border: 'none', color: '#1a1a1a', cursor: 'pointer', padding: '2px 4px', fontSize: 15, lineHeight: 1, flexShrink: 0 }}
                       onMouseEnter={(e) => { e.currentTarget.style.color = '#ef4444' }}
                       onMouseLeave={(e) => { e.currentTarget.style.color = '#6f6f6f' }}>×</button>
+                    )}
                   </div>
                 ))}
               </div>
@@ -1509,8 +1577,9 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                   <div style={{ fontSize: 11, letterSpacing: '.2em', color: 'var(--accent)', marginBottom: 12, fontWeight: 700 }}>{group.label}</div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px,1fr))', gap: 12 }}>
                     {group.items.map(({name, price, img}) => {
-                      const on = form.gear.includes(name)
-                      const qty = form.qty[name] || 1
+                      const lockedAddon = selectedItems.find(it => it.name === name && isLockedAddon(it))
+                      const on = form.gear.includes(name) || !!lockedAddon
+                      const qty = qtyOf(name)
                       const needsOp = recommendsOperator(name)
                       return (
                         <div key={name}
@@ -1519,7 +1588,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                             border: `1px solid ${on ? 'var(--accent)' : '#e4e4e2'}`,
                             borderRadius: 10,
                             overflow: 'hidden',
-                            cursor: 'pointer',
+                            cursor: lockedAddon ? 'default' : 'pointer',
                             transition: 'all .15s ease',
                             display: 'flex',
                             flexDirection: 'column',
@@ -1543,19 +1612,20 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                             {needsOp && (
                               <div style={{
                                 position: 'absolute', top: 8, left: 8,
-                                background: 'rgba(var(--accent-rgb),0.95)', color: '#111111',
+                                background: 'rgba(var(--accent-rgb),0.95)', color: '#ffffff',
                                 fontSize: 9, letterSpacing: '.1em', fontWeight: 700,
                                 padding: '3px 7px', borderRadius: 3
                               }}>OPERATOR 추천</div>
                             )}
-                            {/* 선택 뱃지 */}
-                            <div style={{
+                            {/* 선택 체크박스 (흰 박스, 선택하면 ✓) */}
+                            <div aria-hidden="true" style={{
                               position: 'absolute', top: 8, right: 8,
-                              width: 24, height: 24, borderRadius: '50%',
-                              background: on ? 'var(--accent)' : 'rgba(0,0,0,0.6)',
-                              border: `2px solid ${on ? 'var(--accent)' : '#e4e4e2'}`,
+                              width: 24, height: 24, borderRadius: 5,
+                              background: '#ffffff',
+                              border: `2px solid ${on ? '#111111' : '#c8c8c6'}`,
+                              boxShadow: '0 1px 4px rgba(0,0,0,0.25)',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              fontSize: 13, color: on ? '#111111' : '#555555', fontWeight: 700,
+                              fontSize: 15, lineHeight: 1, color: '#111111', fontWeight: 900,
                             }}>{on ? '✓' : ''}</div>
                           </div>
 
@@ -1571,8 +1641,14 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                               <div style={{ fontSize: 13, color: 'var(--accent)', fontWeight: 700 }}>{won(price)} <span style={{ fontSize: 10, color: '#1a1a1a', fontWeight: 400 }}>/일</span></div>
                             )}
 
+                            {/* 8340A 전용 앰프: 자동 포함, 못 뺌 */}
+                            {lockedAddon && (
+                              <div style={{ marginTop: 6, padding: '6px 4px', borderTop: '1px solid #e4e4e2', fontSize: 11, color: '#d0021b', fontWeight: 700 }}>
+                                {lockedAddon.requiredBy} 전용 · 필수 포함 {lockedAddon.qty}대
+                              </div>
+                            )}
                             {/* 수량 컨트롤 (선택된 경우만) */}
-                            {on && (
+                            {on && !lockedAddon && (
                               <div
                                 onClick={e => e.stopPropagation()}
                                 style={{
@@ -1582,7 +1658,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                                 }}>
                                 <span style={{ fontSize: 10, color: '#1a1a1a', letterSpacing: '.1em' }}>수량</span>
                                 <button type="button"
-                                  onClick={() => setQty(name, qty - 1)}
+                                  onClick={() => changeQty(name, qty - 1)}
                                   disabled={qty <= 1}
                                   style={{
                                     width: 28, height: 28, borderRadius: 4,
@@ -1597,7 +1673,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                                   color: '#111111', minWidth: 28, textAlign: 'center'
                                 }}>{qty}</span>
                                 <button type="button"
-                                  onClick={() => setQty(name, qty + 1)}
+                                  onClick={() => changeQty(name, qty + 1)}
                                   style={{
                                     width: 28, height: 28, borderRadius: 4,
                                     background: '#f4f4f3', border: '1px solid #e4e4e2', color: '#111111',
@@ -1715,7 +1791,7 @@ function Landing({ setPage, goToRental }) {
         <div className="wk-grid wk-grid-pf">
           {pf.slice(0, 15).map((p, i) => (
             <figure className="wk-tile" key={i} onClick={() => setPage('portfolio')}>
-              <div className="wk-tile-img">{p.img && <img src={p.img} alt={pfTitle(p) || ''} loading="lazy" referrerPolicy="no-referrer" />}</div>
+              <div className="wk-tile-img">{p.img && <img src={p.img} alt={pfTitle(p) || ''} loading="lazy" referrerPolicy="no-referrer" onError={hideBrokenImg} />}</div>
               <figcaption><b>{pfTitle(p)}</b><span>{pfVenue(p)}</span></figcaption>
             </figure>
           ))}
@@ -2814,7 +2890,7 @@ function Admin({ openReq }) {
                       {r.type && <div style={{ fontSize: 13, marginBottom: 8 }}>행사유형: <span style={{ color: 'var(--accent)' }}>{r.type}</span></div>}
                       {r.gear?.length > 0 && (
                         <div style={{ fontSize: 13, marginBottom: 8 }}>
-                          관심 장비: <span style={{ color: '#1a1a1a' }}>{r.gear.join(', ')}</span>
+                          관심 장비: <span style={{ color: '#1a1a1a' }}>{r.gear.map(g => r.qty?.[g] > 1 ? `${g} ×${r.qty[g]}` : g).join(', ')}</span>
                         </div>
                       )}
                       {r.subtotal > 0 && (
@@ -3013,11 +3089,12 @@ export default function App() {
     setPage('rental')
   }
 
-  const addToCart = (item) => setCartItems(prev =>
+  // 필수 동반 장비(8340A → QSC 앰프)는 applyRequiredAddons가 항상 맞춰 줌
+  const addToCart = (item) => setCartItems(prev => applyRequiredAddons(
     prev.some(p => p.name === item.name) ? prev : [...prev, { ...item, qty: item.qty || 1 }]
-  )
-  const removeFromCart = (name) => setCartItems(prev => prev.filter(p => p.name !== name))
-  const updateCartQty = (name, qty) => setCartItems(prev => prev.map(p => p.name === name ? { ...p, qty: Math.max(1, qty) } : p))
+  ))
+  const removeFromCart = (name) => setCartItems(prev => applyRequiredAddons(prev.filter(p => p.name !== name)))
+  const updateCartQty = (name, qty) => setCartItems(prev => applyRequiredAddons(prev.map(p => p.name === name ? { ...p, qty: Math.max(1, qty) } : p)))
   const clearCart = () => setCartItems([])
   const closeIntro = () => { sessionStorage.setItem('introSeen', '1'); setShowIntro(false) }
 

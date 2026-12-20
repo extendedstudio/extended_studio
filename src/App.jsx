@@ -1013,6 +1013,125 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
   const rehearsalFee = form.rehearsal ? Math.round(subtotal * 0.5) : 0
   const finalPrice = grossTotal - discountAmount + operatorFee + serviceBundleFee + installFee + staffFee + rehearsalFee
 
+  // 관심 장비 카드: 담은 장비(위, 크게)와 아직 안 담은 장비(아래, 작게)에서 같이 씀
+  const isGearOn = (name) => form.gear.includes(name) || selectedItems.some(it => it.name === name && isLockedAddon(it))
+  const selectedGearMeta = selectedItems.map(it => getGearMeta(it.name)).filter(Boolean)
+  const renderGearCard = ({name, price, img}, compact) => {
+                      const lockedAddon = selectedItems.find(it => it.name === name && isLockedAddon(it))
+    const on = form.gear.includes(name) || !!lockedAddon
+    const qty = qtyOf(name)
+    const needsOp = recommendsOperator(name)
+    return (
+      <div key={name}
+        style={{
+          background: on ? 'rgba(var(--accent-rgb),0.08)' : '#f4f4f3',
+          border: `1px solid ${on ? 'var(--accent)' : '#e4e4e2'}`,
+          borderRadius: 10,
+          overflow: 'hidden',
+          cursor: lockedAddon ? 'default' : 'pointer',
+          transition: 'all .15s ease',
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+        onClick={() => toggleGear(name)}
+      >
+        {/* 이미지 영역 */}
+        <div style={{
+          position: 'relative', width: '100%', aspectRatio: compact ? '1.25 / 1' : '1.3 / 1',
+          background: '#ffffff',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          overflow: 'hidden'
+        }}>
+          {img ? (
+            <img src={img} alt={name} loading="lazy"
+              style={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'center' }} />
+          ) : (
+            <div style={{ fontSize: 32, color: '#111111' }}>♪</div>
+          )}
+          {/* 오퍼레이터 추천 배지 */}
+          {needsOp && (
+            <div style={{
+              position: 'absolute', top: 8, left: 8,
+              background: 'rgba(var(--accent-rgb),0.95)', color: '#ffffff',
+              fontSize: compact ? 8 : 9, letterSpacing: '.05em', fontWeight: 700,
+              padding: compact ? '2px 4px' : '3px 7px', borderRadius: 3
+            }}>OPERATOR 추천</div>
+          )}
+          {/* 선택 체크박스 (흰 박스, 선택하면 ✓) */}
+          <div aria-hidden="true" style={{
+            position: 'absolute', top: 8, right: 8,
+            width: compact ? 20 : 24, height: compact ? 20 : 24, borderRadius: 5,
+            background: '#ffffff',
+            border: `2px solid ${on ? '#111111' : '#c8c8c6'}`,
+            boxShadow: '0 1px 4px rgba(0,0,0,0.25)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: 15, lineHeight: 1, color: '#111111', fontWeight: 900,
+          }}>{on ? '✓' : ''}</div>
+        </div>
+
+        {/* 본문 */}
+        <div style={{ padding: compact ? '7px 8px' : '10px 12px', display: 'flex', flexDirection: 'column', gap: compact ? 3 : 6 }}>
+          <div style={{
+            fontSize: compact ? 11 : 13, color: '#111111', fontWeight: 600,
+            lineHeight: 1.3, minHeight: compact ? 28 : 34,
+            display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
+            overflow: 'hidden'
+          }}>{name}</div>
+          {price > 0 && (
+            <div style={{ fontSize: compact ? 11 : 13, color: 'var(--accent)', fontWeight: 700 }}>{won(price)} <span style={{ fontSize: 10, color: '#1a1a1a', fontWeight: 400 }}>/일</span></div>
+          )}
+
+          {/* 8340A 전용 앰프: 자동 포함, 못 뺌 */}
+          {lockedAddon && (
+            <div style={{ marginTop: 6, padding: '6px 4px', borderTop: '1px solid #e4e4e2', fontSize: 11, color: '#d0021b', fontWeight: 700 }}>
+              {lockedAddon.requiredBy} 전용 · 필수 포함 {lockedAddon.qty}대
+            </div>
+          )}
+          {/* 수량 컨트롤 (선택된 경우만) */}
+          {on && !lockedAddon && (
+            <div
+              onClick={e => e.stopPropagation()}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 10,
+                marginTop: 6, padding: '6px 4px',
+                borderTop: '1px solid #e4e4e2'
+              }}>
+              <span style={{ fontSize: 10, color: '#1a1a1a', letterSpacing: '.1em' }}>수량</span>
+              <button type="button"
+                onClick={() => changeQty(name, qty - 1)}
+                disabled={qty <= 1}
+                style={{
+                  width: 28, height: 28, borderRadius: 4,
+                  background: qty <= 1 ? '#f4f4f3' : '#f4f4f3',
+                  border: '1px solid #e4e4e2', color: qty <= 1 ? '#2b2b2b' : '#fff',
+                  cursor: qty <= 1 ? 'not-allowed' : 'pointer',
+                  fontSize: 16, lineHeight: 1, fontWeight: 700,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center'
+                }}>−</button>
+              <span style={{
+                fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 20,
+                color: '#111111', minWidth: 28, textAlign: 'center'
+              }}>{qty}</span>
+              <button type="button"
+                onClick={() => changeQty(name, qty + 1)}
+                style={{
+                  width: 28, height: 28, borderRadius: 4,
+                  background: '#f4f4f3', border: '1px solid #e4e4e2', color: '#111111',
+                  cursor: 'pointer', fontSize: 16, lineHeight: 1, fontWeight: 700,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center'
+                }}>+</button>
+              {price > 0 && (
+                <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--accent)', fontWeight: 700 }}>
+                  = {won(price * qty)}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    )
+  }
+
   const removeCartItem = (name) => {
     removeFromCart(name)
     setForm(f => ({ ...f, gear: f.gear.filter(g => g !== name) }))
@@ -1606,125 +1725,24 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
           {/* 장비 선택 */}
           <div>
             <label style={{ fontSize: 11, letterSpacing: '.12em', color: '#1a1a1a', display: 'block', marginBottom: 14 }}>관심 장비 선택 <span style={{ color: '#1a1a1a', fontSize: 10 }}>· 클릭해서 추가, 수량 조절 가능</span></label>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
-              {GEAR_GROUPS.map(group => (
+            {/* 담은 장비는 위에 한데 모아 크게 (체크 표시) */}
+            {selectedGearMeta.length > 0 && (
+              <div className="gear-picked">
+                <div className="gear-picked-head">✓ 담은 장비 · {selectedGearMeta.length}개</div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px,1fr))', gap: 12 }}>
+                  {selectedGearMeta.map(it => renderGearCard(it, false))}
+                </div>
+              </div>
+            )}
+            {selectedGearMeta.length > 0 && (
+              <div style={{ fontSize: 11, letterSpacing: '.12em', color: '#555', margin: '26px 0 12px', fontWeight: 600 }}>더 담을 수 있는 장비</div>
+            )}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+              {GEAR_GROUPS.filter(group => group.items.some(it => !isGearOn(it.name))).map(group => (
                 <div key={group.label}>
-                  <div style={{ fontSize: 11, letterSpacing: '.2em', color: 'var(--accent)', marginBottom: 12, fontWeight: 700 }}>{group.label}</div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px,1fr))', gap: 12 }}>
-                    {group.items.map(({name, price, img}) => {
-                      const lockedAddon = selectedItems.find(it => it.name === name && isLockedAddon(it))
-                      const on = form.gear.includes(name) || !!lockedAddon
-                      const qty = qtyOf(name)
-                      const needsOp = recommendsOperator(name)
-                      return (
-                        <div key={name}
-                          style={{
-                            background: on ? 'rgba(var(--accent-rgb),0.08)' : '#f4f4f3',
-                            border: `1px solid ${on ? 'var(--accent)' : '#e4e4e2'}`,
-                            borderRadius: 10,
-                            overflow: 'hidden',
-                            cursor: lockedAddon ? 'default' : 'pointer',
-                            transition: 'all .15s ease',
-                            display: 'flex',
-                            flexDirection: 'column',
-                          }}
-                          onClick={() => toggleGear(name)}
-                        >
-                          {/* 이미지 영역 */}
-                          <div style={{
-                            position: 'relative', width: '100%', aspectRatio: '1.3 / 1',
-                            background: '#ffffff',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            overflow: 'hidden'
-                          }}>
-                            {img ? (
-                              <img src={img} alt={name} loading="lazy"
-                                style={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'center' }} />
-                            ) : (
-                              <div style={{ fontSize: 32, color: '#111111' }}>♪</div>
-                            )}
-                            {/* 오퍼레이터 추천 배지 */}
-                            {needsOp && (
-                              <div style={{
-                                position: 'absolute', top: 8, left: 8,
-                                background: 'rgba(var(--accent-rgb),0.95)', color: '#ffffff',
-                                fontSize: 9, letterSpacing: '.1em', fontWeight: 700,
-                                padding: '3px 7px', borderRadius: 3
-                              }}>OPERATOR 추천</div>
-                            )}
-                            {/* 선택 체크박스 (흰 박스, 선택하면 ✓) */}
-                            <div aria-hidden="true" style={{
-                              position: 'absolute', top: 8, right: 8,
-                              width: 24, height: 24, borderRadius: 5,
-                              background: '#ffffff',
-                              border: `2px solid ${on ? '#111111' : '#c8c8c6'}`,
-                              boxShadow: '0 1px 4px rgba(0,0,0,0.25)',
-                              display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              fontSize: 15, lineHeight: 1, color: '#111111', fontWeight: 900,
-                            }}>{on ? '✓' : ''}</div>
-                          </div>
-
-                          {/* 본문 */}
-                          <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                            <div style={{
-                              fontSize: 13, color: '#111111', fontWeight: 600,
-                              lineHeight: 1.3, minHeight: 34,
-                              display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
-                              overflow: 'hidden'
-                            }}>{name}</div>
-                            {price > 0 && (
-                              <div style={{ fontSize: 13, color: 'var(--accent)', fontWeight: 700 }}>{won(price)} <span style={{ fontSize: 10, color: '#1a1a1a', fontWeight: 400 }}>/일</span></div>
-                            )}
-
-                            {/* 8340A 전용 앰프: 자동 포함, 못 뺌 */}
-                            {lockedAddon && (
-                              <div style={{ marginTop: 6, padding: '6px 4px', borderTop: '1px solid #e4e4e2', fontSize: 11, color: '#d0021b', fontWeight: 700 }}>
-                                {lockedAddon.requiredBy} 전용 · 필수 포함 {lockedAddon.qty}대
-                              </div>
-                            )}
-                            {/* 수량 컨트롤 (선택된 경우만) */}
-                            {on && !lockedAddon && (
-                              <div
-                                onClick={e => e.stopPropagation()}
-                                style={{
-                                  display: 'flex', alignItems: 'center', gap: 10,
-                                  marginTop: 6, padding: '6px 4px',
-                                  borderTop: '1px solid #e4e4e2'
-                                }}>
-                                <span style={{ fontSize: 10, color: '#1a1a1a', letterSpacing: '.1em' }}>수량</span>
-                                <button type="button"
-                                  onClick={() => changeQty(name, qty - 1)}
-                                  disabled={qty <= 1}
-                                  style={{
-                                    width: 28, height: 28, borderRadius: 4,
-                                    background: qty <= 1 ? '#f4f4f3' : '#f4f4f3',
-                                    border: '1px solid #e4e4e2', color: qty <= 1 ? '#2b2b2b' : '#fff',
-                                    cursor: qty <= 1 ? 'not-allowed' : 'pointer',
-                                    fontSize: 16, lineHeight: 1, fontWeight: 700,
-                                    display: 'flex', alignItems: 'center', justifyContent: 'center'
-                                  }}>−</button>
-                                <span style={{
-                                  fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 20,
-                                  color: '#111111', minWidth: 28, textAlign: 'center'
-                                }}>{qty}</span>
-                                <button type="button"
-                                  onClick={() => changeQty(name, qty + 1)}
-                                  style={{
-                                    width: 28, height: 28, borderRadius: 4,
-                                    background: '#f4f4f3', border: '1px solid #e4e4e2', color: '#111111',
-                                    cursor: 'pointer', fontSize: 16, lineHeight: 1, fontWeight: 700,
-                                    display: 'flex', alignItems: 'center', justifyContent: 'center'
-                                  }}>+</button>
-                                {price > 0 && (
-                                  <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--accent)', fontWeight: 700 }}>
-                                    = {won(price * qty)}
-                                  </span>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      )
+                  <div style={{ fontSize: 10, letterSpacing: '.2em', color: 'var(--accent)', marginBottom: 8, fontWeight: 700 }}>{group.label}</div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(104px,1fr))', gap: 8 }}>
+                    {group.items.filter(it => !isGearOn(it.name)).map(it => renderGearCard(it, true))}
                     })}
                   </div>
                 </div>

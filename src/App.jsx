@@ -123,7 +123,7 @@ function PfModal({ item, onClose }) {
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-content" onClick={e => e.stopPropagation()} style={{ position: 'relative' }}>
         <button className="modal-close" onClick={onClose}>✕</button>
-        <img className="modal-img" src={item.img} alt={pfTitle(item)} referrerPolicy="no-referrer" />
+        <img className="modal-img" src={item.img} alt={pfTitle(item)} referrerPolicy="no-referrer" onError={hideBrokenImg} />
         <div className="modal-body">
           <h2 style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 32, letterSpacing: '.06em', marginBottom: 6 }}>{pfTitle(item)}</h2>
           <p style={{ color: '#1a1a1a', fontSize: 13 }}>{pfVenue(item)}</p>
@@ -149,7 +149,7 @@ function Portfolio({ setPage }) {
         <div className="pf-grid">
           {PF_SORTED.map((item, i) => (
             <div key={i} className="pf-card" onClick={() => setModal(item)}>
-              <img src={item.img} alt={pfTitle(item)} loading="lazy" referrerPolicy="no-referrer" />
+              <img src={item.img} alt={pfTitle(item)} loading="lazy" referrerPolicy="no-referrer" onError={hideBrokenImg} />
               <div className="pf-overlay">
                 <h3 className="pf-title">{pfTitle(item)}</h3>
                 <p className="pf-venue">{pfVenue(item)}</p>
@@ -653,6 +653,8 @@ function buildGearGroups(d) {
 
 const GEAR_GROUPS = buildGearGroups(data)
 
+// 사진을 못 불러오면 깨진 그림 아이콘과 대체 글씨(제목)가 카드 위에 겹쳐 보이지 않게 숨김
+const hideBrokenImg = e => { e.currentTarget.style.visibility = 'hidden' }
 const won = n => n.toLocaleString('ko-KR') + '원'
 const getPrice = name => GEAR_GROUPS.flatMap(g => g.items).find(i => i.name === name)?.price || 0
 const getGearMeta = name => GEAR_GROUPS.flatMap(g => g.items).find(i => i.name === name) || null
@@ -1789,7 +1791,7 @@ function Landing({ setPage, goToRental }) {
         <div className="wk-grid wk-grid-pf">
           {pf.slice(0, 15).map((p, i) => (
             <figure className="wk-tile" key={i} onClick={() => setPage('portfolio')}>
-              <div className="wk-tile-img">{p.img && <img src={p.img} alt={pfTitle(p) || ''} loading="lazy" referrerPolicy="no-referrer" />}</div>
+              <div className="wk-tile-img">{p.img && <img src={p.img} alt={pfTitle(p) || ''} loading="lazy" referrerPolicy="no-referrer" onError={hideBrokenImg} />}</div>
               <figcaption><b>{pfTitle(p)}</b><span>{pfVenue(p)}</span></figcaption>
             </figure>
           ))}

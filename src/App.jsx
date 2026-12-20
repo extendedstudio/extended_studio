@@ -667,6 +667,29 @@ const REQUIRED_ADDONS = {
 }
 const addonMeta = name => [...(data.accessories || []), ...(data.amps || [])].find(g => g.name === name) || null
 const isLockedAddon = item => !!item?.requiredBy
+// 담은 장비를 바로 보여 주는 목록 (렌탈 화면 아래 장바구니 · 예약 화면 견적 바)
+// 손님이 직접 담은 장비만 크게, 자동 포함 앰프와 추천은 아래 작은 글씨로
+function CartChips({ items, className = '', onClick, notes = [] }) {
+  if (!items || items.length === 0) return null
+  const own = items.filter(it => !it.requiredBy)
+  const auto = items.filter(it => it.requiredBy)
+  const small = [
+    ...auto.map(it => `+ ${it.name} ${it.qty || 1}대 자동 포함`),
+    ...notes,
+  ]
+  return (
+    <div className={`cart-list${className ? ' ' + className : ''}`} onClick={onClick}>
+      <div className="cart-chips">
+        {own.map(it => (
+          <span key={it.name} className="cart-chip">
+            {it.name}{(it.qty || 1) > 1 && <b> ×{it.qty}</b>}
+          </span>
+        ))}
+      </div>
+      {small.length > 0 && <div className="cart-notes">{small.join(' · ')}</div>}
+    </div>
+  )
+}
 // 목록에 필수 동반 장비를 붙여서 돌려줌 (부모 바로 뒤에, requiredBy 표시, 수량은 부모 대수에 맞춰 고정)
 // 부모가 빠지면 자동으로 붙었던 장비도 빠짐. 부모가 있는 동안 앰프를 빼거나 수량을 줄여도 다시 맞춰짐
 function applyRequiredAddons(items) {
@@ -1411,6 +1434,12 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
           )}
           {selectedItems.length > 0 && (
             <div className={`quote-sheet${quoteOpen ? ' open' : ''}`} ref={sheetRef}>
+              {/* 접힌 상태에서도 담은 장비가 바로 보이게 */}
+              {!quoteOpen && <CartChips items={selectedItems} className="in-sheet" onClick={() => setQuoteOpen(true)}
+                notes={[
+                  ...(operatorRecommended && effectiveOperator !== 'yes' ? ['오퍼레이터 추천'] : []),
+                  ...(staffRecommend > 0 && !(form.staffCount > 0) ? [`스텝 ${staffRecommend}명 추천`] : []),
+                ]} />}
               {/* 토글 헤더 */}
               <div className="quote-sheet-head"
                 onClick={() => { if (sheetDrag.current.moved) { sheetDrag.current.moved = false; return } setQuoteOpen(o => !o) }}
@@ -1713,7 +1742,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
             예약 문의 보내기
           </button>
           {/* 아래 고정된 견적 요약 바에 가리지 않게 여백 */}
-          {selectedItems.length > 0 && <div style={{ height: 72 }} />}
+          {selectedItems.length > 0 && <div style={{ height: 150 }} />}
         </div>
       </div>
     </div>
@@ -3157,6 +3186,7 @@ export default function App() {
           <>
             {showCart && <div className="fab-dock-spacer" />}
             <div className={`fab-dock${showCart ? ' has-cart' : ''}`}>
+              {showCart && <CartChips items={cartItems} className="in-dock" onClick={() => setPage('booking')} />}
               {showCart && (
                 <button onClick={() => setPage('booking')} className="dock-cart">
                   장바구니 <span className="cart-badge">{cartItems.length}</span>

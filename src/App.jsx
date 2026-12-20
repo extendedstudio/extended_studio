@@ -5,6 +5,7 @@ import { collection, onSnapshot, doc, updateDoc, addDoc, deleteDoc, setDoc, serv
 import './index.css'
 import AgencyAdmin from './AgencyAdmin.jsx'
 import AdminInbox from './AdminInbox.jsx'
+import InquiryArchive, { ARCHIVE_DEMO } from './InquiryArchive.jsx'
 import { AGENCY_DIRECTOR, AGENCY_ROLES } from './agencyConfig.js'
 import { ChannelBadge, PayBadge, QuickAdd, CalendarView, PaymentPanel, SyncTools, EditPanel, BulkAdd, NaverBlock, needsNaverBlock, BookingModal, Materials, conflictsOf, channelOf, categoryOf } from './BookingHub.jsx'
 import { CHANNELS, CATEGORIES } from './paymentConfig.js'
@@ -2771,7 +2772,7 @@ function Admin({ openReq }) {
             <div style={{ width: 40, height: 2, background: 'var(--accent)', marginBottom: 16 }} />
             <h1 style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 44, letterSpacing: '.08em', marginBottom: 4 }}>ADMIN</h1>
             <p style={{ color: $.muted, fontSize: 13 }}>
-            {adminTab === 'requests' ? `예약 신청 관리 · 총 ${requests.length}건` : adminTab === 'agency' ? `에이전시 문의 관리 · 담당 ${AGENCY_DIRECTOR.name}` : adminTab === 'visitors' ? '방문자 통계 · Vercel Web Analytics' : `AI 상담 로그 · 총 ${chatLogs.length}건`}
+            {adminTab === 'requests' ? `예약 신청 관리 · 총 ${requests.length}건` : adminTab === 'agency' ? `에이전시 문의 관리 · 담당 ${AGENCY_DIRECTOR.name}` : adminTab === 'visitors' ? '방문자 통계 · Vercel Web Analytics' : adminTab === 'archive' ? '문의 보관함 · 앱으로 들어온 신청 내용' : `AI 상담 로그 · 총 ${chatLogs.length}건`}
           </p>
           {isFull && <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
             <button onClick={() => setAdminTab('requests')} style={{
@@ -2788,6 +2789,13 @@ function Admin({ openReq }) {
               border: `1px solid ${adminTab === 'agency' ? 'var(--accent)' : '#f4f4f3'}`,
               borderRadius: 4, cursor: 'pointer', fontWeight: 600
             }}>🤝 에이전시</button>
+            <button onClick={() => setAdminTab('archive')} style={{
+              padding: '8px 16px', fontSize: 12, letterSpacing: '.08em',
+              background: adminTab === 'archive' ? 'var(--accent)' : 'transparent',
+              color: adminTab === 'archive' ? '#f2f2f2' : '#9a9a9a',
+              border: `1px solid ${adminTab === 'archive' ? 'var(--accent)' : '#f4f4f3'}`,
+              borderRadius: 4, cursor: 'pointer', fontWeight: 600
+            }}>📥 문의 보관함</button>
             <button onClick={() => setAdminTab('chat_logs')} style={{
               padding: '8px 16px', fontSize: 12, letterSpacing: '.08em',
               background: adminTab === 'chat_logs' ? 'var(--accent)' : 'transparent',
@@ -2972,6 +2980,8 @@ function Admin({ openReq }) {
         {adminTab === 'agency' && <AgencyAdmin />}
 
         {isFull && adminTab === 'visitors' && <VisitorStats />}
+
+        {isFull && adminTab === 'archive' && <InquiryArchive />}
 
         {isFull && adminTab === 'chat_logs' && (
           <div style={{ marginTop: 24 }}>
@@ -3267,7 +3277,9 @@ export default function App() {
       {page === 'agency' && <Agency setPage={setPage} />}
       {page === 'quote' && <Quote setPage={setPage} />}
       {page === 'booking' && <Booking setPage={setPage} cartItems={cartItems} removeFromCart={removeFromCart} clearCart={clearCart} updateCartQty={updateCartQty} />}
-      {page === 'admin' && <Admin openReq={openReq} />}
+      {page === 'admin' && (ARCHIVE_DEMO
+        ? <div style={{ maxWidth: 900, margin: '0 auto', padding: '90px 16px 60px' }}><h1 style={{ fontSize: 28, letterSpacing: '.08em', marginBottom: 4 }}>ADMIN</h1><p style={{ color: '#6f6f6f', fontSize: 13 }}>문의 보관함 · 미리보기 예시</p><InquiryArchive demo /></div>
+        : <Admin openReq={openReq} />)}
       <AdminInbox onOpen={openFromInbox} />
       <UpdateBanner />
       {/* 아래 버튼 묶음: 장바구니(렌탈 화면, 1개 이상일 때) + AI 상담을 한 줄로.

@@ -2,6 +2,7 @@
 import { initializeApp, getApps, cert } from 'firebase-admin/app'
 import { getMessaging } from 'firebase-admin/messaging'
 import { getFirestore } from 'firebase-admin/firestore'
+import { syncArchive } from './_lib/inquiryArchive.js'
 
 // Firebase Admin 초기화 (한 번만)
 function getAdminApp() {
@@ -99,13 +100,19 @@ export default async function handler(req, res) {
     const db = getFirestore(app)
     const messaging = getMessaging(app)
 
+    // 손님 문의(장비 예약·행사 견적·인력 섭외)는 들어온 그대로 문의 보관함에 복사 (최근 2일치만 확인, 실패해도 알림은 계속)
+    let archived = null
+    if (!kind || kind === 'quote' || kind === 'agency') {
+      try { archived = (await syncArchive(db, { sinceIso: new Date(Date.now() - 2 * 86400000).toISOString() })).added } catch (e) { console.warn('문의 보관 실패:', e?.message) }
+    }
+
     // 모든 어드민 토큰 가져오기
     const snap = await db.collection('admin_tokens').get()
     const tokens = snap.docs.map(d => d.data().token).filter(Boolean)
 
     if (!tokens.length) {
       console.log('No admin tokens registered')
-      return res.status(200).json({ sent: 0, message: '등록된 어드민 토큰이 없습니다', telegram })
+      return res.status(200).json({ sent: 0, message: '등록된 어드민 토큰이 없습니다', telegram, archived })
     }
 
     // 앱 아이콘 숫자: 아직 처리 안 한 건수 = 장비 예약 '신청' + 에이전시 '문의'
@@ -169,6 +176,7 @@ export default async function handler(req, res) {
       failed: response.failureCount,
       cleaned: invalidTokens.length,
       telegram,
+      archived,
     })
   } catch (e) {
     console.error('notify error:', e)

@@ -1743,7 +1743,6 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                   <div style={{ fontSize: 10, letterSpacing: '.2em', color: 'var(--accent)', marginBottom: 8, fontWeight: 700 }}>{group.label}</div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(104px,1fr))', gap: 8 }}>
                     {group.items.filter(it => !isGearOn(it.name)).map(it => renderGearCard(it, true))}
-                    })}
                   </div>
                 </div>
               ))}

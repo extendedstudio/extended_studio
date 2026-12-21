@@ -24,6 +24,12 @@ export function CategoryBadge({ r }) {
 
 export const channelOf = r => CHANNELS.find(c => c.key === (r.channel || 'app')) || CHANNELS[0]
 
+// 캘린더 막대 색: 스피커 렌탈은 경로와 상관없이 진한 파랑으로 통일하고, 왼쪽 굵은 줄로 들어온 경로(카톡·네이버 등)를 표시
+const SPEAKER_BAR = '#1d4ed8'
+const barStyle = r => categoryOf(r).key === 'speaker'
+  ? { background: SPEAKER_BAR, boxShadow: `inset 4px 0 0 ${channelOf(r).color}`, paddingLeft: 7, fontWeight: 700 }
+  : { background: channelOf(r).color }
+
 const todayYmd = () => { const d = new Date(Date.now() + 9 * 3600 * 1000); return d.toISOString().slice(0, 10) }
 // 네이버 말고 다른 경로로 들어온, 아직 지나지 않은 예약 → 네이버 예약 캘린더에서 막아야 함
 // 행사 견적 문의(kind: 'quote')는 확정 예약이 아니므로 제외
@@ -608,7 +614,7 @@ export function CalendarView({ requests, onPick }) {
               <div style={{ fontSize: 11, fontWeight: ds === todayStr || isSel ? 800 : 500, marginBottom: 2, color: new Date(`${ds}T00:00:00`).getDay() === 0 ? '#ef4444' : '#111' }}>{day}{clash && ' ⚠'}</div>
               {items.slice(0, max).map(r => (
                 <div key={r.id} title={`${r.name}${timeLabel(r)}`}
-                  style={{ fontSize: narrow ? 9 : 10, lineHeight: 1.3, padding: narrow ? '1px 2px' : '2px 4px', marginBottom: 2, borderRadius: 3, color: '#fff', background: channelOf(r).color, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: narrow ? 'clip' : 'ellipsis', opacity: r.paymentStatus === '미입금' ? 0.55 : 1 }}>
+                  style={{ fontSize: narrow ? 9 : 10, lineHeight: 1.3, padding: narrow ? '1px 2px' : '2px 4px', marginBottom: 2, borderRadius: 3, color: '#fff', ...barStyle(r), whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: narrow ? 'clip' : 'ellipsis', opacity: r.paymentStatus === '미입금' ? 0.55 : 1 }}>
                   {categoryOf(r).key === 'speaker' ? '🔊' : ''}{narrow ? r.name : `${r.startTime ? `${r.startTime} ` : ''}${r.name}`}
                 </div>
               ))}
@@ -619,6 +625,7 @@ export function CalendarView({ requests, onPick }) {
       </div>
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 10, fontSize: 11, color: '#555' }}>
         {CHANNELS.map(c => <span key={c.key}><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: c.color, marginRight: 4, verticalAlign: -1 }} />{c.label}</span>)}
+        <span style={{ fontWeight: 700, color: SPEAKER_BAR }}><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: SPEAKER_BAR, marginRight: 4, verticalAlign: -1 }} />🔊 스피커 렌탈 (왼쪽 줄 = 들어온 경로)</span>
         <span>흐린 색 = 미입금 · 빨간 칸 = 시간 겹침</span>
       </div>
 

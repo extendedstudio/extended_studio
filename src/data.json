@@ -103,7 +103,7 @@
       ],
       "note": "스피커 50,000원 × 4대 + 전용 앰프 100,000원 / 2대만 대여시 200,000원 (50,000원 × 2대 + 앰프 100,000원)",
       "img": "/images/pkg_jbl_8340a.jpg",
-      "blogUrl": ""
+      "blogUrl": "https://blog.naver.com/extended-studio/224502994387"
     },
     {
       "id": 15,
@@ -227,7 +227,17 @@
       ],
       "note": "강력한 출력으로 야외 대형 행사에 최적화",
       "img": "/images/pkg_biema.jpg",
-      "blogUrl": "https://m.blog.naver.com/extended-studio/224277999234"
+      "blogUrl": "https://m.blog.naver.com/extended-studio/224277999234",
+      "blogLinks": [
+        {
+          "label": "설치 사례 · 블로그",
+          "url": "https://m.blog.naver.com/extended-studio/224277999234"
+        },
+        {
+          "label": "무주 행사 · 블로그",
+          "url": "https://m.blog.naver.com/extended-studio/224458119109"
+        }
+      ]
     },
     {
       "id": 7,
@@ -1413,6 +1423,10 @@
           "url": "https://m.blog.naver.com/extended-studio/224277999234"
         },
         {
+          "label": "무주 행사",
+          "url": "https://m.blog.naver.com/extended-studio/224458119109"
+        },
+        {
           "label": "장비 소개",
           "url": "https://blog.naver.com/extended-studio/224230590183"
         }
@@ -1618,7 +1632,8 @@
       "spec": "10인치 우퍼 + 1인치 트위터 | 96dB, 연속 250W\n457×457×260mm, 8.6kg | 전용 앰프 QSC DCA1824 필수 (1일 100,000원)",
       "qty": "4ea",
       "price": 50000,
-      "img": "/images/jbl_8340a.png"
+      "img": "/images/jbl_8340a.png",
+      "blogUrl": "https://blog.naver.com/extended-studio/224502994387"
     },
     {
       "id": "s14",

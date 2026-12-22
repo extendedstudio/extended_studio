@@ -492,12 +492,12 @@ function RentalGear({ setPage, addToCart, cartItems, clearCart, initialTab, init
                   <div className="pkg-price-note">설치·철수 및 운송비 별도 · 정확한 금액은 맞춤 견적으로 안내드려요</div>
                 </div>
                 {pkg.note && <p className="pkg-note">{pkg.note}</p>}
-                {pkg.blogUrl && (
-                  <a href={pkg.blogUrl} target="_blank" rel="noopener noreferrer"
+                {(pkg.blogLinks?.length ? pkg.blogLinks : pkg.blogUrl ? [{ label: '설치 사례 · 블로그', url: pkg.blogUrl }] : []).map((l, i) => (
+                  <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer"
                     onClick={e => e.stopPropagation()}
                     style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      gap: 6, width: '100%', marginTop: 16, padding: '11px 14px',
+                      gap: 6, width: '100%', marginTop: i ? 8 : 16, padding: '11px 14px',
                       background: 'transparent', border: '1px solid #e4e4e2',
                       borderRadius: 4, color: '#1a1a1a', fontSize: 12,
                       letterSpacing: '.08em', textDecoration: 'none',
@@ -505,9 +505,9 @@ function RentalGear({ setPage, addToCart, cartItems, clearCart, initialTab, init
                     }}
                     onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent)'; e.currentTarget.style.color = 'var(--accent)' }}
                     onMouseLeave={e => { e.currentTarget.style.borderColor = '#e4e4e2'; e.currentTarget.style.color = '#1a1a1a' }}>
-                    설치 사례 · 블로그 →
+                    {l.label} →
                   </a>
-                )}
+                ))}
                 <button
                   className={inCart(pkg.name) ? "btn-gold-outline" : "btn-gold"}
                   style={{ width: '100%', marginTop: pkg.blogUrl ? 8 : 16 }}

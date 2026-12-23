@@ -676,6 +676,10 @@ const addonMeta = name => [...(data.accessories || []), ...(data.amps || [])].fi
 const isLockedAddon = item => !!item?.requiredBy
 // 담은 장비를 바로 보여 주는 목록 (렌탈 화면 아래 장바구니 · 예약 화면 견적 바)
 // 손님이 직접 담은 장비만 크게, 자동 포함 앰프와 추천은 아래 작은 글씨로
+// 칩 안 작은 사진: 담을 때 넣어 둔 사진, 없으면 장비 목록에서 찾음
+const chipImg = it => it.img || getGearMeta(it.name)?.img || addonMeta(it.name)?.img || ''
+// 사진을 못 불러오면 사진 자리를 빼서 이름만 남김
+const hideChipImg = e => { e.currentTarget.style.display = 'none'; e.currentTarget.parentElement?.classList.remove('has-img') }
 function CartChips({ items, className = '', onClick, notes = [] }) {
   if (!items || items.length === 0) return null
   const own = items.filter(it => !it.requiredBy)
@@ -688,7 +692,11 @@ function CartChips({ items, className = '', onClick, notes = [] }) {
     <div className={`cart-list${className ? ' ' + className : ''}`} onClick={onClick}>
       <div className="cart-chips">
         {own.map(it => (
-          <span key={it.name} className="cart-chip">
+          <span key={it.name} className={`cart-chip${chipImg(it) ? ' has-img' : ''}`}>
+            {chipImg(it) && (
+              <img className="cart-chip-img" src={chipImg(it)} alt="" loading="lazy"
+                referrerPolicy="no-referrer" onError={hideChipImg} />
+            )}
             {it.name}{(it.qty || 1) > 1 && <b> ×{it.qty}</b>}
           </span>
         ))}

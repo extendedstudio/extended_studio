@@ -790,7 +790,7 @@ const OPERATOR_FEE = 500000  // 음향 오퍼레이터 일당 (선택)
 const STAFF_RECOMMEND = {}
 const STAFF_RECOMMEND_NOTE = {}
 const INSTALL_FEE = 200000  // 전체 설치/철수 비용 (선택)
-const BLUETOOTH_FEE = 10000  // 블루투스 가능 설치 (선택, 예약 1건당 1회, 준 2026-12-23)
+const BLUETOOTH_FEE = 10000  // 블루투스 가능 설치 (선택, 하루당 1만 원 × 대여 일수, 준 2026-12-23)
 // 설치/철수와 스텝이 필수인 패키지 (선택하면 자동 체크, 해제 불가)
 // DJ FULL SET: 설치/철수 + 스텝 2명 필수, 합쳐서 400,000원 고정 (스텝 2명이 설치/철수까지 담당)
 const REQUIRED_SERVICES = {
@@ -1021,7 +1021,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
   const billableStaff = hasBundle ? effectiveStaff - staffMin : effectiveStaff
   const staffFee = billableStaff * STAFF_FEE * days
   const rehearsalFee = form.rehearsal ? Math.round(subtotal * 0.5) : 0
-  const bluetoothFee = form.bluetooth ? BLUETOOTH_FEE : 0
+  const bluetoothFee = form.bluetooth ? BLUETOOTH_FEE * days : 0
   const finalPrice = grossTotal - discountAmount + operatorFee + serviceBundleFee + installFee + staffFee + rehearsalFee + bluetoothFee
 
   // 관심 장비 카드: 담은 장비(위, 크게)와 아직 안 담은 장비(아래, 작게)에서 같이 씀
@@ -1276,7 +1276,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
           {/* ─── 서비스 안내 ─── */}
           <div style={{ fontSize: 11, color: '#1a1a1a', lineHeight: 1.8, padding: '14px 16px', background: 'rgba(var(--accent-rgb),0.04)', borderLeft: `2px solid ${'var(--accent)'}`, borderRadius: 4 }}>
             <strong style={{ color: 'var(--accent)', letterSpacing: '.05em', display: 'block', marginBottom: 8 }}>📋 서비스 안내</strong>
-            기본 대여는 직접 수령 / 반납 기준이며 행사 시간 6시간 기준입니다. 배송 요청 시 퀵비 별도 (서울 기준 왕복 80,000원, 시가에 따라 변동될 수 있어요), 설치 및 철수 +200,000원, 블루투스 가능 설치 +10,000원은 선택 가능합니다. 현장 상주가 필요하신 경우 음향 오퍼레이터 +500,000원 / 스텝 +200,000원으로 별도 요청 가능합니다.
+            기본 대여는 직접 수령 / 반납 기준이며 행사 시간 6시간 기준입니다. 배송 요청 시 퀵비 별도 (서울 기준 왕복 80,000원, 시가에 따라 변동될 수 있어요), 설치 및 철수 +200,000원, 블루투스 가능 설치 하루 +10,000원은 선택 가능합니다. 현장 상주가 필요하신 경우 음향 오퍼레이터 +500,000원 / 스텝 +200,000원으로 별도 요청 가능합니다.
             <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(var(--accent-rgb),0.15)' }}>
               <strong style={{ color: 'var(--accent)', fontSize: 10, letterSpacing: '.05em' }}>📦 수령 / 배송</strong><br />
               · <strong style={{ color: '#2b2b2b' }}>직접 수령</strong>: 창고 방문 (고양시 향동 현대테라타워) / DJ 장비는 이태원 또는 논현동 픽업 가능<br />
@@ -1501,7 +1501,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
           <div>
             <label style={{ fontSize: 11, letterSpacing: '.12em', color: '#1a1a1a', display: 'block', marginBottom: 10 }}>
               블루투스
-              <span style={{ marginLeft: 8, color: '#1a1a1a', fontSize: 10 }}>· 선택 사항</span>
+              <span style={{ marginLeft: 8, color: '#1a1a1a', fontSize: 10 }}>· 선택 사항 · 10,000원/일</span>
             </label>
             <div onClick={() => set('bluetooth', !form.bluetooth)}
               style={{
@@ -1520,7 +1520,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
               </div>
               <div style={{ textAlign: 'right', flexShrink: 0 }}>
                 <div style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 18, color: form.bluetooth ? 'var(--accent)' : '#555555', letterSpacing: '.04em' }}>
-                  + {won(BLUETOOTH_FEE)}
+                  + {won(BLUETOOTH_FEE)}<span style={{ fontSize: 11 }}> /일</span>
                 </div>
               </div>
             </div>
@@ -1729,7 +1729,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                   )}
                   {bluetoothFee > 0 && (
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#1a1a1a' }}>
-                      <span>블루투스 가능 설치</span>
+                      <span>블루투스 가능 설치 ({days}일)</span>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <span>+ {won(bluetoothFee)}</span>
                         <button onClick={() => set('bluetooth', false)} style={{ background: 'transparent', border: 'none', color: '#1a1a1a', cursor: 'pointer', fontSize: 15, lineHeight: 1, padding: '0 2px' }} onMouseEnter={e => e.currentTarget.style.color='#ef4444'} onMouseLeave={e => e.currentTarget.style.color='#8f8f8f'}>×</button>

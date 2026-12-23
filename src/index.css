@@ -1074,3 +1074,7 @@ input[type="time"]::-webkit-date-and-time-value { text-align: left; }
   .fab-dock.has-cart { max-width: none; }
   .cart-list.in-dock { padding: 0; border: 0; box-shadow: none; border-radius: 0; }
 }
+
+/* ─── 예약 화면: 담은 장비 묶음 ─── */
+.gear-picked { padding: 14px; border: 2px solid #111; border-radius: 12px; background: #fafaf9; }
+.gear-picked-head { font-size: 13px; font-weight: 800; color: #111; margin-bottom: 12px; letter-spacing: .02em; }

@@ -65,6 +65,7 @@ export function toArchive(col, id, r) {
     (r.operator === 'yes' || r.operator === true) && `오퍼레이터${r.operatorFee ? ` ${won(r.operatorFee)}` : ''}`,
     r.operator === 'consult' && '오퍼레이터 협의',
     r.install && `설치·철수${r.installFee ? ` ${won(r.installFee)}` : ''}`,
+    r.bluetooth && `블루투스 가능 설치${r.bluetoothFee ? ` ${won(r.bluetoothFee)}` : ''}`,
     r.staffCount > 0 && `스텝 ${r.staffCount}명${r.staffFee ? ` ${won(r.staffFee)}` : ''}`,
     r.rehearsal && `리허설${r.rehearsalDate ? ` ${r.rehearsalDate}` : ''}${r.rehearsalFee ? ` ${won(r.rehearsalFee)}` : ''}`,
   ].filter(Boolean).join(', ')

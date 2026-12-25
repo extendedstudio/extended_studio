@@ -266,9 +266,10 @@ const isMobileDevice = () => {
     return false
   } catch { return false }
 }
-// 컴퓨터 + 크롬·엣지: 저장 위치를 고르는 창 (바탕화면 등). 클릭 직후에 열어야 해서 파일 만들기 전에 먼저 띄움
+// 컴퓨터 + 크롬·엣지 + PDF: 저장 위치를 고르는 창 (바탕화면부터). 클릭 직후에 열어야 해서 파일 만들기 전에 먼저 띄움
+// 이미지는 컴퓨터에서 다운로드 폴더로 바로 (준, 2026-12-25)
 async function pickSaveFile(filename, type) {
-  if (isMobileDevice() || typeof window.showSaveFilePicker !== 'function') return null
+  if (type !== 'pdf' || isMobileDevice() || typeof window.showSaveFilePicker !== 'function') return null
   const pdf = type === 'pdf'
   return window.showSaveFilePicker({
     suggestedName: filename,
@@ -464,7 +465,9 @@ export default function QuoteBuilder({ groups = [], withAddons, seed, onSeedUsed
         return
       }
       const res = await shareOrDownload(blob, filename)
-      if (res !== 'cancelled') setMsg(res === 'shared' ? '공유 창을 열었어요' : '다운로드 폴더에 저장했어요')
+      if (res !== 'cancelled') setMsg(res === 'shared'
+        ? (type === 'pdf' ? '공유 창을 열었어요' : '공유 창에서 "이미지 저장"을 누르면 사진 앱에 들어가요')
+        : '다운로드 폴더에 저장했어요')
     } catch (e) {
       console.error(e)
       alert('파일 만들기 실패: ' + (e?.message || ''))

@@ -175,7 +175,7 @@ export function QuoteSheet({ q, supplier, calc }) {
     <td key="d" style={ctr}>{l.perDay ? c.dOf(l) : 1}</td>,
     <td key="p" style={num_}>{num(l.price)}</td>,
     <td key="a" style={num_}>{num(c.amt(l))}</td>,
-    <td key="m" style={{ ...ctr, fontSize: 10, color: C.sub }}>{l.locked ? '필수 동반' : ''}</td>,
+    <td key="m" style={{ ...ctr, fontSize: 10, color: C.sub }}>{l.locked ? '필수 동반' : (l.note || '')}</td>,
   ] : ['n', 'q', 'd', 'p', 'a', 'm'].map(k => <td key={k} style={{ ...cell, height: 17 }} />)
   const band = (label, mid, amount, color) => (
     <tr>
@@ -422,7 +422,7 @@ export default function QuoteBuilder({ groups = [], withAddons, seed, onSeedUsed
     const hit = x.lines.find(l => l.kind === 'gear' && l.name === item.name)
     let lines = hit
       ? x.lines.map(l => l === hit ? { ...l, qty: (Number(l.qty) || 0) + 1 } : l)
-      : [...x.lines, { id: uid(), kind: 'gear', name: item.name, price: item.price || 0, qty: 1, days: null, perDay: true, unit: '대' }]
+      : [...x.lines, { id: uid(), kind: 'gear', name: item.name, price: item.price || 0, qty: 1, days: null, perDay: true, unit: item.unit || '대', ...(item.tag ? { note: item.tag } : {}) }]
     const auto = AUTO_SERVICES[item.name]
     if (auto && !lines.some(l => l.kind === 'service' && l.name === auto.name)) lines = [...lines, { id: uid(), kind: 'service', qty: 1, days: null, ...auto }]
     return { ...x, lines }
@@ -599,8 +599,8 @@ export default function QuoteBuilder({ groups = [], withAddons, seed, onSeedUsed
                 return (
                   <button key={i.name} onClick={() => addGear(i)} style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 8, padding: '8px 10px', border: 'none', borderTop: '1px solid #f4f4f3', background: inQ ? '#f4f4f3' : '#fff', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', color: '#111' }}>
                     {i.img ? <img src={i.img} alt="" loading="lazy" style={{ width: 30, height: 30, objectFit: 'contain', flexShrink: 0 }} onError={e => { e.currentTarget.style.visibility = 'hidden' }} /> : <span style={{ width: 30 }} />}
-                    <span style={{ flex: 1, fontSize: 13 }}>{i.name}</span>
-                    <span style={{ fontSize: 12, color: '#555' }}>{i.price ? won(i.price) : '가격 없음'}</span>
+                    <span style={{ flex: 1, fontSize: 13 }}>{i.name}{i.tag && <b style={{ marginLeft: 6, fontSize: 11, color: '#c0392b' }}>{i.tag}</b>}</span>
+                    <span style={{ fontSize: 12, color: '#555' }}>{i.price ? `${won(i.price)}${i.unit ? `/${i.unit}` : ''}` : '가격 없음'}</span>
                     <span style={{ fontSize: 12, fontWeight: 800, minWidth: 40, textAlign: 'right' }}>{inQ ? `✓ ${inQ.qty}` : '＋'}</span>
                   </button>
                 )

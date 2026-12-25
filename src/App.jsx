@@ -320,7 +320,8 @@ function GearCard({ item, onBook, inCart }) {
         <div className="gear-cat">{item.cat}</div>
         <div className="gear-name">{item.name}</div>
         <div className="gear-sub">{item.sub}</div>
-        {item.price > 0 && <div style={{color:'var(--accent)',fontWeight:700,fontSize:17,margin:'10px 0'}}>{item.price.toLocaleString('ko-KR')}원/일</div>}
+        {item.tag && <div style={{display:'inline-block',marginTop:6,padding:'2px 8px',border:'1px solid var(--accent)',color:'var(--accent)',fontSize:12,fontWeight:700,borderRadius:3}}>{item.tag}</div>}
+        {item.price > 0 && <div style={{color:'var(--accent)',fontWeight:700,fontSize:17,margin:'10px 0'}}>{item.price.toLocaleString('ko-KR')}원/{item.unit ? `${item.unit}·일` : '일'}</div>}
         {item.spec && <div className="gear-spec">{item.spec}</div>}
         {(item.blogUrl || item.blogLinks?.length > 0) && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 14 }}>
@@ -652,7 +653,7 @@ function buildGearGroups(d) {
     { key: 'accessories', label: '액세서리' },
   ]
   SECTIONS.forEach(({ key, label }) => {
-    const items = (d[key] || []).map(g => ({ name: g.name, price: g.price || 0, img: g.img }))
+    const items = (d[key] || []).map(g => ({ name: g.name, price: g.price || 0, img: g.img, ...(g.unit ? { unit: g.unit } : {}), ...(g.tag ? { tag: g.tag } : {}) }))
     if (items.length) groups.push({ label, items })
   })
 
@@ -1027,6 +1028,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
   const isGearOn = (name) => form.gear.includes(name) || selectedItems.some(it => it.name === name && isLockedAddon(it))
   const selectedGearMeta = selectedItems.map(it => getGearMeta(it.name)).filter(Boolean)
   const renderGearCard = ({name, price, img}, compact) => {
+    const meta = getGearMeta(name) || {}
                       const lockedAddon = selectedItems.find(it => it.name === name && isLockedAddon(it))
     const on = form.gear.includes(name) || !!lockedAddon
     const qty = qtyOf(name)
@@ -1087,8 +1089,9 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
             display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
             overflow: 'hidden'
           }}>{name}</div>
+          {meta.tag && <div style={{ fontSize: compact ? 9 : 11, color: 'var(--accent)', fontWeight: 700 }}>{meta.tag}</div>}
           {price > 0 && (
-            <div style={{ fontSize: compact ? 11 : 13, color: 'var(--accent)', fontWeight: 700 }}>{won(price)} <span style={{ fontSize: 10, color: '#1a1a1a', fontWeight: 400 }}>/일</span></div>
+            <div style={{ fontSize: compact ? 11 : 13, color: 'var(--accent)', fontWeight: 700 }}>{won(price)} <span style={{ fontSize: 10, color: '#1a1a1a', fontWeight: 400 }}>/{meta.unit ? `${meta.unit}·일` : '일'}</span></div>
           )}
 
           {/* 8340A 전용 앰프: 자동 포함, 못 뺌 */}
@@ -1620,6 +1623,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                     <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {item.name}
                       {isLockedAddon(item) && <span style={{ display: 'block', fontSize: 10, color: '#d0021b', fontWeight: 700 }}>{item.requiredBy} 전용 앰프 · 필수 포함</span>}
+                      {!isLockedAddon(item) && getGearMeta(item.name)?.tag && <span style={{ display: 'block', fontSize: 10, color: 'var(--accent)', fontWeight: 700 }}>{getGearMeta(item.name).tag} · 1{getGearMeta(item.name).unit || '대'} 가격</span>}
                     </span>
                     {isLockedAddon(item) ? (
                       <span style={{ fontSize: 13, fontWeight: 700, color: '#555555', flexShrink: 0, minWidth: 16, textAlign: 'center' }}>{item.qty || 1}대</span>

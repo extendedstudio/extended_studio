@@ -124,7 +124,7 @@ export default async function handler(req, res) {
 【마이크 / 인이어】 (1일 단가)
 - Sennheiser EW-D 835: 100,000원 — 디지털 무선 핸드마이크 (1/8) [최대 8세트]
 - Sennheiser EW-D 845: 100,000원 — 디지털 무선 핸드마이크 (1/4) [최대 4세트]
-- Kanals BK-3002: 100,000원 — 2채널 아날로그 무선 (1/2) (핸드+바디팩 포함)
+- Kanals BK-3002: 100,000원 — 2in1 아날로그 무선, 마이크 2개 1세트 가격 (핸드+바디팩 포함)
 - Sennheiser E908 B-EW: 50,000원 — 악기용 콘덴서 마이크 [2ea]
 - Shure Drum Kit5: 50,000원 — 드럼 마이크 세트 [1세트]
 - Shure SM57: 10,000원 — 악기용 다이나믹

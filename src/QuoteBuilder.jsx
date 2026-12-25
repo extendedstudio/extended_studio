@@ -300,22 +300,16 @@ async function shareOrDownload(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 4000)
   return 'downloaded'
 }
+// PDF는 항목이 많아도 무조건 A4 1장 (준, 2026-12-25): 넘치면 비율 그대로 줄여서 한 장에 맞춤
 async function makePdf(el) {
   const canvas = await sheetCanvas(el)
   const { jsPDF } = await import('jspdf')
   const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' })
-  const pageW = 210, pageH = 297
-  const pagePx = Math.floor(canvas.width * pageH / pageW)
-  for (let y = 0, page = 0; y < canvas.height; y += pagePx, page++) {
-    const h = Math.min(pagePx, canvas.height - y)
-    const part = document.createElement('canvas')
-    part.width = canvas.width; part.height = h
-    const ctx = part.getContext('2d')
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, part.width, h)
-    ctx.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h)
-    if (page > 0) pdf.addPage()
-    pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pageW, h * pageW / canvas.width)
-  }
+  const pageW = 210, pageH = 297, margin = 6
+  const maxW = pageW - margin * 2, maxH = pageH - margin * 2
+  const ratio = Math.min(maxW / canvas.width, maxH / canvas.height)
+  const w = canvas.width * ratio, h = canvas.height * ratio
+  pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', (pageW - w) / 2, margin, w, h)
   return pdf.output('blob')
 }
 

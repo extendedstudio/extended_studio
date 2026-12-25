@@ -73,7 +73,10 @@ const emptyQuote = () => ({
   source: '',        // 불러온 문의 설명
 })
 
-const DEFAULT_SUPPLIER = { company: '익스텐디드 스튜디오 (EXTENDED STUDIO)', ceo: '', bizNo: '', address: '', phone: '', email: '', bank: '' }
+// 상호 기본값 (준, 2026-12-25)
+const DEFAULT_COMPANY = 'EXTENDED STUDIO(익스텐디드 스튜디오)'
+const OLD_DEFAULT_COMPANY = '익스텐디드 스튜디오 (EXTENDED STUDIO)'
+const DEFAULT_SUPPLIER = { company: DEFAULT_COMPANY, ceo: '', bizNo: '', address: '', phone: '', email: '', bank: '' }
 
 function loadJson(key, fallback) {
   try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return v ?? fallback } catch { return fallback }
@@ -312,7 +315,12 @@ const smallBtn = { padding: '6px 10px', border: '1px solid #e4e4e2', background:
 
 export default function QuoteBuilder({ groups = [], withAddons, seed, onSeedUsed, demo = false }) {
   const [q, setQ] = useState(() => demo ? demoQuote(groups) : (loadJson(LS_CURRENT, null) || emptyQuote()))
-  const [supplier, setSupplier] = useState(() => ({ ...DEFAULT_SUPPLIER, ...loadJson(LS_SUPPLIER, {}) }))
+  const [supplier, setSupplier] = useState(() => {
+    const saved = loadJson(LS_SUPPLIER, {})
+    // 예전 기본 상호가 그대로 저장돼 있으면 새 기본 상호로 바꿈 (직접 고친 상호는 그대로 둠)
+    if (!saved.company || saved.company === OLD_DEFAULT_COMPANY) saved.company = DEFAULT_COMPANY
+    return { ...DEFAULT_SUPPLIER, ...saved }
+  })
   const [saved, setSaved] = useState(() => loadJson(LS_SAVED, []))
   const [showSupplier, setShowSupplier] = useState(false)
   const [showSaved, setShowSaved] = useState(false)

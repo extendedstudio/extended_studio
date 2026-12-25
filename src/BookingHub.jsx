@@ -896,7 +896,7 @@ export function NaverBlock({ r }) {
 
 
 // ─── 예약 상세 창 (캘린더에서 누르면 열림: 수정·결제·네이버 막기·삭제) ─────────
-export function BookingModal({ r, onClose }) {
+export function BookingModal({ r, onClose, onQuote }) {
   if (!r) return null
   const del = async (scope = 'one') => {
     try {
@@ -924,6 +924,7 @@ export function BookingModal({ r, onClose }) {
         <div style={{ fontSize: 13, color: '#333', marginBottom: 12 }}>
           📅 {(r.startDate || r.date)}{r.endDate && r.endDate !== (r.startDate || r.date) ? ` ~ ${r.endDate}` : ''}{r.startTime ? ` ${r.startTime}${r.endTime ? `~${r.endTime}` : ''}` : ''}
           {r.phone && <> · 📞 {r.phone}</>}
+          {r.area && !r.quote && <div style={{ marginTop: 4 }}>📐 공연장 대략 평수: {r.area}</div>}
           {r.note && <div style={{ marginTop: 4, color: '#555', whiteSpace: 'pre-wrap' }}>메모: {linkify(r.note)}</div>}
         </div>
         {r.seriesId && <SeriesInfo r={r} />}
@@ -935,6 +936,7 @@ export function BookingModal({ r, onClose }) {
         <EditPanel key={`m-${r.id}-${r.startDate}-${r.startTime}`} r={r} defaultOpen withMaterials />
         <NaverBlock r={r} />
         <PaymentPanel key={`p-${r.id}`} r={r} />
+        {onQuote && <button onClick={() => onQuote(r)} style={{ width: '100%', border: '1px solid #111', background: '#111', color: '#fff', borderRadius: 8, padding: '10px 14px', fontSize: 13, fontWeight: 700, cursor: 'pointer', marginBottom: 12 }}>🧾 이 문의로 견적서 만들기</button>}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button onClick={() => del('one')} style={{ border: '1px solid #ef4444', color: '#ef4444', background: 'transparent', borderRadius: 20, padding: '6px 14px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>🗑 {r.seriesId ? '이 날만 삭제' : '삭제'}</button>
           {r.seriesId && <button onClick={() => del('after')} style={{ border: '1px solid #ef4444', color: '#ef4444', background: '#fff4f4', borderRadius: 20, padding: '6px 14px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>🗑 이 날부터 이후 전체</button>}

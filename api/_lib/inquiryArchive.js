@@ -50,7 +50,7 @@ export function toArchive(col, id, r) {
       line('회사', q.company), line('담당자', q.name || r.name), line('연락처', r.phone), line('이메일', q.email),
       line('행사명', q.eventName), line('행사 유형', q.eventType || r.type),
       line('날짜', dateText(q.startDate || r.startDate, q.endDate || r.endDate)),
-      line('장소', q.venue), line('실내/야외', q.space), line('예상 인원', q.guests), line('예산', q.budget),
+      line('장소', q.venue), line('공연장 대략 평수', q.area), line('실내/야외', q.space), line('예상 인원', q.guests), line('예산', q.budget),
       line('필요한 것', (q.needs || r.gear || []).join(', ')),
       line('메모', q.note !== undefined ? q.note : r.note),
     ].filter(Boolean).join('\n')
@@ -72,6 +72,7 @@ export function toArchive(col, id, r) {
     line('이름', r.name), line('연락처', r.phone),
     line('대여 기간', dateText(r.startDate || r.date, r.endDate, r.startTime, r.endTime) + (r.days ? ` (${r.days}일)` : r.dur ? ` (${r.dur})` : '')),
     line('행사 유형', r.type),
+    line('공연장 대략 평수', r.area),
     items.length ? `장비:\n${items.join('\n')}` : null,
     line('추가 서비스', services),
     r.discountRate > 0 ? line('할인', `${r.discountLabel || ''} −${won(r.discountAmount)}`) : null,

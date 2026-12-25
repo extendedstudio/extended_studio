@@ -28,7 +28,7 @@ export const ARCHIVE_DEMO = (() => {
 })()
 const DEMO_ITEMS = [
   { id: 'requests_d1', kind: 'quote', label: '행사 견적 문의', name: '김담당', company: '무신사', phone: '010-1234-5678', createdAt: '2026-12-20T07:12:00Z', eventDate: '2027-01-15 ~ 2027-01-16', inList: true,
-    text: '회사: 무신사\n담당자: 김담당\n연락처: 010-1234-5678\n이메일: test@example.com\n행사명: 성수 팝업 오픈 파티\n행사 유형: 브랜드 팝업\n날짜: 2027-01-15 ~ 2027-01-16\n장소: 성수동\n실내/야외: 실내\n예상 인원: 200명\n예산: 300만 원\n필요한 것: 스피커, DJ 장비, 마이크\n메모: 오프닝 때 MC 마이크 2개 필요해요' },
+    text: '회사: 무신사\n담당자: 김담당\n연락처: 010-1234-5678\n이메일: test@example.com\n행사명: 성수 팝업 오픈 파티\n행사 유형: 브랜드 팝업\n날짜: 2027-01-15 ~ 2027-01-16\n장소: 성수동\n공연장 대략 평수: 약 80평\n실내/야외: 실내\n예상 인원: 200명\n예산: 300만 원\n필요한 것: 스피커, DJ 장비, 마이크\n메모: 오프닝 때 MC 마이크 2개 필요해요' },
   { id: 'requests_d2', kind: 'equipment', label: '장비 예약 문의', name: '홍길동', company: '', phone: '010-9876-5432', createdAt: '2026-12-19T13:40:00Z', eventDate: '2026-12-24 ~ 2026-12-25', total: 590000, inList: false,
     text: '이름: 홍길동\n연락처: 010-9876-5432\n대여 기간: 2026-12-24 ~ 2026-12-25 (2일)\n행사 유형: 파티\n장비:\n- JBL 8340A ×2 (100,000원)\n- Pioneer CDJ-3000 ×2 (150,000원)\n- DJM-A9 (150,000원)\n추가 서비스: 설치·철수 200,000원\n합계: 590,000원 (VAT 별도)\n메모: 크리스마스 홈파티입니다' },
   { id: 'agency_requests_d3', kind: 'agency', label: '인력 섭외 문의', name: '이실장', company: '콜리컴퍼니', phone: '010-5555-1234', createdAt: '2026-12-18T02:05:00Z', eventDate: '2027-02-03 10:00~18:00', inList: true,

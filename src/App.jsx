@@ -6,6 +6,7 @@ import './index.css'
 import AgencyAdmin from './AgencyAdmin.jsx'
 import AdminInbox from './AdminInbox.jsx'
 import InquiryArchive, { ARCHIVE_DEMO } from './InquiryArchive.jsx'
+import QuoteBuilder, { quoteFromRequest } from './QuoteBuilder.jsx'
 import { AGENCY_DIRECTOR, AGENCY_ROLES } from './agencyConfig.js'
 import { ChannelBadge, PayBadge, QuickAdd, CalendarView, PaymentPanel, SyncTools, EditPanel, BulkAdd, NaverBlock, needsNaverBlock, BookingModal, Materials, conflictsOf, channelOf, categoryOf } from './BookingHub.jsx'
 import { CHANNELS, CATEGORIES } from './paymentConfig.js'
@@ -800,7 +801,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
   // 날짜는 기본값 없이 고객이 직접 고르게 함 (기본값이면 실제 필요한 날짜인지 구분 불가)
   // 장비를 더 담으러 렌탈 화면에 다녀와도 적던 내용이 남도록 이 창(탭) 안에서만 임시 저장
   const [form, setForm] = useState(() => {
-    const blank = { name: '', phone: '', startDate: '', endDate: '', type: '', gear: [], qty: {}, operator: 'no', install: false, staffCount: 0, rehearsal: false, rehearsalDate: '', note: '' }
+    const blank = { name: '', phone: '', startDate: '', endDate: '', type: '', area: '', gear: [], qty: {}, operator: 'no', install: false, staffCount: 0, rehearsal: false, rehearsalDate: '', note: '' }
     try {
       const saved = loadSaved(LS_BOOKING_DRAFT, CART_TTL) || JSON.parse(sessionStorage.getItem('bookingDraft') || 'null')
       return saved ? { ...blank, ...saved } : blank
@@ -1187,6 +1188,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
         dur: formatDuration(days),  // 호환성
         days,
         type: form.type,
+        area: form.area || '',
         gear: savedGear,
         qty: savedQty,
         items: selectedItems.map(i => ({ name: i.name, price: i.price || 0, qty: i.qty || 1, ...(i.requiredBy ? { requiredBy: i.requiredBy } : {}) })),
@@ -1228,7 +1230,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
             gear: savedGear,
             qty: savedQty,
             operator: form.operator,
-            note: form.note,
+            note: [form.area && `공연장 대략 평수: ${form.area}`, form.note].filter(Boolean).join(' / '),
             finalPrice,
           }),
         }).catch(err => console.warn('알림 발송 실패 (무시됨):', err))
@@ -1336,6 +1338,10 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
               <select className="field" value={form.type} onChange={e => set('type', e.target.value)}>
                 {['','브랜드 이벤트','기업 행사','공연/콘서트','클럽/파티','야외 페스티벌','웨딩','기타'].map(t => <option key={t}>{t}</option>)}
               </select>
+            </div>
+            <div>
+              <label style={{ fontSize: 11, letterSpacing: '.12em', color: '#1a1a1a', display: 'block', marginBottom: 7 }}>공연장 대략 평수</label>
+              <input className="field" value={form.area || ''} onChange={e => set('area', e.target.value)} placeholder="예: 약 50평 (대략이면 돼요)" />
             </div>
           </div>
 
@@ -2248,7 +2254,7 @@ const QUOTE_NEEDS = [
 function Quote({ setPage }) {
   const empty = {
     company: '', name: '', phone: '', email: '', eventName: '', eventType: '',
-    startDate: '', endDate: '', venue: '', space: '', guests: '', budget: '',
+    startDate: '', endDate: '', venue: '', area: '', space: '', guests: '', budget: '',
     needs: [], note: '',
   }
   const [form, setForm] = useState(empty)
@@ -2269,6 +2275,7 @@ function Quote({ setPage }) {
     const summary = [
       form.eventName && `행사명: ${form.eventName}`,
       form.venue && `장소: ${form.venue}`,
+      form.area && `공연장 대략 평수: ${form.area}`,
       form.space && `실내/야외: ${form.space}`,
       form.guests && `예상 인원: ${form.guests}`,
       form.budget && `예산: ${form.budget}`,
@@ -2362,6 +2369,7 @@ function Quote({ setPage }) {
               </select>
             </div>
             <div>{label('장소')}<input className="field" value={form.venue} onChange={e => set('venue', e.target.value)} placeholder="행사 장소 (주소 또는 장소명)" /></div>
+            <div>{label('공연장 대략 평수', '· 대략이면 돼요')}<input className="field" value={form.area} onChange={e => set('area', e.target.value)} placeholder="예: 약 100평 / 30평 정도" /></div>
           </div>
 
           <div className="ag-grid ag-grid-4">
@@ -2556,6 +2564,9 @@ function Admin({ openReq }) {
   const [notifStatus, setNotifStatus] = useState('default')
   const [notifMsg, setNotifMsg] = useState('')
   const [adminTab, setAdminTab] = useState('requests')
+  // 문의에서 '견적서 만들기'를 누르면 그 문의 내용을 견적 만들기 탭으로 넘김
+  const [quoteSeed, setQuoteSeed] = useState(null)
+  const openQuoteFrom = r => { setQuoteSeed(quoteFromRequest(r, { operatorFee: OPERATOR_FEE })); setModalId(null); setAdminTab('quote') }
   const [reqView, setReqView] = useState('calendar') // 'calendar' | 'list'
   const [modalId, setModalId] = useState(null)
   const [showQuick, setShowQuick] = useState(false)
@@ -2797,7 +2808,7 @@ function Admin({ openReq }) {
             <div style={{ width: 40, height: 2, background: 'var(--accent)', marginBottom: 16 }} />
             <h1 style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 44, letterSpacing: '.08em', marginBottom: 4 }}>ADMIN</h1>
             <p style={{ color: $.muted, fontSize: 13 }}>
-            {adminTab === 'requests' ? `예약 신청 관리 · 총 ${requests.length}건` : adminTab === 'agency' ? `에이전시 문의 관리 · 담당 ${AGENCY_DIRECTOR.name}` : adminTab === 'visitors' ? '방문자 통계 · Vercel Web Analytics' : adminTab === 'archive' ? '문의 보관함 · 앱으로 들어온 신청 내용' : `AI 상담 로그 · 총 ${chatLogs.length}건`}
+            {adminTab === 'requests' ? `예약 신청 관리 · 총 ${requests.length}건` : adminTab === 'agency' ? `에이전시 문의 관리 · 담당 ${AGENCY_DIRECTOR.name}` : adminTab === 'visitors' ? '방문자 통계 · Vercel Web Analytics' : adminTab === 'archive' ? '문의 보관함 · 앱으로 들어온 신청 내용' : adminTab === 'quote' ? '견적 만들기 · 장비 골라 견적서 PDF 저장' : `AI 상담 로그 · 총 ${chatLogs.length}건`}
           </p>
           {isFull && <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
             <button onClick={() => setAdminTab('requests')} style={{
@@ -2807,6 +2818,13 @@ function Admin({ openReq }) {
               border: `1px solid ${adminTab === 'requests' ? 'var(--accent)' : '#f4f4f3'}`,
               borderRadius: 4, cursor: 'pointer', fontWeight: 600
             }}>📋 예약 신청</button>
+            <button onClick={() => setAdminTab('quote')} style={{
+              padding: '8px 16px', fontSize: 12, letterSpacing: '.08em',
+              background: adminTab === 'quote' ? 'var(--accent)' : 'transparent',
+              color: adminTab === 'quote' ? '#f2f2f2' : '#9a9a9a',
+              border: `1px solid ${adminTab === 'quote' ? 'var(--accent)' : '#f4f4f3'}`,
+              borderRadius: 4, cursor: 'pointer', fontWeight: 600
+            }}>🧾 견적 만들기</button>
             <button onClick={() => setAdminTab('agency')} style={{
               padding: '8px 16px', fontSize: 12, letterSpacing: '.08em',
               background: adminTab === 'agency' ? 'var(--accent)' : 'transparent',
@@ -2914,7 +2932,7 @@ function Admin({ openReq }) {
           </details>
           {showQuick && <QuickAdd requests={requests} onClose={() => setShowQuick(false)} />}
           {showBulk && <BulkAdd requests={requests} onClose={() => setShowBulk(false)} />}
-          {modalId && <BookingModal r={requests.find(x => x.id === modalId)} onClose={() => setModalId(null)} />}
+          {modalId && <BookingModal r={requests.find(x => x.id === modalId)} onClose={() => setModalId(null)} onQuote={openQuoteFrom} />}
           {reqView === 'calendar' ? (
             <CalendarView requests={chFilter === 'all' ? requests : requests.filter(r => chFilter.startsWith('cat:') ? categoryOf(r).key === chFilter.slice(4) : chFilter === 'block' ? needsNaverBlock(r) : chFilter === 'review' ? !!r.needsReview : chFilter === 'unpaid' ? (r.paymentStatus === '미입금' && r.status !== '취소') : channelOf(r).key === chFilter)} onPick={r => setModalId(r.id)} />
           ) : requests.length === 0 ? (
@@ -3007,6 +3025,7 @@ function Admin({ openReq }) {
         {isFull && adminTab === 'visitors' && <VisitorStats />}
 
         {isFull && adminTab === 'archive' && <InquiryArchive />}
+        {isFull && adminTab === 'quote' && <QuoteBuilder groups={GEAR_GROUPS} withAddons={applyRequiredAddons} seed={quoteSeed} onSeedUsed={() => setQuoteSeed(null)} />}
 
         {isFull && adminTab === 'chat_logs' && (
           <div style={{ marginTop: 24 }}>
@@ -3106,6 +3125,10 @@ function Nav({ page, setPage, cartCount = 0 }) {
 }
 
 // ─── 화면·장바구니 저장 도우미 (기기 localStorage, 시간 지나면 버림) ───
+// 미리보기 주소(deploy-preview)에서만 ?quoteDemo=1 로 견적 만들기 화면을 로그인 없이 볼 수 있음 (실제 앱 주소에서는 꺼짐)
+const QUOTE_DEMO = (() => {
+  try { return location.hostname.includes('deploy-preview') && new URLSearchParams(location.search).has('quoteDemo') } catch { return false }
+})()
 const PAGES = ['landing', 'rental', 'portfolio', 'booking', 'agency', 'quote', 'admin']
 const LS_LAST_PAGE = 'es_last_page'
 const LS_RENTAL_VIEW = 'es_rental_view'
@@ -3302,7 +3325,9 @@ export default function App() {
       {page === 'agency' && <Agency setPage={setPage} />}
       {page === 'quote' && <Quote setPage={setPage} />}
       {page === 'booking' && <Booking setPage={setPage} cartItems={cartItems} removeFromCart={removeFromCart} clearCart={clearCart} updateCartQty={updateCartQty} />}
-      {page === 'admin' && (ARCHIVE_DEMO
+      {page === 'admin' && (QUOTE_DEMO
+        ? <div style={{ maxWidth: 900, margin: '0 auto', padding: '90px 16px 60px' }}><h1 style={{ fontSize: 28, letterSpacing: '.08em', marginBottom: 4 }}>ADMIN</h1><p style={{ color: '#6f6f6f', fontSize: 13, marginBottom: 16 }}>견적 만들기 · 미리보기 예시</p><QuoteBuilder groups={GEAR_GROUPS} withAddons={applyRequiredAddons} demo /></div>
+        : ARCHIVE_DEMO
         ? <div style={{ maxWidth: 900, margin: '0 auto', padding: '90px 16px 60px' }}><h1 style={{ fontSize: 28, letterSpacing: '.08em', marginBottom: 4 }}>ADMIN</h1><p style={{ color: '#6f6f6f', fontSize: 13 }}>문의 보관함 · 미리보기 예시</p><InquiryArchive demo /></div>
         : <Admin openReq={openReq} />)}
       <AdminInbox onOpen={openFromInbox} />

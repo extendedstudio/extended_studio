@@ -69,6 +69,8 @@ const emptyQuote = () => ({
   client: { company: '', name: '', phone: '', eventName: '', venue: '', area: '', startDate: '', endDate: '' },
   lines: [],         // { id, kind: 'gear'|'service', name, price, qty, days(null=행사 일수), perDay, unit }
   discount: 0,       // 장비 할인율 (%)
+  discountLabel: '', // 할인 이름 (예: 콜리 → '콜리 D.C 30%')
+  payment: '',       // 결제방법
   note: '',
   source: '',        // 불러온 문의 설명
 })
@@ -76,7 +78,7 @@ const emptyQuote = () => ({
 // 상호 기본값 (준, 2026-12-25)
 const DEFAULT_COMPANY = 'EXTENDED STUDIO(익스텐디드 스튜디오)'
 const OLD_DEFAULT_COMPANY = '익스텐디드 스튜디오 (EXTENDED STUDIO)'
-const DEFAULT_SUPPLIER = { company: DEFAULT_COMPANY, ceo: '', bizNo: '', address: '', phone: '', email: '', bank: '' }
+const DEFAULT_SUPPLIER = { company: DEFAULT_COMPANY, ceo: '', manager: '', bizNo: '', address: '', phone: '', email: '', bank: '' }
 
 function loadJson(key, fallback) {
   try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return v ?? fallback } catch { return fallback }
@@ -137,114 +139,106 @@ export function quoteFromRequest(r, { operatorFee = 500000, staffFee = 200000 } 
   return q
 }
 
-// ─── 견적서 (A4 한 장 모양, 794px 폭) ─────────────────────
-const C = { ink: '#111111', sub: '#555555', line: '#d9d9d6', soft: '#f4f4f3', accent: '#d0021b' }
+// ─── 견적서 (준님 ESTIMATE 엑셀 양식에 맞춤, 794px 폭) ─────────
+// 위: 일련번호·공급처·공급건명·공급날짜·장소·결제방법·공급가액(한글) | 공급자 정보
+// 아래: 음향장비(+DISCOUNT, SUB TOTAL) / ETC.(할인 없음, SUB TOTAL) / TOTAL DISCOUNT / 총합계·V.A.T 포함
+const C = { ink: '#111111', sub: '#444444', line: '#9a9a9a', head: '#9c9c9c', band: '#d6d6d6', red: '#e00000', link: '#1a4fd8' }
 export function QuoteSheet({ q, supplier, calc }) {
   const c = calc
   const cl = q.client
-  const period = cl.startDate ? `${cl.startDate}${cl.endDate && cl.endDate !== cl.startDate ? ` ~ ${cl.endDate}` : ''} (${c.days}일)` : ''
-  const th = { padding: '7px 6px', borderBottom: `1.5px solid ${C.ink}`, fontSize: 11, fontWeight: 700, textAlign: 'center', whiteSpace: 'nowrap' }
-  const td = { padding: '7px 6px', borderBottom: `1px solid ${C.line}`, fontSize: 11.5, verticalAlign: 'top' }
-  const r = { textAlign: 'right', whiteSpace: 'nowrap' }
-  const ctr = { textAlign: 'center', whiteSpace: 'nowrap' }
-  const info = (label, v) => v ? <div style={{ display: 'flex', gap: 8, fontSize: 12, lineHeight: 1.75 }}><span style={{ width: 64, color: C.sub, flexShrink: 0 }}>{label}</span><span style={{ fontWeight: 500 }}>{v}</span></div> : null
-  let no = 0
-  const row = (l) => (
-    <tr key={l.id}>
-      <td style={{ ...td, ...ctr, color: C.sub }}>{++no}</td>
-      <td style={td}>{l.name}{l.locked ? <span style={{ color: C.sub, fontSize: 10 }}> (필수 동반)</span> : null}</td>
-      <td style={{ ...td, ...r }}>{num(l.price)}</td>
-      <td style={{ ...td, ...ctr }}>{l.qty}{l.unit ? ` ${l.unit}` : ''}</td>
-      <td style={{ ...td, ...ctr }}>{l.perDay ? `${c.dOf(l)}일` : '-'}</td>
-      <td style={{ ...td, ...r, fontWeight: 600 }}>{num(c.amt(l))}</td>
-    </tr>
-  )
-  const sumRow = (label, v, opt = {}) => (
-    <tr>
-      <td colSpan={5} style={{ ...td, textAlign: 'right', color: opt.color || C.sub, fontWeight: opt.bold ? 700 : 500, background: opt.bg }}>{label}</td>
-      <td style={{ ...td, ...r, color: opt.color || C.ink, fontWeight: 700, background: opt.bg }}>{v}</td>
-    </tr>
-  )
   const sup = supplier || {}
+  const b = `1px solid ${C.line}`
+  const cell = { border: b, padding: '4px 6px', fontSize: 11, verticalAlign: 'middle' }
+  const lab = { ...cell, fontWeight: 700, fontSize: 10, textAlign: 'center', whiteSpace: 'nowrap' }
+  const val = { ...cell, textAlign: 'center' }
+  const num_ = { ...cell, textAlign: 'right', whiteSpace: 'nowrap' }
+  const ctr = { ...cell, textAlign: 'center', whiteSpace: 'nowrap' }
+  const dateText = cl.startDate
+    ? (() => {
+      const f = d => { const [y, m, dd] = d.split('-').map(Number); return `${y}년 ${m}월 ${dd}일` }
+      return cl.endDate && cl.endDate !== cl.startDate ? `${f(cl.startDate)} ~ ${f(cl.endDate)}` : f(cl.startDate)
+    })()
+    : ''
+  const venue = [cl.venue, cl.area && `(${cl.area})`].filter(Boolean).join(' ')
+  const clientName = cl.company ? `${cl.company}${cl.name ? ` · ${cl.name}` : ''}` : cl.name
+  const gearRows = Math.max(c.gear.length, 6)
+  const etcRows = Math.max(c.services.length, 4)
+  // 한 줄의 칸들 (빈 줄이면 빈 칸). 구분 칸은 줄마다 붙이지 않고 첫 줄에서 rowSpan으로 묶음
+  const cells = l => l ? [
+    <td key="n" style={val}>{l.name}</td>,
+    <td key="q" style={ctr}>{l.qty}</td>,
+    <td key="d" style={ctr}>{l.perDay ? c.dOf(l) : 1}</td>,
+    <td key="p" style={num_}>{num(l.price)}</td>,
+    <td key="a" style={num_}>{num(c.amt(l))}</td>,
+    <td key="m" style={{ ...ctr, fontSize: 10, color: C.sub }}>{l.locked ? '필수 동반' : ''}</td>,
+  ] : ['n', 'q', 'd', 'p', 'a', 'm'].map(k => <td key={k} style={{ ...cell, height: 17 }} />)
+  const band = (label, mid, amount, color) => (
+    <tr>
+      <td style={{ ...lab, background: C.band }}>{label}</td>
+      <td style={{ ...cell, background: C.band }} />
+      <td style={{ ...cell, background: C.band }} />
+      <td style={{ ...ctr, fontWeight: 600 }}>{mid}</td>
+      <td style={{ ...num_, fontWeight: 700, color: color || C.ink }}>{amount}</td>
+      <td style={cell} />
+    </tr>
+  )
+  const gearLines = Array.from({ length: gearRows }, (_, i) => c.gear[i])
+  const etcLines = Array.from({ length: etcRows }, (_, i) => c.services[i])
+  const discountName = (q.discountLabel || '').trim()
   return (
-    <div style={{ width: 794, minHeight: 1123, background: '#fff', color: C.ink, padding: '52px 52px 40px', boxSizing: 'border-box', fontFamily: "'Pretendard', 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif" }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: `3px solid ${C.ink}`, paddingBottom: 14 }}>
-        <div>
-          <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: '.5em' }}>견적서</div>
-          <div style={{ fontSize: 11, letterSpacing: '.3em', color: C.sub, marginTop: 4 }}>QUOTATION</div>
-        </div>
-        <div style={{ textAlign: 'right' }}>
-          <img src="/brand/logo-black.png" alt="EXTENDED STUDIO" crossOrigin="anonymous" style={{ height: 30, display: 'block', marginLeft: 'auto', marginBottom: 8 }} onError={e => { e.currentTarget.style.display = 'none' }} />
-          <div style={{ fontSize: 11, color: C.sub }}>견적번호 {q.no}</div>
-          <div style={{ fontSize: 11, color: C.sub }}>견적일 {q.date}</div>
-        </div>
-      </div>
-
-      <div style={{ display: 'flex', gap: 24, marginTop: 20 }}>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 17, fontWeight: 700, marginBottom: 8 }}>{cl.company || cl.name || '고객'} <span style={{ fontSize: 13, fontWeight: 500 }}>귀하</span></div>
-          {info('담당자', cl.company ? cl.name : '')}
-          {info('연락처', cl.phone)}
-          {info('행사명', cl.eventName)}
-          {info('행사 일정', period)}
-          {info('장소', cl.venue)}
-          {info('공연장 평수', cl.area)}
-        </div>
-        <div style={{ width: 300, border: `1px solid ${C.line}`, borderRadius: 4, padding: '10px 14px', background: C.soft }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: C.sub, letterSpacing: '.2em', marginBottom: 4 }}>공급자</div>
-          {info('상호', sup.company)}
-          {info('대표자', sup.ceo)}
-          {info('사업자번호', sup.bizNo)}
-          {info('주소', sup.address)}
-          {info('연락처', sup.phone)}
-          {info('이메일', sup.email)}
-        </div>
-      </div>
-
-      <div style={{ marginTop: 20, border: `2px solid ${C.ink}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px' }}>
-        <div style={{ fontSize: 12.5, fontWeight: 600 }}>합계 금액 <span style={{ color: C.sub, fontWeight: 400 }}>(부가세 포함)</span>
-          <div style={{ fontSize: 11, color: C.sub, fontWeight: 400, marginTop: 3 }}>일금 {koreanAmount(c.total)}원정</div>
-        </div>
-        <div style={{ fontSize: 24, fontWeight: 800 }}>₩ {num(c.total)}</div>
-      </div>
-
-      <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 20 }}>
-        <colgroup><col style={{ width: 34 }} /><col /><col style={{ width: 92 }} /><col style={{ width: 62 }} /><col style={{ width: 52 }} /><col style={{ width: 104 }} /></colgroup>
-        <thead><tr><th style={th}>No</th><th style={{ ...th, textAlign: 'left' }}>품목</th><th style={th}>단가</th><th style={th}>수량</th><th style={th}>일수</th><th style={th}>금액</th></tr></thead>
+    <div style={{ width: 794, minHeight: 1123, background: '#fff', color: C.ink, padding: '40px 34px', boxSizing: 'border-box', fontFamily: "'Pretendard', 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif" }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+        <colgroup><col style={{ width: 92 }} /><col /><col style={{ width: 92 }} /><col style={{ width: 250 }} /></colgroup>
         <tbody>
-          {c.gear.length > 0 && <tr><td colSpan={6} style={{ ...td, fontWeight: 700, background: C.soft, fontSize: 11 }}>음향 장비</td></tr>}
-          {c.gear.map(row)}
-          {c.gear.length > 0 && sumRow('장비 소계', num(c.gearSum))}
-          {c.gear.length > 0 && c.rate > 0 && sumRow(`장비 할인 (${c.rate}%)`, `- ${num(c.discountAmount)}`, { color: C.accent })}
-          {c.services.length > 0 && <tr><td colSpan={6} style={{ ...td, fontWeight: 700, background: C.soft, fontSize: 11 }}>인건비 · 운송 · 기타</td></tr>}
-          {c.services.map(row)}
-          {c.services.length > 0 && sumRow('인건비 · 기타 소계', num(c.serviceSum))}
+          <tr><td colSpan={4} style={{ ...cell, textAlign: 'center', fontSize: 22, fontWeight: 800, padding: '10px 0', letterSpacing: '.02em' }}>ESTIMATE</td></tr>
+          <tr><td style={lab}>일련번호</td><td style={val}>{q.no}</td><td style={lab}>공급자</td><td style={{ ...val, fontSize: 12 }}>{sup.company}</td></tr>
+          <tr><td style={lab}>공급처</td><td style={{ ...val, fontSize: 12 }}>{clientName}</td><td style={lab}>공급자 주소</td><td style={val}>{sup.address}</td></tr>
+          <tr><td style={lab}>연락처</td><td style={val}>{cl.phone}</td><td style={lab}>대표자명</td><td style={val}>{sup.ceo}</td></tr>
+          <tr><td style={lab}>공급건명</td><td style={val}>{cl.eventName}</td><td style={lab}>담당자</td><td style={val}>{sup.manager}</td></tr>
+          <tr><td style={lab}>공급날짜</td><td style={val}>{dateText}</td><td style={lab}>사업자번호</td><td style={val}>{sup.bizNo}</td></tr>
+          <tr><td style={lab}>장 소</td><td style={val}>{venue}</td><td style={lab}>전화번호</td><td style={val}>{sup.phone}</td></tr>
+          <tr><td style={lab}>결제방법</td><td style={val}>{q.payment}</td><td style={lab}>입금계좌</td><td style={{ ...val, fontWeight: 700 }}>{sup.bank}</td></tr>
+          <tr><td style={lab}>견적일</td><td style={val}>{q.date}</td><td style={lab}>E-MAIL & TAX</td><td style={{ ...val, color: C.link, textDecoration: sup.email ? 'underline' : 'none' }}>{sup.email}</td></tr>
+          <tr><td style={lab}>공급가액</td><td style={{ ...val, fontWeight: 600 }}>{koreanAmount(c.total)}원정</td><td style={lab}>원정 (₩)</td><td style={{ ...val, fontWeight: 700 }}>₩ {num(c.total)} (V.A.T 포함)</td></tr>
         </tbody>
       </table>
 
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 14 }}>
-        <table style={{ borderCollapse: 'collapse', width: 300 }}>
-          <tbody>
-            {[
-              ['공급가액', num(c.supply)],
-              ['부가세 (10%)', num(c.vat)],
-            ].map(([k, v]) => <tr key={k}><td style={{ padding: '5px 8px', fontSize: 12, color: C.sub }}>{k}</td><td style={{ padding: '5px 8px', fontSize: 12, textAlign: 'right', fontWeight: 600 }}>{v}</td></tr>)}
-            <tr><td style={{ padding: '8px', fontSize: 13, fontWeight: 800, borderTop: `1.5px solid ${C.ink}` }}>총 합계</td><td style={{ padding: '8px', fontSize: 15, textAlign: 'right', fontWeight: 800, borderTop: `1.5px solid ${C.ink}` }}>{won(c.total)}</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', marginTop: 14 }}>
+        <colgroup><col style={{ width: 62 }} /><col /><col style={{ width: 48 }} /><col style={{ width: 48 }} /><col style={{ width: 92 }} /><col style={{ width: 104 }} /><col style={{ width: 70 }} /></colgroup>
+        <thead>
+          <tr>{['구분', '품목', '갯수', '회차', '단가', '공급가', '비고'].map(h => <th key={h} style={{ ...lab, background: C.head, color: '#111' }}>{h}</th>)}</tr>
+        </thead>
+        <tbody>
+          {gearLines.map((l, i) => (
+            <tr key={l ? l.id : `g${i}`}>
+              {i === 0 && <td rowSpan={gearRows + 2} style={{ ...ctr, fontSize: 13, fontWeight: 600 }}>음향장비</td>}
+              {cells(l)}
+            </tr>
+          ))}
+          {band('DISCOUNT', c.rate > 0 ? `${discountName ? `${discountName} ` : ''}D.C ${c.rate}%` : '', c.rate > 0 ? `-${num(c.discountAmount)}` : '', C.red)}
+          {band('SUB TOTAL', '', num(c.gearNet))}
+          {etcLines.map((l, i) => (
+            <tr key={l ? l.id : `s${i}`}>
+              {i === 0 && <td rowSpan={etcRows + 2} style={{ ...ctr, fontSize: 12, fontWeight: 700 }}>ETC.</td>}
+              {cells(l)}
+            </tr>
+          ))}
+          {band('DISCOUNT', '', '')}
+          {band('SUB TOTAL', '', num(c.serviceSum))}
+          <tr><td style={cell} /><td style={{ ...lab, background: '#7c7c7c', color: '#111' }}>TOTAL DISCOUNT</td><td colSpan={3} style={{ ...ctr, color: C.red }}>{c.discountAmount ? `-${num(c.discountAmount)}` : ''}</td><td style={cell} /><td style={cell} /></tr>
+          <tr>
+            <td style={cell} /><td style={cell} /><td style={cell} /><td style={cell} />
+            <td style={{ ...ctr, fontSize: 10 }}>총합계:</td>
+            <td style={{ ...num_, fontWeight: 700 }}>{num(c.supply)}</td>
+            <td style={{ ...ctr, fontSize: 9.5, fontWeight: 700, whiteSpace: 'normal', lineHeight: 1.3 }}>₩ {num(c.total)}<br />(V.A.T 포함)</td>
+          </tr>
+        </tbody>
+      </table>
 
-      <div style={{ marginTop: 22, fontSize: 11.5, color: C.sub, lineHeight: 1.75 }}>
-        <div style={{ fontWeight: 700, color: C.ink, marginBottom: 2 }}>비고</div>
-        {c.rate > 0 && <div>· 할인은 음향 장비 금액에만 적용되며, 인건비 · 설치/철수 · 운송비 · 기타 항목에는 적용되지 않습니다.</div>}
-        <div>· 부가세는 할인 후 공급가액에 10%가 더해집니다.</div>
-        {sup.bank && <div>· 입금 계좌: {sup.bank}</div>}
+      <div style={{ marginTop: 14, fontSize: 10.5, color: C.sub, lineHeight: 1.7 }}>
+        {c.rate > 0 && <div>· 할인은 음향장비 금액에만 적용되며, ETC.(인건비 · 설치/철수 · 운송비 등)에는 적용되지 않습니다.</div>}
+        <div>· 공급가 합계(총합계)에 부가세 10%를 더한 금액이 최종 금액입니다.</div>
         {String(q.note || '').split('\n').filter(s => s.trim()).map((s, i) => <div key={i}>· {s.replace(/^[·\-•]\s*/, '')}</div>)}
-      </div>
-
-      <div style={{ marginTop: 36, paddingTop: 12, borderTop: `1px solid ${C.line}`, fontSize: 10, color: C.sub, display: 'flex', justifyContent: 'space-between' }}>
-        <span>EXTENDED STUDIO · Sound Equipment Rental & Event Production</span>
-        <span>{sup.phone || ''}</span>
       </div>
     </div>
   )
@@ -301,6 +295,8 @@ function demoQuote(groups) {
     { id: uid(), kind: 'service', name: '설치 / 철수', price: 200000, qty: 1, days: null, perDay: false, unit: '식' },
     { id: uid(), kind: 'service', name: '퀵 운송비 (서울 왕복)', price: 80000, qty: 1, days: null, perDay: false, unit: '회' }]
   q.discount = 30
+  q.discountLabel = '콜리'
+  q.payment = '계좌이체'
   q.source = '미리보기 예시'
   return q
 }
@@ -460,7 +456,7 @@ export default function QuoteBuilder({ groups = [], withAddons, seed, onSeedUsed
         <div style={box}>
           <div style={h3}>공급자 정보 <span style={{ fontWeight: 400, fontSize: 11, color: '#777' }}>· 한 번 적으면 이 기기에 저장돼요</span></div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px,1fr))', gap: 10 }}>
-            {[['company', '상호'], ['ceo', '대표자'], ['bizNo', '사업자등록번호'], ['phone', '연락처'], ['email', '이메일'], ['address', '주소'], ['bank', '입금 계좌 (비고에 표시)']].map(([k, t]) => (
+            {[['company', '상호'], ['address', '공급자 주소'], ['ceo', '대표자명'], ['manager', '담당자'], ['bizNo', '사업자번호'], ['phone', '전화번호'], ['bank', '입금계좌'], ['email', 'E-MAIL & TAX']].map(([k, t]) => (
               <div key={k}><span style={lab}>{t}</span><input style={inp} value={supplier[k] || ''} onChange={e => setSupplier(s => ({ ...s, [k]: e.target.value }))} /></div>
             ))}
           </div>
@@ -477,6 +473,7 @@ export default function QuoteBuilder({ groups = [], withAddons, seed, onSeedUsed
           <div><span style={lab}>장소</span><input style={inp} value={q.client.venue} onChange={e => setClient('venue', e.target.value)} /></div>
           <div><span style={lab}>공연장 대략 평수</span><input style={inp} value={q.client.area} placeholder="예: 약 100평" onChange={e => setClient('area', e.target.value)} /></div>
           <div><span style={lab}>시작일</span><input style={inp} type="date" value={q.client.startDate} onChange={e => { const v = e.target.value; setQ(x => ({ ...x, client: { ...x.client, startDate: v, endDate: (!x.client.endDate || x.client.endDate < v) ? v : x.client.endDate } })) }} /></div>
+          <div><span style={lab}>결제방법</span><input style={inp} value={q.payment || ''} placeholder="예: 계좌이체 / 카드" onChange={e => setQ(x => ({ ...x, payment: e.target.value }))} /></div>
           <div><span style={lab}>종료일</span><input style={inp} type="date" value={q.client.endDate} min={q.client.startDate || undefined} onChange={e => setClient('endDate', e.target.value)} /></div>
         </div>
         <div style={{ fontSize: 12, color: '#555', marginTop: 8 }}>행사 일수 <b>{calc.days}일</b> · 장비와 일당 항목에 이 일수가 들어가요 (줄마다 바꿀 수 있어요)</div>
@@ -534,6 +531,7 @@ export default function QuoteBuilder({ groups = [], withAddons, seed, onSeedUsed
           {[0, 10, 20, 30, 50].map(v => <button key={v} style={chip(Number(q.discount) === v)} onClick={() => setQ(x => ({ ...x, discount: v }))}>{v ? `${v}%` : '없음'}</button>)}
         </div>
         <div style={{ fontSize: 12, color: '#555', marginTop: 8 }}>음향 장비 금액에만 적용돼요. 인건비 · 설치/철수 · 퀵비 · 기타는 그대로예요.</div>
+        <div style={{ marginTop: 10 }}><span style={lab}>할인 이름 (견적서에 "이름 D.C 30%"로 나와요)</span><input style={{ ...inp, maxWidth: 240 }} value={q.discountLabel || ''} placeholder="예: 콜리" onChange={e => setQ(x => ({ ...x, discountLabel: e.target.value }))} /></div>
       </div>
 
       <div style={box}>

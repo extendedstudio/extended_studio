@@ -318,6 +318,7 @@ export default function QuoteBuilder({ groups = [], withAddons, seed, onSeedUsed
   const [showSaved, setShowSaved] = useState(false)
   const [preview, setPreview] = useState(false)
   const [busy, setBusy] = useState('')
+  const [madeImg, setMadeImg] = useState('')
   const [msg, setMsg] = useState('')
   const [search, setSearch] = useState('')
   const [group, setGroup] = useState('')
@@ -372,6 +373,7 @@ export default function QuoteBuilder({ groups = [], withAddons, seed, onSeedUsed
       else {
         const canvas = await sheetCanvas(sheetRef.current)
         blob = await new Promise(ok => canvas.toBlob(ok, 'image/png'))
+        if (demo) setMadeImg(canvas.toDataURL('image/png'))
       }
       const res = await shareOrDownload(blob, `${fileBase()}.${type === 'pdf' ? 'pdf' : 'png'}`)
       if (res !== 'cancelled') setMsg(res === 'shared' ? '공유 창을 열었어요' : '파일을 내려받았어요')
@@ -531,7 +533,8 @@ export default function QuoteBuilder({ groups = [], withAddons, seed, onSeedUsed
         <textarea style={{ ...inp, minHeight: 70, resize: 'vertical' }} value={q.note} placeholder="예: 견적 유효기간 2주 / 리허설 별도 협의" onChange={e => setQ(x => ({ ...x, note: e.target.value }))} />
       </div>
 
-      <div style={{ ...box, position: 'sticky', bottom: 8, zIndex: 4, boxShadow: '0 6px 24px rgba(0,0,0,.12)', borderColor: '#111' }}>
+      <div style={box}>
+        <div style={h3}>합계</div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', rowGap: 3, fontSize: 13 }}>
           <span style={{ color: '#555' }}>장비 소계</span><span>{won(calc.gearSum)}</span>
           {calc.rate > 0 && <><span style={{ color: '#d0021b' }}>장비 할인 {calc.rate}%</span><span style={{ color: '#d0021b' }}>- {won(calc.discountAmount)}</span></>}
@@ -540,12 +543,23 @@ export default function QuoteBuilder({ groups = [], withAddons, seed, onSeedUsed
           <span style={{ color: '#555' }}>부가세 10%</span><span>{won(calc.vat)}</span>
           <b style={{ fontSize: 15 }}>총 합계</b><b style={{ fontSize: 15 }}>{won(calc.total)}</b>
         </div>
-        <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
+      </div>
+
+      {/* 아래에 붙어 있는 짧은 바: 총액 + 견적서 버튼 */}
+      <div style={{ position: 'sticky', bottom: 8, zIndex: 4, background: '#fff', border: '1px solid #111', borderRadius: 10, padding: '10px 12px', boxShadow: '0 6px 24px rgba(0,0,0,.12)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: 13 }}>
+          <span style={{ color: '#555' }}>총 합계 <span style={{ fontSize: 11 }}>(VAT 포함{calc.rate > 0 ? ` · 장비 ${calc.rate}% 할인` : ''})</span></span>
+          <b style={{ fontSize: 16 }}>{won(calc.total)}</b>
+        </div>
+        <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
           <button onClick={() => setPreview(true)} style={{ ...smallBtn, flex: 1, padding: '10px', fontWeight: 700 }}>견적서 보기</button>
           <button disabled={!!busy} onClick={() => exportFile('pdf')} style={{ ...smallBtn, flex: 1, padding: '10px', fontWeight: 700, background: '#111', color: '#fff', borderColor: '#111' }}>{busy === 'pdf' ? '만드는 중…' : 'PDF 저장'}</button>
           <button disabled={!!busy} onClick={() => exportFile('png')} style={{ ...smallBtn, flex: 1, padding: '10px', fontWeight: 700 }}>{busy === 'png' ? '만드는 중…' : '이미지 저장'}</button>
         </div>
       </div>
+
+      {/* 미리보기 주소에서만: 방금 만든 이미지를 화면에 띄워 확인 */}
+      {demo && madeImg && <SheetPreview onClose={() => setMadeImg('')}><img src={madeImg} alt="만든 견적서 이미지" style={{ width: 794, display: 'block' }} /></SheetPreview>}
 
       {preview && <SheetPreview onClose={() => setPreview(false)}><QuoteSheet q={q} supplier={supplier} calc={calc} /></SheetPreview>}
 
@@ -567,8 +581,8 @@ function SheetPreview({ children, onClose }) {
     return () => { window.removeEventListener('resize', fit); document.body.style.overflow = '' }
   }, [])
   return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.6)', zIndex: 2000, overflow: 'auto', padding: '56px 12px 24px' }}>
-      <button onClick={onClose} style={{ position: 'fixed', top: 12, right: 12, zIndex: 2001, background: '#fff', border: 'none', borderRadius: 20, padding: '8px 14px', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>닫기 ✕</button>
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.6)', zIndex: 10000, overflow: 'auto', padding: '56px 12px 24px' }}>
+      <button onClick={onClose} style={{ position: 'fixed', top: 12, right: 12, zIndex: 10001, background: '#fff', border: 'none', borderRadius: 20, padding: '8px 14px', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>닫기 ✕</button>
       <div onClick={e => e.stopPropagation()} style={{ width: 794 * scale, height: 'auto', margin: '0 auto' }}>
         <div style={{ width: 794, transform: `scale(${scale})`, transformOrigin: 'top left', boxShadow: '0 10px 40px rgba(0,0,0,.4)' }}>{children}</div>
       </div>

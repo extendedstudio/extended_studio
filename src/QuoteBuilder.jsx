@@ -255,14 +255,43 @@ async function sheetCanvas(el) {
   const { default: html2canvas } = await import('html2canvas')
   return html2canvas(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: 900 })
 }
+// 폰·태블릿이면 공유 창(카톡 보내기 등), 컴퓨터면 파일로 저장 (준, 2026-12-25)
+const isMobileDevice = () => {
+  try {
+    if (navigator.userAgentData && typeof navigator.userAgentData.mobile === 'boolean') return navigator.userAgentData.mobile
+    const ua = navigator.userAgent || ''
+    if (/Android|iPhone|iPod/i.test(ua)) return true
+    // 아이패드는 맥처럼 보일 수 있어서 터치 여부로 구분
+    if (/iPad/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return true
+    return false
+  } catch { return false }
+}
+// 컴퓨터 + 크롬·엣지: 저장 위치를 고르는 창 (바탕화면 등). 클릭 직후에 열어야 해서 파일 만들기 전에 먼저 띄움
+async function pickSaveFile(filename, type) {
+  if (isMobileDevice() || typeof window.showSaveFilePicker !== 'function') return null
+  const pdf = type === 'pdf'
+  return window.showSaveFilePicker({
+    suggestedName: filename,
+    startIn: 'desktop',
+    types: [pdf ? { description: 'PDF 문서', accept: { 'application/pdf': ['.pdf'] } } : { description: 'PNG 이미지', accept: { 'image/png': ['.png'] } }],
+  })
+}
+async function writeToHandle(handle, blob) {
+  const w = await handle.createWritable()
+  await w.write(blob)
+  await w.close()
+}
 async function shareOrDownload(blob, filename) {
   const file = new File([blob], filename, { type: blob.type })
-  try {
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: filename })
-      return 'shared'
-    }
-  } catch (e) { if (e?.name === 'AbortError') return 'cancelled' }
+  if (isMobileDevice()) {
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: filename })
+        return 'shared'
+      }
+    } catch (e) { if (e?.name === 'AbortError') return 'cancelled' }
+  }
+  // 컴퓨터(사파리 등 저장 위치 창이 없는 브라우저)는 다운로드 폴더로 내려받기
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url; a.download = filename
@@ -414,6 +443,11 @@ export default function QuoteBuilder({ groups = [], withAddons, seed, onSeedUsed
   const fileBase = () => `견적서_${(q.client.company || q.client.name || '고객').replace(/[\\/:*?"<>|]/g, '')}_${q.date}`
   const exportFile = async (type) => {
     if (!sheetRef.current) return
+    const filename = `${fileBase()}.${type === 'pdf' ? 'pdf' : 'png'}`
+    // 컴퓨터(크롬·엣지)에서는 저장 위치부터 고름. 취소하면 아무것도 안 만듦
+    let handle = null
+    try { handle = await pickSaveFile(filename, type) }
+    catch (e) { if (e?.name === 'AbortError') return; handle = null }
     setBusy(type)
     try {
       saveQuote(true)
@@ -424,8 +458,13 @@ export default function QuoteBuilder({ groups = [], withAddons, seed, onSeedUsed
         blob = await new Promise(ok => canvas.toBlob(ok, 'image/png'))
         if (demo) setMadeImg(canvas.toDataURL('image/png'))
       }
-      const res = await shareOrDownload(blob, `${fileBase()}.${type === 'pdf' ? 'pdf' : 'png'}`)
-      if (res !== 'cancelled') setMsg(res === 'shared' ? '공유 창을 열었어요' : '파일을 내려받았어요')
+      if (handle) {
+        await writeToHandle(handle, blob)
+        setMsg(`고른 위치에 저장했어요 (${handle.name || filename})`)
+        return
+      }
+      const res = await shareOrDownload(blob, filename)
+      if (res !== 'cancelled') setMsg(res === 'shared' ? '공유 창을 열었어요' : '다운로드 폴더에 저장했어요')
     } catch (e) {
       console.error(e)
       alert('파일 만들기 실패: ' + (e?.message || ''))

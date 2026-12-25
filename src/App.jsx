@@ -2563,7 +2563,7 @@ function Admin({ openReq }) {
   // 알림 상태: 'unsupported' | 'denied' | 'granted-active' | 'granted-inactive' | 'default'
   const [notifStatus, setNotifStatus] = useState('default')
   const [notifMsg, setNotifMsg] = useState('')
-  const [adminTab, setAdminTab] = useState('requests')
+  const [adminTab, setAdminTab] = useState(() => { try { return /[#&]supplier=/.test(location.hash) ? 'quote' : 'requests' } catch { return 'requests' } })
   // 문의에서 '견적서 만들기'를 누르면 그 문의 내용을 견적 만들기 탭으로 넘김
   const [quoteSeed, setQuoteSeed] = useState(null)
   const openQuoteFrom = r => { setQuoteSeed(quoteFromRequest(r, { operatorFee: OPERATOR_FEE })); setModalId(null); setAdminTab('quote') }

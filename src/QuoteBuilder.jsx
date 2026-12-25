@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { auth } from './firebase'
 
 // 관리자 "견적 만들기" (2026-12-25 준 요청)
 // - 카톡·전화 등 앱 밖으로 온 문의도 앱 장비 목록에서 골라 담아 바로 견적서를 뽑음
@@ -71,6 +72,7 @@ const emptyQuote = () => ({
   discount: 0,       // 장비 할인율 (%)
   discountLabel: '', // 할인 이름 (예: 콜리 → '콜리 D.C 30%')
   payment: '',       // 결제방법
+  roundDown: true,   // 총합계 만 원 미만 절사
   note: '',
   source: '',        // 불러온 문의 설명
 })
@@ -102,9 +104,12 @@ export function calcQuote(q, withAddons = x => x) {
   const discountAmount = Math.round(gearSum * rate / 100)
   const gearNet = gearSum - discountAmount
   const serviceSum = services.reduce((s, l) => s + amt(l), 0)
-  const supply = gearNet + serviceSum
+  const supplyRaw = gearNet + serviceSum
+  // 총합계(부가세 전)는 만 원 미만을 떼고, 뗀 금액에 부가세를 붙임 (준, 2026-12-25). 끄면 그대로
+  const cut = q.roundDown === false ? 0 : supplyRaw % 10000
+  const supply = supplyRaw - cut
   const vat = Math.round(supply * VAT_RATE)
-  return { days, dOf, amt, gear, services, gearSum, rate, discountAmount, gearNet, serviceSum, supply, vat, total: supply + vat }
+  return { days, dOf, amt, gear, services, gearSum, rate, discountAmount, gearNet, serviceSum, supplyRaw, cut, supply, vat, total: supply + vat }
 }
 
 // 문의(예약 신청 문서) → 견적 초안
@@ -225,7 +230,7 @@ export function QuoteSheet({ q, supplier, calc }) {
           ))}
           {band('DISCOUNT', '', '')}
           {band('SUB TOTAL', '', num(c.serviceSum))}
-          <tr><td style={cell} /><td style={{ ...lab, background: '#7c7c7c', color: '#111' }}>TOTAL DISCOUNT</td><td colSpan={3} style={{ ...ctr, color: C.red }}>{c.discountAmount ? `-${num(c.discountAmount)}` : ''}</td><td style={cell} /><td style={cell} /></tr>
+          <tr><td style={cell} /><td style={{ ...lab, background: '#7c7c7c', color: '#111' }}>TOTAL DISCOUNT</td><td colSpan={3} style={{ ...ctr, color: C.red }}>{(c.discountAmount + c.cut) ? `-${num(c.discountAmount + c.cut)}` : ''}</td><td style={cell} /><td style={cell} /></tr>
           <tr>
             <td style={cell} /><td style={cell} /><td style={cell} /><td style={cell} />
             <td style={{ ...ctr, fontSize: 10 }}>총합계:</td>
@@ -237,7 +242,8 @@ export function QuoteSheet({ q, supplier, calc }) {
 
       <div style={{ marginTop: 14, fontSize: 10.5, color: C.sub, lineHeight: 1.7 }}>
         {c.rate > 0 && <div>· 할인은 음향장비 금액에만 적용되며, ETC.(인건비 · 설치/철수 · 운송비 등)에는 적용되지 않습니다.</div>}
-        <div>· 공급가 합계(총합계)에 부가세 10%를 더한 금액이 최종 금액입니다.</div>
+        {c.cut > 0 && <div>· 총합계는 만 원 미만({num(c.cut)}원)을 절사한 금액입니다. TOTAL DISCOUNT에 장비 할인과 함께 들어 있습니다.</div>}
+        <div>· 총합계에 부가세 10%를 더한 금액이 최종 금액입니다.</div>
         {String(q.note || '').split('\n').filter(s => s.trim()).map((s, i) => <div key={i}>· {s.replace(/^[·\-•]\s*/, '')}</div>)}
       </div>
     </div>
@@ -337,6 +343,45 @@ export default function QuoteBuilder({ groups = [], withAddons, seed, onSeedUsed
   }, [seed])  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { saveJson(LS_CURRENT, q) }, [q])
   useEffect(() => { saveJson(LS_SUPPLIER, supplier) }, [supplier])
+  // 공급자 정보는 서버 DB(관리자 로그인해야 읽힘)에 두고 모든 관리자 기기에서 같이 씀
+  const [supSync, setSupSync] = useState('')   // '' | 'loading' | 'saved' | 'dirty' | 'error'
+  const api = async (method, body) => {
+    const token = await auth.currentUser?.getIdToken()
+    const r = await fetch('/api/inquiries?kind=supplier', { method, headers: { Authorization: `Bearer ${token || ''}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined })
+    const j = await r.json().catch(() => ({}))
+    if (!r.ok) throw new Error(j.error || `오류 (${r.status})`)
+    return j
+  }
+  const saveSupplier = async (s = supplier) => {
+    if (demo) { setSupSync('saved'); setMsg('미리보기라 서버에는 저장하지 않았어요'); return }
+    setSupSync('loading')
+    try { await api('POST', { supplier: s }); setSupSync('saved'); setMsg('공급자 정보를 모든 관리자 기기에 저장했어요') }
+    catch (e) { setSupSync('error'); alert('공급자 정보 저장 실패: ' + e.message) }
+  }
+  useEffect(() => {
+    if (demo) return
+    let alive = true
+    setSupSync('loading')
+    api('GET').then(j => {
+      if (!alive) return
+      if (j.supplier) setSupplier(s => ({ ...s, ...Object.fromEntries(Object.entries(j.supplier).filter(([, v]) => v)) }))
+      setSupSync(j.supplier ? 'saved' : '')
+    }).catch(() => alive && setSupSync('error'))
+    return () => { alive = false }
+  }, [])  // eslint-disable-line react-hooks/exhaustive-deps
+  // 한 번 채우기 링크 (#supplier=...): 상호·주소·대표자·담당자·전화·이메일만 받음. 사업자번호·계좌는 링크로 받지 않음
+  const [importing, setImporting] = useState(null)
+  useEffect(() => {
+    try {
+      const m = /[#&]supplier=([^&]+)/.exec(location.hash || '')
+      if (!m) return
+      const raw = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')))))
+      const allow = ['company', 'address', 'ceo', 'manager', 'phone', 'email']
+      const data = Object.fromEntries(allow.filter(k => typeof raw[k] === 'string' && raw[k].trim()).map(k => [k, raw[k].trim().slice(0, 200)]))
+      if (Object.keys(data).length) { setImporting(data); setShowSupplier(true) }
+    } catch { /* 잘못된 링크는 무시 */ }
+    try { history.replaceState(null, '', location.pathname + location.search) } catch { /* 무시 */ }
+  }, [])
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(''), 3500); return () => clearTimeout(t) }, [msg])
 
   const calc = useMemo(() => calcQuote(q, withAddons), [q, withAddons])
@@ -454,11 +499,28 @@ export default function QuoteBuilder({ groups = [], withAddons, seed, onSeedUsed
 
       {showSupplier && (
         <div style={box}>
-          <div style={h3}>공급자 정보 <span style={{ fontWeight: 400, fontSize: 11, color: '#777' }}>· 한 번 적으면 이 기기에 저장돼요</span></div>
+          <div style={h3}>공급자 정보 <span style={{ fontWeight: 400, fontSize: 11, color: '#777' }}>· 저장하면 모든 관리자 기기에서 같이 써요</span></div>
+          {importing && (
+            <div style={{ background: '#fff8e1', border: '1px solid #f5d77a', borderRadius: 8, padding: 12, marginBottom: 12, fontSize: 13 }}>
+              <b>링크로 받은 공급자 정보로 채울까요?</b>
+              <div style={{ fontSize: 12, color: '#555', margin: '6px 0 8px', lineHeight: 1.6 }}>
+                {Object.entries(importing).map(([k, v]) => <div key={k}>{({ company: '상호', address: '공급자 주소', ceo: '대표자명', manager: '담당자', phone: '전화번호', email: 'E-MAIL & TAX' })[k]}: {v}</div>)}
+                <div style={{ marginTop: 4 }}>사업자번호와 입금계좌는 링크로 받지 않아요. 아래 칸에 직접 적어 주세요.</div>
+              </div>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button style={{ ...smallBtn, background: '#111', color: '#fff', borderColor: '#111' }} onClick={() => { const next = { ...supplier, ...importing }; setSupplier(next); setImporting(null); saveSupplier(next) }}>채우고 저장</button>
+                <button style={smallBtn} onClick={() => setImporting(null)}>안 할게요</button>
+              </div>
+            </div>
+          )}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px,1fr))', gap: 10 }}>
             {[['company', '상호'], ['address', '공급자 주소'], ['ceo', '대표자명'], ['manager', '담당자'], ['bizNo', '사업자번호'], ['phone', '전화번호'], ['bank', '입금계좌'], ['email', 'E-MAIL & TAX']].map(([k, t]) => (
-              <div key={k}><span style={lab}>{t}</span><input style={inp} value={supplier[k] || ''} onChange={e => setSupplier(s => ({ ...s, [k]: e.target.value }))} /></div>
+              <div key={k}><span style={lab}>{t}</span><input style={inp} value={supplier[k] || ''} onChange={e => { setSupplier(s => ({ ...s, [k]: e.target.value })); setSupSync('dirty') }} /></div>
             ))}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10 }}>
+            <button style={{ ...smallBtn, background: '#111', color: '#fff', borderColor: '#111' }} disabled={supSync === 'loading'} onClick={() => saveSupplier()}>{supSync === 'loading' ? '저장 중…' : '모든 기기에 저장'}</button>
+            <span style={{ fontSize: 11, color: supSync === 'error' ? '#d0021b' : '#777' }}>{supSync === 'saved' ? '저장돼 있어요' : supSync === 'dirty' ? '바뀐 내용이 아직 저장 안 됐어요' : supSync === 'error' ? '서버와 연결이 안 돼요. 이 기기에만 남아 있어요' : ''}</span>
           </div>
         </div>
       )}
@@ -540,12 +602,17 @@ export default function QuoteBuilder({ groups = [], withAddons, seed, onSeedUsed
       </div>
 
       <div style={box}>
-        <div style={h3}>합계</div>
+        <div style={h3}>합계
+          <label style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 500, display: 'inline-flex', gap: 5, alignItems: 'center' }}>
+            <input type="checkbox" checked={q.roundDown !== false} onChange={e => setQ(x => ({ ...x, roundDown: e.target.checked }))} /> 만 원 미만 절사
+          </label>
+        </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', rowGap: 3, fontSize: 13 }}>
           <span style={{ color: '#555' }}>장비 소계</span><span>{won(calc.gearSum)}</span>
           {calc.rate > 0 && <><span style={{ color: '#d0021b' }}>장비 할인 {calc.rate}%</span><span style={{ color: '#d0021b' }}>- {won(calc.discountAmount)}</span></>}
           <span style={{ color: '#555' }}>인건비 · 기타</span><span>{won(calc.serviceSum)}</span>
-          <span style={{ color: '#555' }}>공급가액</span><span>{won(calc.supply)}</span>
+          {calc.cut > 0 && <><span style={{ color: '#d0021b' }}>만 원 미만 절사</span><span style={{ color: '#d0021b' }}>- {won(calc.cut)}</span></>}
+          <span style={{ color: '#555' }}>공급가액 (총합계)</span><span>{won(calc.supply)}</span>
           <span style={{ color: '#555' }}>부가세 10%</span><span>{won(calc.vat)}</span>
           <b style={{ fontSize: 15 }}>총 합계</b><b style={{ fontSize: 15 }}>{won(calc.total)}</b>
         </div>

@@ -7,6 +7,6 @@ on:
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 3
     steps:
-      - run: curl -fsS --max-time 60 https://extended-studio.vercel.app/api/reminders
+      - run: curl -fsS --max-time 90 https://extended-studio.vercel.app/api/reminders

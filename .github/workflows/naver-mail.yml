@@ -1,0 +1,14 @@
+# 네이버 예약 메일 확인 (2시간마다). Vercel 무료 요금제 크론은 하루 1번(오전 9시)만 돌아서 GitHub Actions로 보완.
+# /api/reminders 가 서버 안에서 naver-import 를 대신 불러서, 여기에는 비밀 값이 필요 없음.
+# GitHub 예약 실행은 몰릴 때 늦어지거나 건너뛸 수 있음 → 앱을 열면 3분마다 확인하는 기능(src/NaverAutoSync.jsx)과 같이 씀.
+name: naver-mail
+on:
+  schedule:
+    - cron: '23 */2 * * *'
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl -fsS --max-time 90 https://extended-studio.vercel.app/api/reminders

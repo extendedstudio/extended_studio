@@ -1,15 +1,15 @@
 // Vercel Serverless Function: 일정 시작 전 미리 알림 (텔레그램·앱 푸시)
-//   GET /api/reminders  — GitHub Actions(.github/workflows/reminders.yml)와 네이버 메일 확인(naver-import)이 호출
+//   GET /api/reminders  — GitHub Actions(.github/workflows/reminders.yml, naver-mail.yml)와 네이버 메일 확인(naver-import)이 호출
 // GitHub 무료 실행은 10분 간격으로 적어도 실제로는 3~11시간에 한 번만 돌 때가 많음 (2026-12 확인).
 // 그래서 최근 이틀의 실제 실행 간격을 기록해 두고, 다음 실행이 늦어도 빠지지 않을 만큼 미리(3~24시간 전) 알림.
 // 10~15분마다 부르는 외부 서비스를 붙이면 이틀 뒤부터 저절로 '3시간 전'으로 맞춰짐.
 // 각 일정에 reminded3h 표시를 남겨 여러 번 호출돼도 한 번만 보냄. 응답에는 개인정보 없이 건수만.
 // - 시간이 있는 일정: 시작 N시간 전(위 간격에 따라 3~24)부터 시작 전까지 사이에 알림
 // - 종일 일정(시간 없음): 당일 오전 9시부터 알림
-import { adminDb } from './_lib/admin.js'
+import { adminDb, derivedSecret } from './_lib/admin.js'
 import { cleanupPdfs } from './_lib/pdfCleanup.js'
 
-export const config = { maxDuration: 30 }
+export const config = { maxDuration: 60 }
 const HOURS = 3
 const MAX_HOURS = 24
 const DAY = 24 * 3600e3
@@ -49,9 +49,30 @@ export function leadText(ms) {
   return min < 60 ? `${min}분 뒤 시작` : `약 ${Math.round(min / 60)}시간 뒤 시작`
 }
 
+// 네이버 예약 메일도 여기서 같이 확인 (2026-12-30)
+// Vercel 무료 크론은 하루 1번(오전 9시)뿐이라, GitHub Actions가 2시간마다 부르는 이 주소에서 naver-import 를 대신 부름.
+// 비밀 키는 서버 안에서만 만들고, 우리 앱 주소(고정)로만 보냄. 누구나 부를 수 있는 주소라 20분에 한 번만.
+// naver-import 가 이 주소를 부를 때는 ?from=naver 가 붙어 다시 부르지 않음 (서로 무한 호출 방지).
+const APP_HOST = process.env.VERCEL_PROJECT_PRODUCTION_URL || 'extended-studio.vercel.app'
+async function checkNaverMail(db, req) {
+  if (req.query?.from === 'naver') return 'skip'
+  const key = derivedSecret('cron')
+  if (!key || !process.env.NAVER_IMAP_PASS) return 'off'
+  const ref = db.collection('system').doc('naver_import')
+  const last = (await ref.get()).data()?.lastAutoAt || 0
+  if (Date.now() - last < 20 * 60e3) return 'recent'
+  await ref.set({ lastAutoAt: Date.now() }, { merge: true })
+  const r = await fetch(`https://${APP_HOST}/api/naver-import?days=3&noreminders=1&key=${encodeURIComponent(key)}`, { signal: AbortSignal.timeout(40000) })
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) return `fail ${r.status}`
+  return { created: j.created || 0, cancelled: j.cancelled || 0, updated: j.updated || 0 }
+}
+
 export default async function handler(req, res) {
   try {
     const db = adminDb()
+    // 새 예약이 먼저 들어와야 아래 미리 알림에도 잡힘. 실패해도 알림은 계속
+    const naver = await checkNaverMail(db, req).catch(e => 'error ' + String(e?.name || e?.message || e).slice(0, 40))
     const now = Date.now()
     const days = [kstYmd(now), kstYmd(now + 86400e3)]
     const snap = await db.collection('requests').where('startDate', 'in', days).get()
@@ -90,7 +111,7 @@ export default async function handler(req, res) {
     }
     // 지난 일정 PDF 정리 (실패해도 알림에는 영향 없음)
     const pdfDeleted = await cleanupPdfs().catch(() => -1)
-    return res.status(200).json({ checked: rows.length, sent, hours: Math.round(hours * 10) / 10, pdfDeleted })
+    return res.status(200).json({ checked: rows.length, sent, hours: Math.round(hours * 10) / 10, pdfDeleted, naver })
   } catch (e) {
     return res.status(500).json({ error: e?.message || String(e) })
   }

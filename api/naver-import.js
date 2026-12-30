@@ -33,6 +33,8 @@ export default async function handler(req, res) {
     const a = await requireAdmin(req)
     if (!a.ok) return res.status(a.status).json({ error: a.error })
   }
+  // 네이버 메일을 확인할 때마다 일정 미리 알림도 같이 확인 (GitHub 실행이 늦는 것 보완, 실패해도 계속)
+  await fetch(`https://${req.headers['x-forwarded-host'] || req.headers.host}/api/reminders`, { signal: AbortSignal.timeout(15000) }).catch(() => null)
   const user = process.env.NAVER_IMAP_USER || 'insidecore@naver.com'
   const pass = process.env.NAVER_IMAP_PASS
   if (!pass) {

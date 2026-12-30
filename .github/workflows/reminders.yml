@@ -1,4 +1,4 @@
-# 10분마다 일정 3시간 전 미리 알림 확인 (Vercel 무료 요금제는 하루 1회 실행만 가능해서 GitHub Actions로 호출)
+# 일정 미리 알림 확인. 10분 간격으로 적었지만 GitHub 사정으로 몇 시간씩 늦어짐 → api/reminders.js가 그만큼 미리 알림 (Vercel 무료 요금제는 하루 1회 실행만 가능해서 GitHub Actions로 호출)
 name: reminders
 on:
   schedule:

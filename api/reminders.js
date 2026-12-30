@@ -65,7 +65,7 @@ async function checkNaverMail(db, req) {
   const r = await fetch(`https://${APP_HOST}/api/naver-import?days=3&noreminders=1&key=${encodeURIComponent(key)}`, { signal: AbortSignal.timeout(40000) })
   const j = await r.json().catch(() => ({}))
   if (!r.ok) return `fail ${r.status}`
-  return { created: j.created || 0, cancelled: j.cancelled || 0, updated: j.updated || 0 }
+  return { matched: j.matched || 0, created: j.created || 0, cancelled: j.cancelled || 0, updated: j.updated || 0, already: j.skipped || 0, review: j.review || 0, errors: (j.errors || []).length }
 }
 
 export default async function handler(req, res) {

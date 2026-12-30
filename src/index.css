@@ -819,6 +819,18 @@ body { background: #fff; color: var(--wk-ink); font-family: var(--wk-font); lett
 .wk-contact-links a, .wk-contact-links button { background: none; border: 0; padding: 0; font-family: var(--wk-font); font-size: 15px; color: var(--wk-ink); text-decoration: underline; text-underline-offset: 5px; cursor: pointer; }
 .wk-contact-links button { font-family: 'Pretendard Variable', Pretendard, sans-serif; font-weight: 600; }
 .wk-foot { max-width: 1400px; margin: 110px auto 0; padding: 26px clamp(16px, 5vw, 80px) 90px; border-top: 1px solid var(--wk-line); font-size: 12px; color: var(--wk-sub); }
+.wk-foot { font-family: 'Pretendard Variable', Pretendard, sans-serif; line-height: 1.7; }
+.wk-foot a { color: inherit; }
+.biz-name { font-size: 13px; font-weight: 700; color: var(--wk-ink); margin-bottom: 6px; }
+.biz-info { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 16px; }
+.wk-foot .biz-privacy { display: inline-block; margin: 10px 0; padding: 4px 0; font-weight: 700; color: var(--wk-ink); text-decoration: underline; text-underline-offset: 4px; }
+.privacy { max-width: 760px; margin: 0 auto; padding: 140px 20px 0; font-family: 'Pretendard Variable', Pretendard, sans-serif; font-size: 15px; line-height: 1.75; color: #333; word-break: keep-all; }
+.privacy h1 { font-size: 30px; font-weight: 700; color: var(--wk-ink); margin: 0 0 20px; }
+.privacy h2 { font-size: 17px; font-weight: 700; color: var(--wk-ink); margin: 34px 0 8px; }
+.privacy p { margin: 0 0 10px; }
+.privacy ul { margin: 0 0 10px; padding-left: 20px; }
+.privacy a { color: var(--wk-ink); }
+.privacy-date { margin-top: 30px !important; color: var(--wk-sub); }
 
 /* AI 상담 버튼 · 공통 요소 */
 .ai-btn { background: #111; color: #fff; border: 0; box-shadow: none; font-family: 'Pretendard Variable', Pretendard, sans-serif; font-weight: 600; height: 42px; border-radius: 999px; bottom: 22px; right: 22px; }

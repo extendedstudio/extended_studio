@@ -5,6 +5,7 @@ import { collection, onSnapshot, doc, updateDoc, addDoc, deleteDoc, setDoc, serv
 import './index.css'
 import AgencyAdmin from './AgencyAdmin.jsx'
 import AdminInbox from './AdminInbox.jsx'
+import NaverAutoSync from './NaverAutoSync.jsx'
 import InquiryArchive, { ARCHIVE_DEMO } from './InquiryArchive.jsx'
 import QuoteBuilder, { quoteFromRequest } from './QuoteBuilder.jsx'
 import { AGENCY_DIRECTOR, AGENCY_ROLES } from './agencyConfig.js'
@@ -3339,6 +3340,7 @@ export default function App() {
         ? <div style={{ maxWidth: 900, margin: '0 auto', padding: '90px 16px 60px' }}><h1 style={{ fontSize: 28, letterSpacing: '.08em', marginBottom: 4 }}>ADMIN</h1><p style={{ color: '#6f6f6f', fontSize: 13 }}>문의 보관함 · 미리보기 예시</p><InquiryArchive demo /></div>
         : <Admin openReq={openReq} />)}
       <AdminInbox onOpen={openFromInbox} />
+      <NaverAutoSync />
       <UpdateBanner />
       {/* 아래 버튼 묶음: 장바구니(렌탈 화면, 1개 이상일 때) + AI 상담을 한 줄로.
           예약 화면(견적 요약 바)과 관리자 화면에서는 숨김 */}

@@ -28,7 +28,7 @@ function getAdminApp() {
 //   TELEGRAM_CHAT_ID          — 모든 알림(장비 예약 + 에이전시)을 받을 채팅 ID, 여러 명이면 쉼표로 구분
 //   TELEGRAM_AGENCY_CHAT_ID   — 에이전시 문의만 받을 채팅 ID (선택, 쉼표 구분)
 const ids = v => String(v || '').split(',').map(x => x.trim()).filter(Boolean)
-async function sendTelegram(text, isAgency, extraChats = []) {
+async function sendTelegram(text, isAgency, extraChats = [], silent = false) {
   const token = process.env.TELEGRAM_BOT_TOKEN
   const chats = [...new Set([...ids(process.env.TELEGRAM_CHAT_ID), ...extraChats.map(String), ...(isAgency ? ids(process.env.TELEGRAM_AGENCY_CHAT_ID) : [])])]
   if (!token || !chats.length) return { sent: 0, skipped: '텔레그램 환경변수 없음' }
@@ -39,7 +39,7 @@ async function sendTelegram(text, isAgency, extraChats = []) {
       const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id, text, disable_web_page_preview: true }),
+        body: JSON.stringify({ chat_id, text, disable_web_page_preview: true, ...(silent ? { disable_notification: true } : {}) }),
       })
       const j = await r.json().catch(() => ({}))
       if (j.ok) sent++
@@ -58,7 +58,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method Not Allowed' })
 
   try {
-    const { name = '', phone = '', date = '', dur = '', type = '', gear = [], qty = null, finalPrice = 0, note = '', kind = '', dateChanged = false } = req.body || {}
+    const { name = '', phone = '', date = '', dur = '', type = '', gear = [], qty = null, finalPrice = 0, note = '', kind = '', dateChanged = false, silent = false } = req.body || {}
     const isAgency = kind === 'agency' || String(name).startsWith('[에이전시]')
     const NAVER_CAL = process.env.NAVER_PARTNER_CALENDAR_URL || 'https://partner.booking.naver.com/bizes/1047770/booking-calendar-view'
     const headline = kind === 'naver' ? `🟢 네이버 새 예약: ${name}`
@@ -94,7 +94,7 @@ export default async function handler(req, res) {
     // 실장님 텔레그램 (2026-12-08 등록)
     let extraChats = ['9003469484']
     try { extraChats = [...extraChats, ...((await getFirestore(getAdminApp()).collection('system').doc('notify').get()).data()?.telegramChatIds || [])] } catch (e) { console.warn('extra chats 읽기 실패:', e?.message) }
-    const telegram = await sendTelegram(tgText, isAgency, extraChats).catch(e => ({ sent: 0, error: e?.message }))
+    const telegram = await sendTelegram(tgText, isAgency, extraChats, silent === true).catch(e => ({ sent: 0, error: e?.message }))
 
     const app = getAdminApp()
     const db = getFirestore(app)

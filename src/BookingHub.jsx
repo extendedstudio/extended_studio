@@ -1,4 +1,5 @@
 // 통합 예약 관리 — 채널 표시, 빠른 등록, 캘린더, 결제(계좌이체·PayPal) 관리
+import { lastNaverAutoSync } from './NaverAutoSync.jsx'
 import { useState, useEffect, useRef } from 'react'
 import { db, auth } from './firebase'
 import { collection, addDoc, doc, updateDoc, deleteDoc, serverTimestamp, writeBatch, query, where, getDocs } from 'firebase/firestore'
@@ -63,16 +64,8 @@ async function callApi(path, body, method) {
 export function SyncTools() {
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState('')
-  // 관리자 화면을 열 때 최근 7일 네이버 메일 자동 확인 (기기당 10분에 한 번)
-  useEffect(() => {
-    let last = 0
-    try { last = Number(localStorage.getItem('naver_auto_import') || 0) } catch { /* 저장소 없음 */ }
-    if (Date.now() - last < 10 * 60 * 1000) return
-    try { localStorage.setItem('naver_auto_import', String(Date.now())) } catch { /* 무시 */ }
-    callApi('/api/naver-import?days=7').then(j => {
-      if (j.created || j.cancelled || j.updated) setMsg(`네이버 메일 자동 확인 — 새 예약 ${j.created} · 취소 ${j.cancelled} · 변경 ${j.updated}`)
-    }).catch(() => { /* 조용히 실패 (버튼으로 다시 시도 가능) */ })
-  }, [])
+  // 자동 확인은 NaverAutoSync(앱 전체, 열 때·돌아올 때·3분마다)가 맡음. 여기서는 마지막 확인 시각만 보여줌
+  const lastAuto = lastNaverAutoSync()
   const importMail = async (days = 60) => {
     setBusy('mail'); setMsg(days > 60 ? `네이버 메일 ${days}일치를 읽는 중... (최대 1분)` : '')
     try {
@@ -135,6 +128,7 @@ export function SyncTools() {
       <button style={{ ...b, borderColor: '#555', color: '#555' }} disabled={!!busy} onClick={addAdmin}>{busy === 'admin' ? '...' : '👤 관리자 추가'}</button>
       <button style={{ ...b, borderColor: '#555', color: '#555' }} disabled={!!busy} onClick={getCronLink}>{busy === 'cron' ? '...' : '⏱ 자동 확인 링크'}</button>
       <button style={{ ...b, borderColor: '#111', color: '#111' }} disabled={!!busy} onClick={getLink}>{busy === 'cal' ? '...' : '📆 캘린더 구독 링크'}</button>
+      <div style={{ flexBasis: '100%', fontSize: 11, color: '#888' }}>네이버 메일 자동 확인: 앱 열 때·돌아올 때·3분마다{lastAuto ? ` · 마지막 ${new Date(lastAuto).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}` : ''} · 앱이 꺼져 있으면 매일 오전 9시</div>
       {msg && <div style={{ flexBasis: '100%', fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-all', padding: '10px 12px', background: '#f4f4f3', border: '1px solid #e4e4e2', borderRadius: 6 }}>{msg}</div>}
     </>
   )

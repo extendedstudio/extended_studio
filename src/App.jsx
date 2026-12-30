@@ -10,6 +10,7 @@ import QuoteBuilder, { quoteFromRequest } from './QuoteBuilder.jsx'
 import { AGENCY_DIRECTOR, AGENCY_ROLES } from './agencyConfig.js'
 import { ChannelBadge, PayBadge, QuickAdd, CalendarView, PaymentPanel, SyncTools, EditPanel, BulkAdd, NaverBlock, needsNaverBlock, BookingModal, Materials, conflictsOf, channelOf, categoryOf } from './BookingHub.jsx'
 import { CHANNELS, CATEGORIES } from './paymentConfig.js'
+import { SiteFooter, Privacy } from './SiteFooter.jsx'
 
 const $ = {
   gold: 'var(--accent)',
@@ -1951,7 +1952,7 @@ function Landing({ setPage, goToRental }) {
         </div>
       </section>
 
-      <footer className="wk-foot">© 2026 EXTENDED STUDIO all rights reserved.</footer>
+      <SiteFooter setPage={setPage} />
     </div>
   )
 }
@@ -2235,7 +2236,7 @@ function Agency({ setPage }) {
         </div>
       </section>
 
-      <footer className="wk-foot">© 2026 EXTENDED STUDIO all rights reserved.</footer>
+      <SiteFooter setPage={setPage} />
     </div>
   )
 }
@@ -2431,7 +2432,7 @@ function Quote({ setPage }) {
         </div>
       </section>
 
-      <footer className="wk-foot">© 2026 EXTENDED STUDIO all rights reserved.</footer>
+      <SiteFooter setPage={setPage} />
     </div>
   )
 }
@@ -3133,7 +3134,7 @@ function Nav({ page, setPage, cartCount = 0 }) {
 const QUOTE_DEMO = (() => {
   try { return location.hostname.includes('deploy-preview') && new URLSearchParams(location.search).has('quoteDemo') } catch { return false }
 })()
-const PAGES = ['landing', 'rental', 'portfolio', 'booking', 'agency', 'quote', 'admin']
+const PAGES = ['landing', 'rental', 'portfolio', 'booking', 'agency', 'quote', 'privacy', 'admin']
 const LS_LAST_PAGE = 'es_last_page'
 const LS_RENTAL_VIEW = 'es_rental_view'
 const LS_CART = 'es_cart'
@@ -3207,7 +3208,7 @@ export default function App() {
     const fromUrl = readPageFromUrl()
     if (fromUrl) return fromUrl
     const last = loadSaved(LS_LAST_PAGE, LAST_PAGE_TTL)
-    return last && PAGES.includes(last) && last !== 'admin' ? last : 'landing'
+    return last && PAGES.includes(last) && last !== 'admin' && last !== 'privacy' ? last : 'landing'
   })
   const pageRef = useRef(page)
   useEffect(() => { pageRef.current = page; saveLocal(LS_LAST_PAGE, page) }, [page])
@@ -3329,6 +3330,9 @@ export default function App() {
       {page === 'agency' && <Agency setPage={setPage} />}
       {page === 'quote' && <Quote setPage={setPage} />}
       {page === 'booking' && <Booking setPage={setPage} cartItems={cartItems} removeFromCart={removeFromCart} clearCart={clearCart} updateCartQty={updateCartQty} />}
+      {page === 'privacy' && <Privacy setPage={setPage} />}
+      {/* 처음·인력·견적·방침 화면은 화면 안에 하단 정보가 들어 있어서, 나머지 손님 화면에만 붙임 */}
+      {['rental', 'portfolio', 'booking'].includes(page) && <SiteFooter setPage={setPage} />}
       {page === 'admin' && (QUOTE_DEMO
         ? <div style={{ maxWidth: 900, margin: '0 auto', padding: '90px 16px 60px' }}><h1 style={{ fontSize: 28, letterSpacing: '.08em', marginBottom: 4 }}>ADMIN</h1><p style={{ color: '#6f6f6f', fontSize: 13, marginBottom: 16 }}>견적 만들기 · 미리보기 예시</p><QuoteBuilder groups={GEAR_GROUPS} withAddons={applyRequiredAddons} demo /></div>
         : ARCHIVE_DEMO

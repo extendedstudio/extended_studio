@@ -61,8 +61,8 @@ export default async function handler(req, res) {
   구성: BIEMA X10 1Pair, 아날로그 믹싱콘솔 1EA
   가격: 직접 수령 / 반납 1,200,000원
   ※ *오퍼레이터 포함시 디지털 믹서로 변환 가능
-- MONTARBO WIND 2200 / BXB18A (PA SYSTEM): 중대형 페스티벌 / 야외 / 커버리지 최대 200인 (야외) ~ 300인 (실내)
-  구성: MONTARBO WIND 2200 / BXB18A 1Pair, 아날로그 믹싱콘솔 1EA
+- MONTARBO WIND 2200 / BX181A (PA SYSTEM): 중대형 페스티벌 / 야외 / 커버리지 최대 200인 (야외) ~ 300인 (실내)
+  구성: MONTARBO WIND 2200 / BX181A 1Pair, 아날로그 믹싱콘솔 1EA
   가격: 직접 수령 / 반납 1,600,000원
   ※ *오퍼레이터 포함시 디지털 믹서로 변환 가능
 - Logic Systems VA SMALL (LINE ARRAY): 대형 페스티벌 / 콘서트 / 커버리지 최대 500인
@@ -108,7 +108,7 @@ export default async function handler(req, res) {
 - JBL PRX635: 250,000원 — 15인치 액티브 (1/2)
 - EV ELX200-18SP: 150,000원 — 18인치 서브우퍼 (1/2) [2ea]
 - Montarbo WIND 2200: 300,000원 — Mid/High (1/2)
-- Montarbo BXB18A: 500,000원 — 서브우퍼 (1/2)
+- Montarbo BX181A: 500,000원 — 서브우퍼 (1/2)
 - BIEMA X10: 600,000원 — 컬럼 PA (1/2)
 - Martin Audio W8LC: 600,000원 — 라인어레이 (1/6)
 - Martin Audio WLX: 1,000,000원 — 서브우퍼 (1/4)

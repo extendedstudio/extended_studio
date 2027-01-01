@@ -133,11 +133,11 @@
       "id": 7,
       "cat": "PA SYSTEM",
       "cc": "#6e9ec8",
-      "name": "MONTARBO WIND 2200 / BXB18A",
+      "name": "MONTARBO WIND 2200 / BX181A",
       "sub": "중대형 페스티벌 / 야외",
       "coverage": "최대 300인 (야외) ~ 500인 (실내)",
       "items": [
-        "MONTARBO WIND 2200 / BXB18A 1Pair",
+        "MONTARBO WIND 2200 / BX181A 1Pair",
         "아날로그 믹싱콘솔 1EA"
       ],
       "pricing": [
@@ -878,7 +878,7 @@
     {
       "id": "s8",
       "cat": "액티브 PA 서브",
-      "name": "Montarbo BXB18A",
+      "name": "Montarbo BX181A",
       "sub": "서브우퍼 (1/2)",
       "spec": "",
       "qty": "보유",

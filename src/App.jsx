@@ -376,6 +376,7 @@ function GearCard({ item, onBook, inCart }) {
 }
 
 const PKG_CATS = ['전체', 'DJ PACKAGE', 'POPUP SET', 'PA SYSTEM', 'LINE ARRAY']
+const MIC_FILTERS = { '전체': null, '무선': ['디지털 무선', '아날로그 무선'], '유선 · 악기': ['유선 마이크'], '인이어': ['인이어 모니터'] }
 const RENTAL_TABS = ['패키지', '전체 가격표', 'DJ 장비', '스피커', '마이크', '콘솔', '액세서리']
 
 // ─── 전체 가격표 (data.json에서 자동 생성, 가격 낮은 순) ───
@@ -432,6 +433,7 @@ function PriceList({ onBook }) {
 function RentalGear({ setPage, addToCart, cartItems, clearCart, initialTab, initialCat, onViewChange }) {
   const [catFilter, setCatFilter] = useState(initialCat || '전체')
   const [selected, setSelected] = useState(null)
+  const [micFilter, setMicFilter] = useState('전체')
   const [tab, setTab] = useState(initialTab || '패키지')
   // 보던 탭·분류를 앱에 알려서 저장 (새로고침해도 유지)
   useEffect(() => { onViewChange && onViewChange(tab, catFilter) }, [tab, catFilter])  // eslint-disable-line react-hooks/exhaustive-deps
@@ -620,7 +622,10 @@ function RentalGear({ setPage, addToCart, cartItems, clearCart, initialTab, init
         {/* 마이크 탭 */}
         {tab === '마이크' && (
           <>
-            {['디지털 무선','아날로그 무선','유선 마이크','인이어 모니터'].map(cat => {
+            <div className="pf-tabs">
+              {Object.keys(MIC_FILTERS).map(f => <button key={f} className={`tab-btn${micFilter === f ? ' on' : ''}`} onClick={() => setMicFilter(f)}>{f}</button>)}
+            </div>
+            {['디지털 무선','아날로그 무선','유선 마이크','인이어 모니터'].filter(cat => !MIC_FILTERS[micFilter] || MIC_FILTERS[micFilter].includes(cat)).map(cat => {
               const items = data.mics.filter(m => m.cat === cat)
               if(!items.length) return null
               return (

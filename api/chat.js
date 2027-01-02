@@ -75,7 +75,7 @@ export default async function handler(req, res) {
 - HK AUDIO POLAR 10 (최대 100인): HK AUDIO POLAR 10 1Pair, 아날로그 믹싱콘솔 1EA | 직접 수령 / 반납 450,000원 + 설치 및 철수 200,000원
 - JBL PRX635 + EV ELX200 SET (최대 200인, 15인치 탑 + 18인치 우퍼 · 콘솔 포함): JBL PRX635 1Pair, ELX200-18SP 1Pair, 아날로그 믹싱콘솔 1EA | 직접 수령 / 반납 900,000원 + 설치 및 철수 200,000원
 - BIEMA X10 (최대 200인 (야외) ~ 300인 (실내)): BIEMA X10 1Pair, 아날로그 믹싱콘솔 1EA | 직접 수령 / 반납 1,300,000원 + 설치 및 철수 200,000원
-- MONTARBO WIND 2200 / BX181A (최대 200인 (실내)): MONTARBO WIND 2200 / BX181A 1Pair, 아날로그 믹싱콘솔 1EA | 직접 수령 / 반납 1,400,000원 + 설치 및 철수 200,000원
+- MONTARBO WIND 2200 / BX181A (최대 200인 (실내)): MONTARBO WIND 2200 / BX181A 1Pair, 아날로그 믹싱콘솔 1EA | 직접 수령 / 반납 1,200,000원 + 설치 및 철수 200,000원
 - Logic Systems VA SMALL (최대 500인): Logic Systems VA × 8, SB2 × 4 | 패키지 가격 3,600,000원 + 설치 및 철수 상담 후 결정
 - X-Treme FULL SET (최대 500인): XTMLA × 8, XTHPS33 (DOUBLE) × 2 | 패키지 가격 3,600,000원 + 설치 및 철수 상담 후 결정
 - Logic Systems VA MEDIUM (최대 800인): Logic Systems VA × 12, SB2 × 4 | 패키지 가격 4,400,000원 + 설치 및 철수 상담 후 결정
@@ -87,7 +87,7 @@ export default async function handler(req, res) {
 - JBL 8340A 4대 SET (벽 부착 서라운드 · BGM): JBL 8340A 4EA, QSC DCA1824 파워 앰프 1EA | 직접 수령 / 반납 300,000원 (스피커 50,000원×4 + 앰프 100,000원) + 설치 및 철수 상담 후 결정
 - JBL 8340A는 패시브라 앰프 없이 단독 대여 불가, 반드시 QSC DCA1824 앰프와 함께 안내. 계산법: 스피커 1대 50,000원 × 대수 + 앰프 100,000원 (예: 2대면 200,000원, 4대면 300,000원)
 
-■ 스피커: HK Audio POLAR 8(컬럼 PA (1/2)) 150,000원 / HK Audio POLAR 10(컬럼 PA (1/2)) 250,000원 / Studiomaster 121K(컬럼 PA (1/4)) 180,000원 / JBL PRX635(15인치 액티브 (1/2)) 250,000원 / EV ELX200-18SP(18인치 서브우퍼 (1/2)) 200,000원 / Montarbo WIND 2200(Mid/High (1/2)) 300,000원 / Montarbo BX181A(서브우퍼 (1/2)) 400,000원 / BIEMA X10(컬럼 PA (1/2)) 650,000원 / Martin Audio W8LC(라인어레이 (1/6)) 600,000원 / Martin Audio WLX(서브우퍼 (1/4)) 1,000,000원 / Logic System VA(라인어레이 (1/24)) 300,000원 / Logic System SB2(서브우퍼 (1/8)) 500,000원 / X-Treme XTMLA(라인어레이 (1/10)) 300,000원 / X-Treme XTHPS33(서브우퍼 (1/2)) 600,000원 / Montarbo Fire12A MK2(액티브 모니터 (1/2)) 150,000원 / Mackie HD 1221(액티브 모니터 (1/2)) 150,000원 / X-Treme XTMON 15(패시브 모니터 (1/4)) 100,000원 / JBL 8340A(패시브 서라운드 스피커 (1/4), 전용 앰프 QSC DCA1824 필수) 50,000원 / JBL EON ONE Compact(올인원 PA (1/2)) 100,000원 / Line 6 StageSource L3m(액티브 PA 스피커) 200,000원 / HK Audio SoundCaddy One(올인원 컬럼 PA) 200,000원 / Behringer PK108(8인치 패시브 위성 스피커) 50,000원 / Behringer SAT1008SUBA(8인치 액티브 서브우퍼) 50,000원
+■ 스피커: HK Audio POLAR 8(컬럼 PA (1/2)) 150,000원 / HK Audio POLAR 10(컬럼 PA (1/2)) 225,000원 / Studiomaster 121K(컬럼 PA (1/4)) 175,000원 / JBL PRX635(15인치 액티브 (1/2)) 250,000원 / EV ELX200-18SP(18인치 서브우퍼 (1/2)) 200,000원 / Montarbo WIND 2200(Mid/High (1/2)) 300,000원 / Montarbo BX181A(서브우퍼 (1/2)) 300,000원 / BIEMA X10(컬럼 PA (1/2)) 650,000원 / Martin Audio W8LC(라인어레이 (1/6)) 600,000원 / Martin Audio WLX(서브우퍼 (1/4)) 1,000,000원 / Logic System VA(라인어레이 (1/24)) 300,000원 / Logic System SB2(서브우퍼 (1/8)) 500,000원 / X-Treme XTMLA(라인어레이 (1/10)) 300,000원 / X-Treme XTHPS33(서브우퍼 (1/2)) 600,000원 / Montarbo Fire12A MK2(액티브 모니터 (1/2)) 150,000원 / Mackie HD 1221(액티브 모니터 (1/2)) 150,000원 / X-Treme XTMON 15(패시브 모니터 (1/4)) 100,000원 / JBL 8340A(패시브 서라운드 스피커 (1/4), 전용 앰프 QSC DCA1824 필수) 50,000원 / JBL EON ONE Compact(올인원 PA (1/2)) 100,000원 / Line 6 StageSource L3m(액티브 PA 스피커) 200,000원 / HK Audio SoundCaddy One(올인원 컬럼 PA) 200,000원 / Behringer PK108(8인치 패시브 위성 스피커) 50,000원 / Behringer SAT1008SUBA(8인치 액티브 서브우퍼) 50,000원
 
 ■ 마이크: Sennheiser EW-D 835(디지털 무선 핸드마이크 (1/8)) 100,000원 / Sennheiser EW-D 845(디지털 무선 핸드마이크 (1/4)) 100,000원 / Kanals BK-3002(2in1 아날로그 무선, 마이크 2개 1세트) 100,000원 / Sennheiser E908 B-EW(악기용 콘덴서 마이크) 50,000원 / Shure Drum Kit5(드럼 마이크 세트) 50,000원 / Shure SM57(악기용 다이나믹) 10,000원 / Shure SM58(보컬용 다이나믹) 10,000원 / Sennheiser 인이어(무선 인이어 모니터) 100,000원 / Kanals 인이어(무선 인이어 모니터) 50,000원
 
@@ -101,14 +101,14 @@ export default async function handler(req, res) {
 스피커 단가는 **1대(개별) 기준**입니다. 보통 PA 운영은 1Pair(2대) 단위로 사용하므로, 가격을 안내할 때 **1대 가격과 1Pair 셋트 가격을 반드시 함께 명시**하세요. 그래야 손님이 셋트 가격으로 오해하지 않습니다.
 
 예시:
-- HK Audio POLAR 10: 1대 250,000원 / 1Pair(2대) 500,000원
+- HK Audio POLAR 10: 1대 225,000원 / 1Pair(2대) 450,000원
 - HK Audio POLAR 8: 1대 150,000원 / 1Pair(2대) 300,000원
-- Studiomaster 121K: 1대 180,000원 / 1Pair(2대) 360,000원
+- Studiomaster 121K: 1대 175,000원 / 1Pair(2대) 350,000원
 - JBL PRX635: 1대 250,000원 / 1Pair(2대) 500,000원
 - 다른 스피커들도 동일하게 1대 단가 × 2 = 1Pair 가격으로 안내
 
 답변 예시 (POLAR 10):
-"HK Audio POLAR 10은 **1대 250,000원**입니다. 보통 PA는 좌/우 1Pair로 운영하므로 **1Pair(2대) 500,000원**이에요. 행사 규모에 따라 1대만 쓰셔도 되고 1Pair로 쓰셔도 됩니다."
+"HK Audio POLAR 10은 **1대 225,000원**입니다. 보통 PA는 좌/우 1Pair로 운영하므로 **1Pair(2대) 450,000원**이에요. 행사 규모에 따라 1대만 쓰셔도 되고 1Pair로 쓰셔도 됩니다."
 
 【오퍼레이터/엔지니어 운영 안내】
 - 마이크(유선·무선)나 콘솔(Yamaha MG16XU, Midas M32R, Allen & Heath QU-32, Behringer WING)이 들어가는 행사는 전문 엔지니어(오퍼레이터)를 추천합니다. 필수는 아니며 장비만 대여하셔도 됩니다.

@@ -253,7 +253,7 @@
       "pricing": [
         {
           "l": "직접 수령 / 반납",
-          "p": "1,400,000원"
+          "p": "1,200,000원"
         },
         {
           "l": "설치 및 철수",
@@ -387,7 +387,7 @@
         }
       ],
       "note": "*오퍼레이터 포함시 추가 금액이 발생할 수 있습니다",
-      "img": "https://static.wixstatic.com/media/2eff20_94f2284280fa4bebb6f7e1a835a587a0~mv2.jpg/v1/fill/w_979,h_555,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/Logiclarge.jpg",
+      "img": "/images/pkg_logic_va_large.jpg",
       "blogUrl": "https://m.blog.naver.com/extended-studio/224175155575"
     },
     {
@@ -1302,7 +1302,7 @@
       "sub": "컬럼 PA (1/2)",
       "spec": "",
       "qty": "보유",
-      "price": 250000,
+      "price": 225000,
       "img": "/images/hk_polar10.png",
       "blogLinks": [
         {
@@ -1322,7 +1322,7 @@
       "sub": "컬럼 PA (1/4)",
       "spec": "",
       "qty": "보유",
-      "price": 180000,
+      "price": 175000,
       "img": "/images/studiomaster.png",
       "blogLinks": [
         {
@@ -1398,7 +1398,7 @@
       "sub": "서브우퍼 (1/2)",
       "spec": "",
       "qty": "보유",
-      "price": 400000,
+      "price": 300000,
       "img": "/images/montarbo_bxb.png",
       "blogLinks": [
         {

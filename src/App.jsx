@@ -526,7 +526,7 @@ function RentalGear({ setPage, addToCart, cartItems, clearCart, initialTab, init
               onClick={() => setSelected(selected === pkg.id ? null : pkg.id)}>
               {pkg.img ? (
                 <img className="pkg-img" src={pkg.img} alt={pkg.name}
-                  style={{ cursor: 'zoom-in', background: pkg.name === 'DJ FULL SET' ? '#ffffff' : undefined }}
+                  style={{ cursor: 'zoom-in' }}
                   onClick={e => { e.stopPropagation(); setZoomImg({ src: pkg.img, alt: pkg.name }); }} />
               ) : (
                 <div className="pkg-img-placeholder">{CAT_ICON[pkg.cat] || CAT_ICON.default}</div>

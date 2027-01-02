@@ -52,7 +52,7 @@
         }
       ],
       "note": "현장 상황에 따라 조명이 바뀔 수 있습니다",
-      "img": "/images/set_djfullset.jpg",
+      "img": "/images/set_djfullset_v2.jpg",
       "blogUrl": "https://m.blog.naver.com/extended-studio/224222176637"
     },
     {
@@ -1001,7 +1001,7 @@
       "spec": "",
       "qty": "최대 8세트",
       "price": 100000,
-      "img": "/images/ew835.png"
+      "img": "/images/gear_ew835.jpg"
     },
     {
       "id": "m2",
@@ -1011,7 +1011,7 @@
       "spec": "",
       "qty": "최대 4세트",
       "price": 100000,
-      "img": "/images/ew845.png"
+      "img": "/images/gear_ew845.jpg"
     },
     {
       "id": "m3",
@@ -1023,7 +1023,7 @@
       "unit": "세트",
       "tag": "2in1 · 마이크 2개",
       "price": 100000,
-      "img": "/images/kanals.png"
+      "img": "/images/gear_kanals.jpg"
     },
     {
       "id": "m4",
@@ -1033,7 +1033,7 @@
       "spec": "",
       "qty": "2ea",
       "price": 50000,
-      "img": "/images/e908.png"
+      "img": "/images/gear_e908.jpg"
     },
     {
       "id": "m5",
@@ -1043,7 +1043,7 @@
       "spec": "",
       "qty": "1세트",
       "price": 50000,
-      "img": "/images/shure_drumkit.png"
+      "img": "/images/gear_shure_drumkit.jpg"
     },
     {
       "id": "m6",
@@ -1053,7 +1053,7 @@
       "spec": "",
       "qty": "보유",
       "price": 10000,
-      "img": "/images/sm57.png"
+      "img": "/images/gear_sm57.jpg"
     },
     {
       "id": "m7",
@@ -1063,7 +1063,7 @@
       "spec": "",
       "qty": "보유",
       "price": 10000,
-      "img": "/images/sm58.png"
+      "img": "/images/gear_sm58.jpg"
     },
     {
       "id": "m8",
@@ -1073,7 +1073,7 @@
       "spec": "",
       "qty": "보유",
       "price": 100000,
-      "img": "/images/sennheiser_inear.png"
+      "img": "/images/gear_sennheiser_inear.jpg"
     },
     {
       "id": "m9",
@@ -1083,7 +1083,7 @@
       "spec": "",
       "qty": "보유",
       "price": 50000,
-      "img": "/images/kanals_inear.png"
+      "img": "/images/gear_kanals_inear.jpg"
     }
   ],
   "consoles": [
@@ -1095,7 +1095,7 @@
       "spec": "16채널 | USB 오디오",
       "qty": "1ea",
       "price": 50000,
-      "img": "/images/yamaha_mg16xu.png"
+      "img": "/images/gear_yamaha_mg16xu.jpg"
     },
     {
       "id": "c2",
@@ -1105,7 +1105,7 @@
       "spec": "40채널 | M32-Mix 앱 지원",
       "qty": "1ea",
       "price": 120000,
-      "img": "/images/midas_m32r.png"
+      "img": "/images/gear_midas_m32r.jpg"
     },
     {
       "id": "c3",
@@ -1115,7 +1115,7 @@
       "spec": "32채널 | USB 레코딩",
       "qty": "1ea",
       "price": 150000,
-      "img": "/images/ah_qu32.png"
+      "img": "/images/gear_ah_qu32.jpg"
     },
     {
       "id": "c4",
@@ -1125,7 +1125,7 @@
       "spec": "1세트 | \n48채널 | S16 스테이지박스 포함",
       "qty": "1세트",
       "price": 100000,
-      "img": "/images/wingrack.png"
+      "img": "/images/gear_wingrack.jpg"
     },
     {
       "id": "c5",
@@ -1135,7 +1135,7 @@
       "spec": "",
       "qty": "1ea",
       "price": 70000,
-      "img": "/images/ah_ar2412.png"
+      "img": "/images/gear_ah_ar2412.jpg"
     },
     {
       "id": "c6",
@@ -1145,7 +1145,7 @@
       "spec": "",
       "qty": "1ea",
       "price": 50000,
-      "img": "/images/behringer_s16.png"
+      "img": "/images/gear_behringer_s16.jpg"
     }
   ],
   "dj_gear": [
@@ -1157,7 +1157,7 @@
       "spec": "",
       "qty": "1ea",
       "price": 150000,
-      "img": "/images/cdj3000.png"
+      "img": "/images/gear_cdj3000.jpg"
     },
     {
       "id": "d2",
@@ -1167,7 +1167,7 @@
       "spec": "",
       "qty": "1ea",
       "price": 120000,
-      "img": "/images/cdj2000.png"
+      "img": "/images/gear_cdj2000.jpg"
     },
     {
       "id": "d3",
@@ -1177,7 +1177,7 @@
       "spec": "",
       "qty": "1ea",
       "price": 200000,
-      "img": "/images/xdjxz.png"
+      "img": "/images/gear_xdjxz.jpg"
     },
     {
       "id": "d4",
@@ -1187,7 +1187,7 @@
       "spec": "",
       "qty": "1ea",
       "price": 150000,
-      "img": "/images/sl1200.png"
+      "img": "/images/gear_sl1200.jpg"
     },
     {
       "id": "d5",
@@ -1197,7 +1197,7 @@
       "spec": "",
       "qty": "1ea",
       "price": 120000,
-      "img": "/images/plx1000.png"
+      "img": "/images/gear_plx1000.jpg"
     },
     {
       "id": "d6",
@@ -1207,7 +1207,7 @@
       "spec": "",
       "qty": "1ea",
       "price": 150000,
-      "img": "/images/djma9.png"
+      "img": "/images/gear_djma9.jpg"
     },
     {
       "id": "d7",
@@ -1217,7 +1217,7 @@
       "spec": "",
       "qty": "1ea",
       "price": 120000,
-      "img": "/images/djm900.png"
+      "img": "/images/gear_djm900.jpg"
     },
     {
       "id": "d8",
@@ -1227,7 +1227,7 @@
       "spec": "",
       "qty": "1ea",
       "price": 120000,
-      "img": "/images/djms11.png"
+      "img": "/images/gear_djms11.jpg"
     },
     {
       "id": "d9",
@@ -1237,7 +1237,7 @@
       "spec": "",
       "qty": "1ea",
       "price": 100000,
-      "img": "/images/djm2000.png"
+      "img": "/images/gear_djm2000.jpg"
     }
   ],
   "amps": [
@@ -1283,7 +1283,7 @@
       "spec": "",
       "qty": "보유",
       "price": 150000,
-      "img": "/images/hk_polar8.png",
+      "img": "/images/gear_hk_polar8.jpg",
       "blogLinks": [
         {
           "label": "현장 사례",
@@ -1303,7 +1303,7 @@
       "spec": "",
       "qty": "보유",
       "price": 225000,
-      "img": "/images/hk_polar10.png",
+      "img": "/images/gear_hk_polar10.jpg",
       "blogLinks": [
         {
           "label": "현장 사례",
@@ -1323,7 +1323,7 @@
       "spec": "",
       "qty": "보유",
       "price": 175000,
-      "img": "/images/studiomaster.png",
+      "img": "/images/gear_studiomaster.jpg",
       "blogLinks": [
         {
           "label": "현장 사례",
@@ -1343,7 +1343,7 @@
       "spec": "",
       "qty": "보유",
       "price": 250000,
-      "img": "/images/jbl_prx635.png",
+      "img": "/images/gear_jbl_prx635.jpg",
       "blogLinks": [
         {
           "label": "현장 사례",
@@ -1363,7 +1363,7 @@
       "spec": "",
       "qty": "2ea",
       "price": 200000,
-      "img": "/images/ev_elx200.png",
+      "img": "/images/gear_ev_elx200.jpg",
       "blogLinks": [
         {
           "label": "현장 사례",
@@ -1379,7 +1379,7 @@
       "spec": "",
       "qty": "보유",
       "price": 300000,
-      "img": "/images/montarbo_wind.png",
+      "img": "/images/gear_montarbo_wind.jpg",
       "blogLinks": [
         {
           "label": "현장 사례",
@@ -1399,7 +1399,7 @@
       "spec": "",
       "qty": "보유",
       "price": 300000,
-      "img": "/images/montarbo_bxb.png",
+      "img": "/images/gear_montarbo_bxb.jpg",
       "blogLinks": [
         {
           "label": "현장 사례",
@@ -1419,7 +1419,7 @@
       "spec": "",
       "qty": "보유",
       "price": 650000,
-      "img": "/images/biema.png",
+      "img": "/images/gear_biema.jpg",
       "blogLinks": [
         {
           "label": "현장 사례",
@@ -1443,7 +1443,7 @@
       "spec": "",
       "qty": "보유",
       "price": 600000,
-      "img": "/images/martin_w8lc.png",
+      "img": "/images/gear_martin_w8lc.jpg",
       "blogLinks": [
         {
           "label": "현장 사례",
@@ -1463,7 +1463,7 @@
       "spec": "",
       "qty": "보유",
       "price": 1000000,
-      "img": "/images/martin_wlx.png",
+      "img": "/images/gear_martin_wlx.jpg",
       "blogLinks": [
         {
           "label": "현장 사례",
@@ -1483,7 +1483,7 @@
       "spec": "4ea | 400,000원/일",
       "qty": "보유",
       "price": 300000,
-      "img": "/images/logic_va.png",
+      "img": "/images/gear_logic_va.jpg",
       "blogLinks": [
         {
           "label": "현장 · SMALL",
@@ -1515,7 +1515,7 @@
       "spec": "",
       "qty": "보유",
       "price": 500000,
-      "img": "/images/logic_sb2.png",
+      "img": "/images/gear_logic_sb2.jpg",
       "blogLinks": [
         {
           "label": "현장 · SMALL",
@@ -1547,7 +1547,7 @@
       "spec": "",
       "qty": "보유",
       "price": 300000,
-      "img": "/images/xtreme_la.png",
+      "img": "/images/gear_xtreme_la.jpg",
       "blogLinks": [
         {
           "label": "현장 사례",
@@ -1567,7 +1567,7 @@
       "spec": "",
       "qty": "보유",
       "price": 600000,
-      "img": "/images/xtreme_sub.png",
+      "img": "/images/gear_xtreme_sub.jpg",
       "blogLinks": [
         {
           "label": "현장 사례",
@@ -1587,7 +1587,7 @@
       "spec": "",
       "qty": "보유",
       "price": 150000,
-      "img": "/images/mon_montarbo.png",
+      "img": "/images/gear_mon_montarbo.jpg",
       "blogLinks": [
         {
           "label": "장비 소개",
@@ -1603,7 +1603,7 @@
       "spec": "",
       "qty": "보유",
       "price": 150000,
-      "img": "/images/mackie_hd1221.png",
+      "img": "/images/gear_mackie_hd1221.jpg",
       "blogLinks": [
         {
           "label": "장비 소개",
@@ -1619,7 +1619,7 @@
       "spec": "",
       "qty": "보유",
       "price": 100000,
-      "img": "/images/mon_xtreme.png",
+      "img": "/images/gear_mon_xtreme.jpg",
       "blogLinks": [
         {
           "label": "장비 소개",
@@ -1635,7 +1635,7 @@
       "spec": "10인치 우퍼 + 1인치 트위터 | 96dB, 연속 250W\n457×457×260mm, 8.6kg | 전용 앰프 QSC DCA1824 필수 (1일 100,000원)",
       "qty": "4ea",
       "price": 50000,
-      "img": "/images/jbl_8340a.png",
+      "img": "/images/gear_jbl_8340a.jpg",
       "blogUrl": "https://blog.naver.com/extended-studio/224502994387"
     },
     {
@@ -1646,7 +1646,7 @@
       "spec": "",
       "qty": "보유",
       "price": 100000,
-      "img": "/images/jbl_eoncompact.png",
+      "img": "/images/gear_jbl_eoncompact.jpg",
       "blogLinks": [
         {
           "label": "장비 소개",
@@ -1662,7 +1662,7 @@
       "spec": "",
       "qty": "보유",
       "price": 200000,
-      "img": "/images/line6_l3m.png"
+      "img": "/images/gear_line6_l3m.jpg"
     },
     {
       "id": "s19",
@@ -1672,7 +1672,7 @@
       "spec": "",
       "qty": "보유",
       "price": 200000,
-      "img": "/images/soundcaddy_one.png",
+      "img": "/images/gear_soundcaddy_one.jpg",
       "blogLinks": [
         {
           "label": "현장 사례",
@@ -1688,7 +1688,7 @@
       "spec": "",
       "qty": "보유",
       "price": 50000,
-      "img": "/images/behringer_pk108.png"
+      "img": "/images/gear_behringer_pk108.jpg"
     },
     {
       "id": "s21",
@@ -1698,7 +1698,7 @@
       "spec": "",
       "qty": "보유",
       "price": 50000,
-      "img": "/images/behringer_sat1008suba.png"
+      "img": "/images/gear_behringer_sat1008suba.jpg"
     }
   ],
   "accessories": [
@@ -1710,7 +1710,7 @@
       "spec": "",
       "qty": "1ea",
       "price": 40000,
-      "img": "/images/laney.png"
+      "img": "/images/gear_laney.jpg"
     },
     {
       "id": "ac2",
@@ -1720,7 +1720,7 @@
       "spec": "",
       "qty": "1ea",
       "price": 200000,
-      "img": "/images/djtable.png"
+      "img": "/images/gear_djtable.jpg"
     },
     {
       "id": "ac3",
@@ -1730,7 +1730,7 @@
       "spec": "",
       "qty": "보유",
       "price": 10000,
-      "img": "/images/music_stand.png"
+      "img": "/images/gear_music_stand.jpg"
     },
     {
       "id": "ac4",
@@ -1740,7 +1740,7 @@
       "spec": "",
       "qty": "다수",
       "price": 10000,
-      "img": "/images/mic_stand.png"
+      "img": "/images/gear_mic_stand.jpg"
     },
     {
       "id": "ac5",
@@ -1750,7 +1750,7 @@
       "spec": "컬럼어레이 스피커 + DJ장비 사용시 맥스 볼륨으로 6시간, BGM 볼륨으로 8시간 사용 가능",
       "qty": "1ea",
       "price": 100000,
-      "img": "/images/jackery_1000pro.png"
+      "img": "/images/gear_jackery_1000pro.jpg"
     },
     {
       "id": "ac6",
@@ -1760,7 +1760,7 @@
       "spec": "가로 120 × 폭 60 × 높이 100 (cm) 테이블 기준\n포맥스(PVC폼보드) 2T, 짧은쪽 최대 1200mm / 긴쪽 최대 2400mm\n운송료 포함",
       "qty": "주문 제작",
       "price": 400000,
-      "img": "/images/djtable_wrap.png"
+      "img": "/images/gear_djtable_wrap.jpg"
     },
     {
       "id": "ac7",
@@ -1770,7 +1770,7 @@
       "spec": "가로 120 × 폭 60 × 높이 100 (cm) 테이블 기준\n운송료 포함",
       "qty": "주문 제작",
       "price": 600000,
-      "img": "/images/djtable_wrap.png"
+      "img": "/images/gear_djtable_wrap.jpg"
     },
     {
       "id": "ac8",
@@ -1780,7 +1780,7 @@
       "spec": "가로 120 × 폭 60 × 높이 100 (cm) 테이블 기준\n부스 앞 로고 포맥스(PVC폼보드) 2T 별도 제작, 짧은쪽 최대 1200mm / 긴쪽 최대 2400mm\n운송료 포함",
       "qty": "주문 제작",
       "price": 700000,
-      "img": "/images/djtable_wrap.png"
+      "img": "/images/gear_djtable_wrap.jpg"
     },
     {
       "id": "ac9",
@@ -1790,7 +1790,7 @@
       "spec": "8Ω 채널당 170W × 4채널\nJBL 8340A 최대 4대 구동 (채널당 1대)",
       "qty": "보유",
       "price": 100000,
-      "img": "/images/qsc_dca1824.png"
+      "img": "/images/gear_qsc_dca1824.jpg"
     }
   ]
 }

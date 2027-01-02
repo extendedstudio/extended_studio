@@ -1114,7 +1114,7 @@
       "sub": "32채널 디지털 콘솔",
       "spec": "32채널 | USB 레코딩",
       "qty": "1ea",
-      "price": 130000,
+      "price": 150000,
       "img": "/images/ah_qu32.png"
     },
     {
@@ -1134,7 +1134,7 @@
       "sub": "24in/12out 스테이지박스",
       "spec": "",
       "qty": "1ea",
-      "price": 150000,
+      "price": 70000,
       "img": "/images/ah_ar2412.png"
     },
     {
@@ -1144,7 +1144,7 @@
       "sub": "16in/8out 스테이지박스",
       "spec": "",
       "qty": "1ea",
-      "price": 100000,
+      "price": 50000,
       "img": "/images/behringer_s16.png"
     }
   ],

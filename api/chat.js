@@ -91,7 +91,7 @@ export default async function handler(req, res) {
 
 ■ 마이크: Sennheiser EW-D 835(디지털 무선 핸드마이크 (1/8)) 100,000원 / Sennheiser EW-D 845(디지털 무선 핸드마이크 (1/4)) 100,000원 / Kanals BK-3002(2in1 아날로그 무선, 마이크 2개 1세트) 100,000원 / Sennheiser E908 B-EW(악기용 콘덴서 마이크) 50,000원 / Shure Drum Kit5(드럼 마이크 세트) 50,000원 / Shure SM57(악기용 다이나믹) 10,000원 / Shure SM58(보컬용 다이나믹) 10,000원 / Sennheiser 인이어(무선 인이어 모니터) 100,000원 / Kanals 인이어(무선 인이어 모니터) 50,000원
 
-■ 콘솔: Yamaha MG16XU(16채널 아날로그 믹서) 50,000원 / Midas M32R(40채널 디지털 콘솔) 100,000원 / Allen & Heath QU-32(32채널 디지털 콘솔) 130,000원 / Behringer WING Rack(48ch 랙형 디지털 콘솔) 100,000원 / Allen & Heath AR2412(24in/12out 스테이지박스) 150,000원 / Behringer S16(16in/8out 스테이지박스) 100,000원
+■ 콘솔: Yamaha MG16XU(16채널 아날로그 믹서) 50,000원 / Midas M32R(40채널 디지털 콘솔) 100,000원 / Allen & Heath QU-32(32채널 디지털 콘솔) 150,000원 / Behringer WING Rack(48ch 랙형 디지털 콘솔) 100,000원 / Allen & Heath AR2412(24in/12out 스테이지박스) 70,000원 / Behringer S16(16in/8out 스테이지박스) 50,000원
 
 ■ DJ장비: Pioneer CDJ-3000(프로 멀티플레이어) 150,000원 / Pioneer CDJ-2000NXS2(프로 멀티플레이어) 120,000원 / Pioneer XDJ-XZ(4채널 올인원 DJ 시스템) 200,000원 / Technics SL-1200MK7(프로 턴테이블) 150,000원 / Pioneer PLX-1000(프로 턴테이블) 120,000원 / Pioneer DJM-A9(4채널 플래그십 DJ 믹서) 150,000원 / Pioneer DJM-900NXS2(4채널 프로 DJ 믹서) 120,000원 / Pioneer DJM-S11(2채널 스크래치 DJ 믹서) 120,000원 / Pioneer DJM-2000(4채널 플래그십 DJ 믹서) 100,000원
 

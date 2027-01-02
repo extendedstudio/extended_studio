@@ -130,7 +130,7 @@ function PfModal({ item, onClose }) {
         <img className="modal-img" src={item.img} alt={pfTitle(item)} referrerPolicy="no-referrer" onError={hideBrokenImg} />
         <div className="modal-body">
           <h2 style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 32, letterSpacing: '.06em', marginBottom: 6 }}>{pfTitle(item)}</h2>
-          <p style={{ color: '#1a1a1a', fontSize: 13 }}>{pfVenue(item)}</p>
+          <p style={{ color: 'var(--muted)', fontSize: 13 }}>{pfVenue(item)}</p>
           {item.link && <a href={item.link} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: 12, fontSize: 13, color: '#03c75a', fontWeight: 700 }}>블로그 현장 후기 보기 →</a>}
         </div>
       </div>
@@ -145,7 +145,7 @@ function Portfolio({ setPage }) {
   const [modal, setModal] = useState(null)
 
   return (
-    <div style={{ background: '#ffffff', minHeight: '100vh' }}>
+    <div className="rk">
       <div className="section">
         <div className="gold-bar" />
         <h1 className="section-title">PORTFOLIO</h1>
@@ -161,8 +161,8 @@ function Portfolio({ setPage }) {
             </div>
           ))}
         </div>
-        <div style={{ textAlign: 'center', padding: '40px 0', borderTop: `1px solid ${$.border}` }}>
-          <p style={{ color: '#1a1a1a', fontSize: 13, marginBottom: 20, letterSpacing: '.06em' }}>YOUR EVENT IS NEXT</p>
+        <div style={{ textAlign: 'center', padding: '40px 0', borderTop: '1px solid var(--border)' }}>
+          <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 20, letterSpacing: '.06em' }}>YOUR EVENT IS NEXT</p>
           <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
             <button className="btn-gold" style={{ fontSize: 16, padding: '14px 48px' }} onClick={() => setPage('quote')}>행사 견적 문의</button>
             <button className="btn-ghost" style={{ fontSize: 14, padding: '14px 32px' }} onClick={() => setPage('booking')}>장비 렌탈 예약</button>
@@ -3420,7 +3420,8 @@ export default function App() {
       {page === 'booking' && <Booking setPage={setPage} cartItems={cartItems} removeFromCart={removeFromCart} clearCart={clearCart} updateCartQty={updateCartQty} />}
       {page === 'privacy' && <Privacy setPage={setPage} />}
       {/* 처음·인력·견적·방침 화면은 화면 안에 하단 정보가 들어 있어서, 나머지 손님 화면에만 붙임 */}
-      {['rental', 'portfolio', 'booking'].includes(page) && <SiteFooter setPage={setPage} />}
+      {page === 'booking' && <SiteFooter setPage={setPage} />}
+      {['rental', 'portfolio'].includes(page) && <div className="rk rk-foot"><SiteFooter setPage={setPage} /></div>}
       {page === 'admin' && (QUOTE_DEMO
         ? <div style={{ maxWidth: 900, margin: '0 auto', padding: '90px 16px 60px' }}><h1 style={{ fontSize: 28, letterSpacing: '.08em', marginBottom: 4 }}>ADMIN</h1><p style={{ color: '#6f6f6f', fontSize: 13, marginBottom: 16 }}>견적 만들기 · 미리보기 예시</p><QuoteBuilder groups={GEAR_GROUPS} withAddons={applyRequiredAddons} demo /></div>
         : ARCHIVE_DEMO

@@ -1192,3 +1192,40 @@ input[type="time"]::-webkit-date-and-time-value { text-align: left; }
 @media (max-width: 768px) { .fab-dock.has-cart { background: #141113; border-top-color: #3A3639; } .cart-list.in-dock { background: none; } }
 .bk .gear-picked { background: #141113; border: 1px solid var(--accent); }
 .bk .gear-picked-head { color: var(--accent); }
+
+/* ── 홈 · 에이전시 · 행사 견적 · 방침: 검정 ───────────────── */
+body:has(.wk), body:has(.rk) { background: #000; }
+.wk {
+  --wk-ink: #F6F3F5; --wk-sub: #B9B3B7; --wk-line: #3A3639;
+  --accent: #FF2D9A; --accent-rgb: 255,45,154; --gold: #FF2D9A;
+  --bg: #000000; --bg2: #141113; --text: #F6F3F5; --muted: #B9B3B7; --border: #3A3639;
+  --rk-head: 'Black Han Sans', 'Pretendard Variable', Pretendard, sans-serif;
+  background: #000;
+}
+.wk .wk-band { background: #000; }
+.wk .wk-h { font-family: var(--rk-head); font-weight: 400; font-size: 26px; letter-spacing: 0; border-bottom-color: var(--accent); }
+.wk .ag-title { font-family: var(--rk-head); font-weight: 400; letter-spacing: 0; }
+.wk .ag-kicker { color: var(--accent); font-weight: 700; }
+.wk .ag-cta { background: var(--accent); color: #141113; font-weight: 800; }
+.wk .wk-tile-img { background: #141113; }
+.wk .wk-about-body p:not(.wk-lead) { color: #D9D4D7; }
+.wk .wk-link, .wk .wk-contact-links a, .wk .wk-contact-links button { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+.wk .wk-list-p { color: var(--accent); font-weight: 700; }
+.wk .ag-badge { border-color: var(--accent); color: var(--accent); }
+.wk .ag-steps li span { color: var(--accent); font-weight: 700; }
+.wk .ag-label { color: var(--text); }
+.wk .ag-count { background: #141113; border-color: #5A5458; }
+.wk .ag-count.on { background: #2A0A1B; border-color: var(--accent); }
+.wk .ag-count em { border-color: var(--accent); color: var(--accent); }
+.wk .ag-stepper button { background: #2A2729; border-color: #5A5458; color: var(--text); }
+.wk .ag-btn { background: transparent; border-color: #F6F3F5; color: #F6F3F5; }
+.wk .ag-btn-kakao { background: #FEE500; border-color: #FEE500; color: #191919; }
+.wk .btn-gold { background: var(--accent) !important; border-color: var(--accent) !important; color: #141113 !important; }
+.wk .btn-ghost { color: var(--text); border-color: #5A5458; }
+.wk .field { background: #141113; border-color: #5A5458; color: var(--text); }
+.wk .field::placeholder { color: #938C90; }
+.wk .field:focus { border-color: var(--accent); }
+.wk input[type="date"].field, .wk input[type="time"].field { color-scheme: dark !important; }
+.wk select.field option { background: #141113; color: var(--text); }
+.wk input[type="checkbox"] { accent-color: var(--accent); }
+.wk .privacy, .wk.privacy { color: #D9D4D7; }

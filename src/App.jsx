@@ -2070,8 +2070,8 @@ function useRequiredJump(fields, isMissing) {
   const refs = useRef({})
   const [tried, setTried] = useState(false)
   const msg = (k) => { if (!tried || !isMissing(k)) return null; const hit = fields.find(([key]) => key === k); return hit ? hit[1] : null }
-  const style = (k, box) => msg(k) ? (box ? { outline: '2px solid #d93025', outlineOffset: 4, borderRadius: 8 } : { borderColor: '#d93025', boxShadow: '0 0 0 1px #d93025' }) : undefined
-  const hint = (k) => msg(k) ? <div style={{ color: '#d93025', fontSize: 12, marginTop: 6, fontWeight: 600 }}>{msg(k)}</div> : null
+  const style = (k, box) => msg(k) ? (box ? { outline: '2px solid #FF7A7A', outlineOffset: 4, borderRadius: 8 } : { borderColor: '#FF7A7A', boxShadow: '0 0 0 1px #FF7A7A' }) : undefined
+  const hint = (k) => msg(k) ? <div style={{ color: '#FF7A7A', fontSize: 12, marginTop: 6, fontWeight: 600 }}>{msg(k)}</div> : null
   const bind = (k) => (el) => { refs.current[k] = el }
   const jump = () => {
     const first = fields.find(([k]) => isMissing(k)); if (!first) return false
@@ -2145,11 +2145,11 @@ function Agency({ setPage }) {
   }
 
   if (done) return (
-    <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#ffffff', padding: 24 }}>
+    <div className="wk" style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
       <div style={{ textAlign: 'center', maxWidth: 460 }}>
         <div style={{ fontSize: 44, marginBottom: 20 }}>✓</div>
         <h2 style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 34, letterSpacing: '.08em', marginBottom: 14 }}>문의 접수 완료</h2>
-        <p style={{ color: '#1a1a1a', marginBottom: 36, fontSize: 14, lineHeight: 1.7 }}>
+        <p style={{ color: 'var(--muted)', marginBottom: 36, fontSize: 14, lineHeight: 1.7 }}>
           담당 디렉터가 행사 조건을 확인한 뒤<br />후보 프로필(PDF)과 함께 연락드리겠습니다.
         </p>
         <button className="btn-ghost" onClick={() => setPage('landing')}>홈으로</button>
@@ -2321,7 +2321,7 @@ function Agency({ setPage }) {
       <section className="wk-sec wk-contact">
         <h2 className="wk-h">Contact</h2>
         <div className="wk-contact-body">
-          <p className="ag-director">{AGENCY_DIRECTOR.title}<b>{AGENCY_DIRECTOR.name}</b></p>
+          <p className="ag-director">{AGENCY_DIRECTOR.title}<b>{AGENCY_DIRECTOR.name} 실장</b></p>
           <div className="ag-contact-btns">
             <a className="ag-btn ag-btn-kakao" href={CONTACT.kakao} target="_blank" rel="noreferrer">카카오톡 문의</a>
             <button className="ag-btn" onClick={scrollToForm}>사이트에서 문의하기</button>
@@ -2422,11 +2422,11 @@ function Quote({ setPage }) {
   }
 
   if (done) return (
-    <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#ffffff', padding: 24 }}>
+    <div className="wk" style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
       <div style={{ textAlign: 'center', maxWidth: 460 }}>
         <div style={{ fontSize: 44, marginBottom: 20 }}>✓</div>
         <h2 style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 34, letterSpacing: '.08em', marginBottom: 14 }}>견적 문의 접수 완료</h2>
-        <p style={{ color: '#1a1a1a', marginBottom: 36, fontSize: 14, lineHeight: 1.7 }}>
+        <p style={{ color: 'var(--muted)', marginBottom: 36, fontSize: 14, lineHeight: 1.7 }}>
           행사 조건을 확인한 뒤<br />담당자가 연락드리겠습니다.
         </p>
         <button className="btn-ghost" onClick={() => setPage('portfolio')}>포트폴리오 보기</button>

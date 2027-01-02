@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap');
 @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
 @import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&family=Noto+Sans+KR:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap');
 
@@ -1092,3 +1093,45 @@ input[type="time"]::-webkit-date-and-time-value { text-align: left; }
 /* ─── 예약 화면: 담은 장비 묶음 ─── */
 .gear-picked { padding: 14px; border: 2px solid #111; border-radius: 12px; background: #fafaf9; }
 .gear-picked-head { font-size: 13px; font-weight: 800; color: #111; margin-bottom: 12px; letter-spacing: .02em; }
+
+
+/* ── 렌탈 화면: 가격 포트폴리오와 같은 검정·핑크 ───────────────── */
+.rk {
+  --accent: #FF2D9A; --accent-2: #FF2D9A; --accent-rgb: 255,45,154;
+  --gold: #FF2D9A; --gold-light: #FF2D9A;
+  --bg: #000000; --bg2: #141113; --text: #F6F3F5; --muted: #B9B3B7;
+  --border: #3A3639; --card-bg: #000000; --card-border: #3A3639;
+  --rk-head: 'Black Han Sans', 'Pretendard Variable', Pretendard, sans-serif;
+  background: #000000; color: var(--text); min-height: 100vh;
+}
+.rk .gold-bar { background: var(--accent); }
+.rk .section-title { font-family: var(--rk-head) !important; font-weight: 400; }
+.rk .btn-gold, .rk .tab-btn.on, .rk .tab-btn:hover { background: var(--accent) !important; color: #141113 !important; border-color: var(--accent) !important; }
+.rk .pkg-card, .rk .gear-card { border-radius: 4px; box-shadow: none; }
+.rk .pkg-img { aspect-ratio: 4 / 3; object-fit: contain; padding: 16px; }
+.rk .gear-img { background: #ffffff !important; }
+.rk .pkg-body { display: flex; flex-direction: column; }
+.rk .pkg-coverage { order: -1; background: none; border: 0; padding: 0; margin-bottom: 6px; font-size: 16px; font-weight: 800; }
+.rk .pkg-cat { display: none; }
+.rk .pkg-name { letter-spacing: 0; line-height: 1.3; }
+.rk .pkg-price-row { align-items: baseline; }
+.rk .pkg-price-row .price { font-family: var(--rk-head); font-weight: 400; font-size: 32px; line-height: 1.1; color: var(--text); }
+.rk .pkg-price-note, .rk .gear-spec { color: var(--muted); }
+.rk .gear-qty { background: none; }
+.rk .pl-note { color: var(--muted); font-size: 14px; line-height: 1.6; word-break: keep-all; }
+.rk .pl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; align-items: start; }
+.rk .pl-block { margin: 36px 0 0; }
+.rk .pl-title { font-family: var(--rk-head); font-weight: 400; font-size: 26px; line-height: 1.25; margin-bottom: 14px; word-break: keep-all; }
+.rk .pl-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.rk .pl-table th { background: var(--accent); color: #141113; text-align: left; padding: 9px 12px; font-size: 14px; font-weight: 800; white-space: nowrap; }
+.rk .pl-table td { padding: 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.rk .pl-table td b { font-weight: 700; word-break: keep-all; }
+.rk .pl-table td small { display: block; margin-top: 3px; font-size: 13px; font-weight: 700; color: var(--accent); }
+.rk .pl-table th:not(:first-child), .rk .pl-table td:not(:first-child) { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 800; }
+.rk .pl-note + .pl-cta, .rk .pl-cta { width: 100%; margin-top: 20px; padding: 16px; font-size: 16px; }
+.rk .pl-grid + .pl-note { margin-top: 28px; }
+@media (max-width: 800px) {
+  .rk .pl-grid { grid-template-columns: minmax(0, 1fr); }
+  .rk .pl-table { font-size: 14px; }
+  .rk .pl-table td, .rk .pl-table th { padding-left: 8px; padding-right: 8px; }
+}

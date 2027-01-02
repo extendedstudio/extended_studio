@@ -1145,3 +1145,50 @@ input[type="time"]::-webkit-date-and-time-value { text-align: left; }
 .rk.rk-foot { min-height: 0; --wk-ink: #F6F3F5; --wk-sub: #B9B3B7; --wk-line: #3A3639; }
 .rk.rk-foot .wk-foot { margin-top: 0; }
 .rk .gear-noimg { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 14px; background: radial-gradient(ellipse at center, #262626 0%, #000 68%); }
+
+/* ── 상단 메뉴: 검정 ───────────────── */
+.nav { background: #000; border-bottom: 1px solid #2A2729; }
+.nav .logo, .nav .logo > span { color: #F6F3F5; }
+.nav .nav-link { color: #D9D4D7; }
+.nav .nav-link:hover, .nav .nav-link.active { color: #fff; text-decoration-color: #FF2D9A; text-decoration-thickness: 2px; }
+.nav .btn-booking, .nav .btn-booking:hover { background: #FF2D9A !important; color: #141113 !important; }
+.nav .nav-text, .nav .nav-icon { color: #F6F3F5; }
+.nav .nav-text.active { text-decoration-color: #FF2D9A; }
+.nav .nav-badge { background: #FF2D9A; color: #141113; }
+.nav .mobile-menu { background: #000; border-top-color: #2A2729; border-bottom-color: #2A2729; }
+.nav .mobile-menu-item { color: #F6F3F5; border-bottom-color: #2A2729; }
+.nav .mobile-menu-item.active { color: #FF2D9A; background: #141113; }
+.nav .mobile-menu-item:active { background: #141113; }
+.nav .mobile-menu-item.kakao { color: #FEE500; }
+.nav .mobile-menu-item.admin { color: #B9B3B7; }
+
+/* ── 예약 화면: 검정 ───────────────── */
+.bk .field { background: #141113; border-color: #5A5458; color: var(--text); }
+.bk .field::placeholder { color: #938C90; }
+.bk .field:focus { border-color: var(--accent); }
+.bk input[type="date"].field { color-scheme: dark !important; }
+.bk select.field option { background: #141113; color: var(--text); }
+.bk input[type="checkbox"], .bk input[type="radio"] { accent-color: var(--accent); }
+.bk .quote-sheet { background: #141113; border-top-color: var(--border); box-shadow: 0 -4px 24px rgba(0,0,0,.6); }
+.bk .quote-sheet.open .quote-sheet-head { border-bottom-color: var(--border); }
+.bk .quote-grip { background: #5A5458; }
+.bk .quote-sheet-label, .bk .quote-clear, .bk .cart-notes, .bk .quote-sheet-disc.muted { color: var(--muted); }
+.bk .quote-sheet-total { color: var(--text); }
+.bk .quote-sheet-disc { color: var(--accent); }
+.bk .quote-toggle { background: var(--accent); color: #141113; }
+.bk .quote-sheet.open .quote-toggle { background: #2A2729; color: var(--text); }
+.bk .add-more-btn { background: transparent; color: var(--text); border-color: #5A5458; }
+.bk .add-more-btn:active { background: #2A2729; }
+
+/* ── 담은 장비 · 아래 버튼 묶음: 검정 ───────────────── */
+.cart-chip { background: #2A2729; color: #F6F3F5; }
+.cart-chip b { color: #FF2D9A; }
+.cart-chip-img { background: #000; border-color: #3A3639; }
+.cart-list.in-dock { background: #141113; border-color: #3A3639; }
+.dock-cart { background: #FF2D9A; color: #141113; }
+.dock-cart .cart-badge { background: #141113; color: #fff; }
+.ai-btn { border: 1px solid #5A5458; }
+.fab-dock.has-cart .ai-btn { background: #141113; color: #F6F3F5; border-color: #5A5458; }
+@media (max-width: 768px) { .fab-dock.has-cart { background: #141113; border-top-color: #3A3639; } .cart-list.in-dock { background: none; } }
+.bk .gear-picked { background: #141113; border: 1px solid var(--accent); }
+.bk .gear-picked-head { color: var(--accent); }

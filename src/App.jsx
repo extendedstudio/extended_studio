@@ -1111,8 +1111,8 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
     return (
       <div key={name}
         style={{
-          background: on ? 'rgba(var(--accent-rgb),0.08)' : '#f4f4f3',
-          border: `1px solid ${on ? 'var(--accent)' : '#e4e4e2'}`,
+          background: on ? 'rgba(var(--accent-rgb),0.08)' : 'var(--bg2)',
+          border: `1px solid ${on ? 'var(--accent)' : 'var(--border)'}`,
           borderRadius: 10,
           overflow: 'hidden',
           cursor: lockedAddon ? 'default' : 'pointer',
@@ -1125,7 +1125,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
         {/* 이미지 영역 */}
         <div style={{
           position: 'relative', width: '100%', aspectRatio: compact ? '1.25 / 1' : '1.3 / 1',
-          background: '#ffffff',
+          background: 'var(--bg)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           overflow: 'hidden'
         }}>
@@ -1133,7 +1133,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
             <img src={img} alt={name} loading="lazy"
               style={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'center' }} />
           ) : (
-            <div style={{ fontSize: 32, color: '#111111' }}>♪</div>
+            <div style={{ fontSize: 32, color: 'var(--text)' }}>♪</div>
           )}
           {/* 오퍼레이터 추천 배지 */}
           {needsOp && (
@@ -1159,19 +1159,19 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
         {/* 본문 */}
         <div style={{ padding: compact ? '7px 8px' : '10px 12px', display: 'flex', flexDirection: 'column', gap: compact ? 3 : 6 }}>
           <div style={{
-            fontSize: compact ? 11 : 13, color: '#111111', fontWeight: 600,
+            fontSize: compact ? 11 : 13, color: 'var(--text)', fontWeight: 600,
             lineHeight: 1.3, minHeight: compact ? 28 : 34,
             display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
             overflow: 'hidden'
           }}>{name}</div>
           {meta.tag && <div style={{ fontSize: compact ? 9 : 11, color: 'var(--accent)', fontWeight: 700 }}>{meta.tag}</div>}
           {price > 0 && (
-            <div style={{ fontSize: compact ? 11 : 13, color: 'var(--accent)', fontWeight: 700 }}>{won(price)} <span style={{ fontSize: 10, color: '#1a1a1a', fontWeight: 400 }}>/{meta.unit ? `${meta.unit}·일` : '일'}</span></div>
+            <div style={{ fontSize: compact ? 11 : 13, color: 'var(--accent)', fontWeight: 700 }}>{won(price)} <span style={{ fontSize: 10, color: 'var(--text)', fontWeight: 400 }}>/{meta.unit ? `${meta.unit}·일` : '일'}</span></div>
           )}
 
           {/* 8340A 전용 앰프: 자동 포함, 못 뺌 */}
           {lockedAddon && (
-            <div style={{ marginTop: 6, padding: '6px 4px', borderTop: '1px solid #e4e4e2', fontSize: 11, color: '#d0021b', fontWeight: 700 }}>
+            <div style={{ marginTop: 6, padding: '6px 4px', borderTop: '1px solid var(--border)', fontSize: 11, color: '#FF7A7A', fontWeight: 700 }}>
               {lockedAddon.requiredBy} 전용 · 필수 포함 {lockedAddon.qty}대
             </div>
           )}
@@ -1182,29 +1182,29 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
               style={{
                 display: 'flex', alignItems: 'center', gap: 10,
                 marginTop: 6, padding: '6px 4px',
-                borderTop: '1px solid #e4e4e2'
+                borderTop: '1px solid var(--border)'
               }}>
-              <span style={{ fontSize: 10, color: '#1a1a1a', letterSpacing: '.1em' }}>수량</span>
+              <span style={{ fontSize: 10, color: 'var(--text)', letterSpacing: '.1em' }}>수량</span>
               <button type="button"
                 onClick={() => changeQty(name, qty - 1)}
                 disabled={qty <= 1}
                 style={{
                   width: 28, height: 28, borderRadius: 4,
-                  background: qty <= 1 ? '#f4f4f3' : '#f4f4f3',
-                  border: '1px solid #e4e4e2', color: qty <= 1 ? '#2b2b2b' : '#fff',
+                  background: qty <= 1 ? 'var(--bg2)' : 'var(--bg2)',
+                  border: '1px solid var(--border)', color: qty <= 1 ? 'var(--text)' : '#fff',
                   cursor: qty <= 1 ? 'not-allowed' : 'pointer',
                   fontSize: 16, lineHeight: 1, fontWeight: 700,
                   display: 'flex', alignItems: 'center', justifyContent: 'center'
                 }}>−</button>
               <span style={{
                 fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 20,
-                color: '#111111', minWidth: 28, textAlign: 'center'
+                color: 'var(--text)', minWidth: 28, textAlign: 'center'
               }}>{qty}</span>
               <button type="button"
                 onClick={() => changeQty(name, qty + 1)}
                 style={{
                   width: 28, height: 28, borderRadius: 4,
-                  background: '#f4f4f3', border: '1px solid #e4e4e2', color: '#111111',
+                  background: 'var(--bg2)', border: '1px solid var(--border)', color: 'var(--text)',
                   cursor: 'pointer', fontSize: 16, lineHeight: 1, fontWeight: 700,
                   display: 'flex', alignItems: 'center', justifyContent: 'center'
                 }}>+</button>
@@ -1234,8 +1234,8 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
     const hit = REQUIRED_FIELDS.find(([key]) => key === k)
     return hit ? hit[1] : null
   }
-  const missStyle = (k) => missingMsg(k) ? { borderColor: '#d93025', boxShadow: '0 0 0 1px #d93025' } : undefined
-  const missHint = (k) => missingMsg(k) ? <div style={{ color: '#d93025', fontSize: 12, marginTop: 6, fontWeight: 600 }}>{missingMsg(k)}</div> : null
+  const missStyle = (k) => missingMsg(k) ? { borderColor: '#FF7A7A', boxShadow: '0 0 0 1px #FF7A7A' } : undefined
+  const missHint = (k) => missingMsg(k) ? <div style={{ color: '#FF7A7A', fontSize: 12, marginTop: 6, fontWeight: 600 }}>{missingMsg(k)}</div> : null
   const jumpToMissing = () => {
     const first = REQUIRED_FIELDS.find(([k]) => !form[k])
     if (!first) return false
@@ -1323,12 +1323,12 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
   }
 
   if (done) return (
-    <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#ffffff' }}>
+    <div className="rk" style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ textAlign: 'center' }}>
         <div style={{ fontSize: 44, color: 'var(--accent)', marginBottom: 20 }}>✓</div>
         <h2 style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 38, letterSpacing: '.1em', marginBottom: 14 }}>예약 문의 완료</h2>
-        <p style={{ color: '#1a1a1a', marginBottom: 12, fontSize: 14 }}>빠른 시간 내에 카카오톡 또는 전화로 연락드리겠습니다.</p>
-        <p style={{ color: '#555', marginBottom: 36, fontSize: 12, lineHeight: 1.7 }}>
+        <p style={{ color: 'var(--text)', marginBottom: 12, fontSize: 14 }}>빠른 시간 내에 카카오톡 또는 전화로 연락드리겠습니다.</p>
+        <p style={{ color: 'var(--muted)', marginBottom: 36, fontSize: 12, lineHeight: 1.7 }}>
           견적 확정 후 결제 안내를 보내드립니다 · 계좌이체<br />
           International guests: card payment (Visa · Master) via PayPal is available.
         </p>
@@ -1338,25 +1338,25 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
   )
 
   return (
-    <div style={{ background: '#ffffff', minHeight: '100vh' }}>
+    <div className="rk bk">
       <div className="booking-wrap">
         <div style={{ marginBottom: 44 }}>
           <div className="gold-bar" />
-          <h1 style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 'clamp(30px, 10vw, 50px)', letterSpacing: '.08em', marginBottom: 6 }}>RESERVATION</h1>
-          <p style={{ color: '#1a1a1a', fontSize: 13 }}>장비 예약 문의 — 확인 후 상세 견적을 안내드립니다</p>
+          <h1 className="section-title">RESERVATION</h1>
+          <p style={{ color: 'var(--text)', fontSize: 13 }}>장비 예약 문의 — 확인 후 상세 견적을 안내드립니다</p>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
 
 
           {/* ─── 서비스 안내 ─── */}
-          <div style={{ fontSize: 11, color: '#1a1a1a', lineHeight: 1.8, padding: '14px 16px', background: 'rgba(var(--accent-rgb),0.04)', borderLeft: `2px solid ${'var(--accent)'}`, borderRadius: 4 }}>
+          <div style={{ fontSize: 11, color: 'var(--text)', lineHeight: 1.8, padding: '14px 16px', background: 'rgba(var(--accent-rgb),0.04)', borderLeft: `2px solid ${'var(--accent)'}`, borderRadius: 4 }}>
             <strong style={{ color: 'var(--accent)', letterSpacing: '.05em', display: 'block', marginBottom: 8 }}>📋 서비스 안내</strong>
             기본 대여는 직접 수령 / 반납 기준이며 행사 시간 6시간 기준입니다. 배송 요청 시 퀵비 별도 (서울 기준 왕복 80,000원, 시가에 따라 변동될 수 있어요), 설치 및 철수 +200,000원은 선택 가능합니다. 현장 상주가 필요하신 경우 음향 오퍼레이터 +500,000원 / 스텝 +200,000원으로 별도 요청 가능합니다.
             <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(var(--accent-rgb),0.15)' }}>
               <strong style={{ color: 'var(--accent)', fontSize: 10, letterSpacing: '.05em' }}>📦 수령 / 배송</strong><br />
-              · <strong style={{ color: '#2b2b2b' }}>직접 수령</strong>: 창고 방문 (고양시 향동 현대테라타워) / DJ 장비는 이태원 또는 논현동 픽업 가능<br />
-              · <strong style={{ color: '#2b2b2b' }}>배송</strong>: 퀵비 서울 왕복 80,000원 기준 (시가에 따라 변동될 수 있어요) / 그외 지방 별도 시세 협의
+              · <strong style={{ color: 'var(--text)' }}>직접 수령</strong>: 창고 방문 (고양시 향동 현대테라타워) / DJ 장비는 이태원 또는 논현동 픽업 가능<br />
+              · <strong style={{ color: 'var(--text)' }}>배송</strong>: 퀵비 서울 왕복 80,000원 기준 (시가에 따라 변동될 수 있어요) / 그외 지방 별도 시세 협의
             </div>
             <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(var(--accent-rgb),0.15)' }}>
               <strong style={{ color: 'var(--accent)', fontSize: 10, letterSpacing: '.05em' }}>🗓️ 장기 렌탈 할인</strong><br />
@@ -1378,7 +1378,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px,100%),1fr))', gap: 14 }}>
             {[['name','이름 *','김익텐','text'],['phone','연락처 *','010-0000-0000','tel']].map(([k,l,p,t]) => (
               <div key={k}>
-                <label style={{ fontSize: 11, letterSpacing: '.12em', color: '#1a1a1a', display: 'block', marginBottom: 7 }}>{l}</label>
+                <label style={{ fontSize: 11, letterSpacing: '.12em', color: 'var(--text)', display: 'block', marginBottom: 7 }}>{l}</label>
                 <input type={t} className="field" placeholder={p} value={form[k]} onChange={e => set(k, e.target.value)}
                   ref={el => { reqRefs.current[k] = el }} style={missStyle(k)} />
                 {missHint(k)}
@@ -1389,7 +1389,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
           {/* 날짜 (시작일 ~ 반납일) / 행사유형 */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px,1fr))', gap: 14 }}>
             <div>
-              <label style={{ fontSize: 11, letterSpacing: '.12em', color: '#1a1a1a', display: 'block', marginBottom: 7 }}>대여 시작일 *</label>
+              <label style={{ fontSize: 11, letterSpacing: '.12em', color: 'var(--text)', display: 'block', marginBottom: 7 }}>대여 시작일 *</label>
               <input type="date" className="field" value={form.startDate} min={kstToday()}
                 ref={el => { reqRefs.current.startDate = el }} style={missStyle('startDate')}
                 onChange={e => {
@@ -1404,11 +1404,11 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
               {missHint('startDate')}
               {/* 아이폰 사파리는 빈 날짜 칸에 오늘 날짜를 회색으로 보여줘서 고른 것처럼 보임 → 안내 */}
               {!form.startDate && form.endDate && (
-                <div style={{ fontSize: 11, color: '#d0021b', marginTop: 6 }}>시작일을 눌러서 골라 주세요 (회색 날짜는 선택 전이에요)</div>
+                <div style={{ fontSize: 11, color: '#FF7A7A', marginTop: 6 }}>시작일을 눌러서 골라 주세요 (회색 날짜는 선택 전이에요)</div>
               )}
             </div>
             <div>
-              <label style={{ fontSize: 11, letterSpacing: '.12em', color: '#1a1a1a', display: 'block', marginBottom: 7 }}>반납일 *</label>
+              <label style={{ fontSize: 11, letterSpacing: '.12em', color: 'var(--text)', display: 'block', marginBottom: 7 }}>반납일 *</label>
               <input type="date" className="field" value={form.endDate}
                 min={form.startDate || undefined}
                 ref={el => { reqRefs.current.endDate = el }} style={missStyle('endDate')}
@@ -1416,27 +1416,27 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
               {missHint('endDate')}
             </div>
             <div>
-              <label style={{ fontSize: 11, letterSpacing: '.12em', color: '#1a1a1a', display: 'block', marginBottom: 7 }}>행사 유형</label>
+              <label style={{ fontSize: 11, letterSpacing: '.12em', color: 'var(--text)', display: 'block', marginBottom: 7 }}>행사 유형</label>
               <select className="field" value={form.type} onChange={e => set('type', e.target.value)}>
                 {['','브랜드 이벤트','기업 행사','공연/콘서트','클럽/파티','야외 페스티벌','웨딩','기타'].map(t => <option key={t}>{t}</option>)}
               </select>
             </div>
             <div>
-              <label style={{ fontSize: 11, letterSpacing: '.12em', color: '#1a1a1a', display: 'block', marginBottom: 7 }}>공연장 대략 평수</label>
+              <label style={{ fontSize: 11, letterSpacing: '.12em', color: 'var(--text)', display: 'block', marginBottom: 7 }}>공연장 대략 평수</label>
               <input className="field" value={form.area || ''} onChange={e => set('area', e.target.value)} placeholder="예: 약 50평 (대략이면 돼요)" />
             </div>
           </div>
 
           {/* 오퍼레이터 */}
           <div>
-            <label style={{ fontSize: 11, letterSpacing: '.12em', color: '#1a1a1a', display: 'block', marginBottom: 10 }}>
+            <label style={{ fontSize: 11, letterSpacing: '.12em', color: 'var(--text)', display: 'block', marginBottom: 10 }}>
               오퍼레이터 / 엔지니어
               {operatorRecommended ? (
                 <span style={{ marginLeft: 8, color: 'var(--accent)', fontSize: 10, letterSpacing: '.05em' }}>
                   · 추천
                 </span>
               ) : (
-                <span style={{ marginLeft: 8, color: '#1a1a1a', fontSize: 10 }}>· 선택 사항</span>
+                <span style={{ marginLeft: 8, color: 'var(--text)', fontSize: 10 }}>· 선택 사항</span>
               )}
             </label>
             {operatorRecommended && (
@@ -1448,7 +1448,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                 <div style={{ fontSize: 13, color: 'var(--accent)', fontWeight: 700, marginBottom: 4 }}>
                   🎚 마이크·콘솔이 들어가는 행사는 오퍼레이터를 추천해요 (일당 {won(OPERATOR_FEE)})
                 </div>
-                <div style={{ fontSize: 11, color: '#1a1a1a' }}>
+                <div style={{ fontSize: 11, color: 'var(--text)' }}>
                   선택하신 {recommendOperatorItems.map(it => it.name).slice(0, 2).join(', ')}
                   {recommendOperatorItems.length > 2 && ` 외 ${recommendOperatorItems.length - 2}개`}
                   {' '}운영에 전문 엔지니어를 추천드려요. 장비만 빌리셔도 되고, '필요함'을 고르시면 합계에 더해져요.
@@ -1466,16 +1466,16 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                   return (
                     <div key={opt.v} onClick={() => set('operator', opt.v)}
                       style={{
-                        background: on ? 'rgba(var(--accent-rgb),0.08)' : '#f4f4f3',
-                        border: `1px solid ${on ? 'var(--accent)' : '#e4e4e2'}`,
+                        background: on ? 'rgba(var(--accent-rgb),0.08)' : 'var(--bg2)',
+                        border: `1px solid ${on ? 'var(--accent)' : 'var(--border)'}`,
                         borderRadius: 8, padding: '12px 14px', cursor: 'pointer',
                         transition: 'all .15s ease'
                       }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                        <span style={{ fontSize: 13, color: on ? 'var(--accent)' : '#555555' }}>{on ? '◉' : '○'}</span>
-                        <span style={{ fontSize: 13, fontWeight: 600, color: '#111111' }}>{opt.label}</span>
+                        <span style={{ fontSize: 13, color: on ? 'var(--accent)' : 'var(--muted)' }}>{on ? '◉' : '○'}</span>
+                        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>{opt.label}</span>
                       </div>
-                      <div style={{ fontSize: 10, color: '#1a1a1a', marginLeft: 24 }}>{opt.sub}</div>
+                      <div style={{ fontSize: 10, color: 'var(--text)', marginLeft: 24 }}>{opt.sub}</div>
                     </div>
                   )
                 })}
@@ -1485,14 +1485,14 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
 
           {/* 스텝 상주 */}
           <div>
-            <label style={{ fontSize: 11, letterSpacing: '.12em', color: '#1a1a1a', display: 'block', marginBottom: 10 }}>
+            <label style={{ fontSize: 11, letterSpacing: '.12em', color: 'var(--text)', display: 'block', marginBottom: 10 }}>
               스텝 상주
               {staffMin > 0 ? (
                 <span style={{ marginLeft: 8, color: 'var(--accent)', fontSize: 10, letterSpacing: '.05em' }}>· {requiredServiceNames} 선택으로 {staffMin}명 자동 적용됨{hasBundle ? ' · 패키지 포함, 추가 인원은 200,000원/일' : ' · 200,000원/일 · 인원당'}</span>
               ) : staffRecommend > 0 ? (
                 <span style={{ marginLeft: 8, color: 'var(--accent)', fontSize: 10, letterSpacing: '.05em' }}>· 추천 {staffRecommend}명 · 200,000원/일 · 인원당</span>
               ) : (
-                <span style={{ marginLeft: 8, color: '#1a1a1a', fontSize: 10 }}>· 선택 사항 · 200,000원/일 · 인원당</span>
+                <span style={{ marginLeft: 8, color: 'var(--text)', fontSize: 10 }}>· 선택 사항 · 200,000원/일 · 인원당</span>
               )}
             </label>
             {staffMin === 0 && staffRecommend > 0 && (
@@ -1506,30 +1506,30 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                   <div style={{ fontSize: 13, color: 'var(--accent)', fontWeight: 700, marginBottom: 4 }}>
                     👥 {staffRecommendNames}는 스텝 {staffRecommend}명을 추천해요
                   </div>
-                  <div style={{ fontSize: 11, color: '#1a1a1a' }}>
+                  <div style={{ fontSize: 11, color: 'var(--text)' }}>
                     필수는 아니에요. 스텝을 고르시면 1명당 200,000원/일이 합계에 더해져요.
                   </div>
                   {staffRecommendItems.filter(it => STAFF_RECOMMEND_NOTE[it.name]).map(it => (
-                    <div key={it.name} style={{ fontSize: 11, color: '#1a1a1a', marginTop: 4 }}>{STAFF_RECOMMEND_NOTE[it.name]}</div>
+                    <div key={it.name} style={{ fontSize: 11, color: 'var(--text)', marginTop: 4 }}>{STAFF_RECOMMEND_NOTE[it.name]}</div>
                   ))}
                 </div>
                 {effectiveStaff < staffRecommend && (
                   <button onClick={e => { e.stopPropagation(); set('staffCount', staffRecommend) }}
-                    style={{ flexShrink: 0, border: '1px solid var(--accent)', background: '#ffffff', color: '#111111', borderRadius: 999, padding: '7px 12px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+                    style={{ flexShrink: 0, border: '1px solid var(--accent)', background: 'var(--bg)', color: 'var(--text)', borderRadius: 999, padding: '7px 12px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
                     {staffRecommend}명 담기
                   </button>
                 )}
               </div>
             )}
             <div style={{
-              background: effectiveStaff > 0 ? 'rgba(var(--accent-rgb),0.08)' : '#f4f4f3',
-              border: `1px solid ${effectiveStaff > 0 ? 'var(--accent)' : '#e4e4e2'}`,
+              background: effectiveStaff > 0 ? 'rgba(var(--accent-rgb),0.08)' : 'var(--bg2)',
+              border: `1px solid ${effectiveStaff > 0 ? 'var(--accent)' : 'var(--border)'}`,
               borderRadius: 8, padding: '12px 14px',
               display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12
             }}>
               <div>
-                <div style={{ fontSize: 13, fontWeight: 600, color: '#111111' }}>스텝 상주 요청</div>
-                <div style={{ fontSize: 10, color: '#1a1a1a', marginTop: 2 }}>행사 진행 보조 스텝 현장 상주</div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>스텝 상주 요청</div>
+                <div style={{ fontSize: 10, color: 'var(--text)', marginTop: 2 }}>행사 진행 보조 스텝 현장 상주</div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 {effectiveStaff > 0 && (
@@ -1539,10 +1539,10 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                 )}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <button onClick={e => { e.stopPropagation(); set('staffCount', Math.max(staffMin, effectiveStaff - 1)) }}
-                    style={{ width: 28, height: 28, borderRadius: '50%', border: '1px solid #e4e4e2', background: '#f4f4f3', color: '#111111', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}>−</button>
-                  <span style={{ fontSize: 16, fontWeight: 700, color: effectiveStaff > 0 ? 'var(--accent)' : '#2b2b2b', minWidth: 20, textAlign: 'center' }}>{effectiveStaff}</span>
+                    style={{ width: 28, height: 28, borderRadius: '50%', border: '1px solid var(--border)', background: 'var(--bg2)', color: 'var(--text)', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}>−</button>
+                  <span style={{ fontSize: 16, fontWeight: 700, color: effectiveStaff > 0 ? 'var(--accent)' : 'var(--text)', minWidth: 20, textAlign: 'center' }}>{effectiveStaff}</span>
                   <button onClick={e => { e.stopPropagation(); set('staffCount', effectiveStaff + 1) }}
-                    style={{ width: 28, height: 28, borderRadius: '50%', border: '1px solid #e4e4e2', background: '#f4f4f3', color: '#111111', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}>+</button>
+                    style={{ width: 28, height: 28, borderRadius: '50%', border: '1px solid var(--border)', background: 'var(--bg2)', color: 'var(--text)', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}>+</button>
                 </div>
               </div>
             </div>
@@ -1550,31 +1550,31 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
 
           {/* 설치 / 철수 */}
           <div>
-            <label style={{ fontSize: 11, letterSpacing: '.12em', color: '#1a1a1a', display: 'block', marginBottom: 10 }}>
+            <label style={{ fontSize: 11, letterSpacing: '.12em', color: 'var(--text)', display: 'block', marginBottom: 10 }}>
               설치 / 철수
               {installRequired ? (
                 <span style={{ marginLeft: 8, color: 'var(--accent)', fontSize: 10, letterSpacing: '.05em' }}>· {requiredServiceNames} 선택으로 자동 적용됨</span>
               ) : (
-                <span style={{ marginLeft: 8, color: '#1a1a1a', fontSize: 10 }}>· 선택 사항</span>
+                <span style={{ marginLeft: 8, color: 'var(--text)', fontSize: 10 }}>· 선택 사항</span>
               )}
             </label>
             <div onClick={() => { if (!installRequired) set('install', !form.install) }}
               style={{
-                background: effectiveInstall ? 'rgba(var(--accent-rgb),0.08)' : '#f4f4f3',
-                border: `1px solid ${effectiveInstall ? 'var(--accent)' : '#e4e4e2'}`,
+                background: effectiveInstall ? 'rgba(var(--accent-rgb),0.08)' : 'var(--bg2)',
+                border: `1px solid ${effectiveInstall ? 'var(--accent)' : 'var(--border)'}`,
                 borderRadius: 8, padding: '12px 14px', cursor: installRequired ? 'default' : 'pointer',
                 transition: 'all .15s ease',
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12
               }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ fontSize: 13, color: effectiveInstall ? 'var(--accent)' : '#555555' }}>{effectiveInstall ? '☑' : '☐'}</span>
+                <span style={{ fontSize: 13, color: effectiveInstall ? 'var(--accent)' : 'var(--muted)' }}>{effectiveInstall ? '☑' : '☐'}</span>
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: '#111111' }}>전체 설치 / 철수 요청</div>
-                  <div style={{ fontSize: 10, color: '#1a1a1a', marginTop: 2 }}>장비 운반 + 현장 설치 + 철수</div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>전체 설치 / 철수 요청</div>
+                  <div style={{ fontSize: 10, color: 'var(--text)', marginTop: 2 }}>장비 운반 + 현장 설치 + 철수</div>
                 </div>
               </div>
               <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                <div style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 18, color: effectiveInstall ? 'var(--accent)' : '#555555', letterSpacing: '.04em' }}>
+                <div style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 18, color: effectiveInstall ? 'var(--accent)' : 'var(--muted)', letterSpacing: '.04em' }}>
                   {hasBundle ? '패키지 포함' : `+ ${won(INSTALL_FEE)}`}
                 </div>
               </div>
@@ -1583,34 +1583,34 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
 
           {/* 리허설 */}
           <div>
-            <label style={{ fontSize: 11, letterSpacing: '.12em', color: '#1a1a1a', display: 'block', marginBottom: 10 }}>
+            <label style={{ fontSize: 11, letterSpacing: '.12em', color: 'var(--text)', display: 'block', marginBottom: 10 }}>
               리허설
-              <span style={{ marginLeft: 8, color: '#1a1a1a', fontSize: 10 }}>· 선택 사항</span>
+              <span style={{ marginLeft: 8, color: 'var(--text)', fontSize: 10 }}>· 선택 사항</span>
             </label>
             <div onClick={() => set('rehearsal', !form.rehearsal)}
               style={{
-                background: form.rehearsal ? 'rgba(var(--accent-rgb),0.08)' : '#f4f4f3',
-                border: `1px solid ${form.rehearsal ? 'var(--accent)' : '#e4e4e2'}`,
+                background: form.rehearsal ? 'rgba(var(--accent-rgb),0.08)' : 'var(--bg2)',
+                border: `1px solid ${form.rehearsal ? 'var(--accent)' : 'var(--border)'}`,
                 borderRadius: 8, padding: '12px 14px', cursor: 'pointer',
                 transition: 'all .15s ease',
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12
               }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ fontSize: 13, color: form.rehearsal ? 'var(--accent)' : '#555555' }}>{form.rehearsal ? '☑' : '☐'}</span>
+                <span style={{ fontSize: 13, color: form.rehearsal ? 'var(--accent)' : 'var(--muted)' }}>{form.rehearsal ? '☑' : '☐'}</span>
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: '#111111' }}>전날 리허설 추가</div>
-                  <div style={{ fontSize: 10, color: '#1a1a1a', marginTop: 2 }}>장비 대여비의 50% 추가 청구</div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>전날 리허설 추가</div>
+                  <div style={{ fontSize: 10, color: 'var(--text)', marginTop: 2 }}>장비 대여비의 50% 추가 청구</div>
                 </div>
               </div>
               <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                <div style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 18, color: form.rehearsal ? 'var(--accent)' : '#555555', letterSpacing: '.04em' }}>
+                <div style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 18, color: form.rehearsal ? 'var(--accent)' : 'var(--muted)', letterSpacing: '.04em' }}>
                   {subtotal > 0 ? `+ ${won(Math.round(subtotal * 0.5))}` : '50%'}
                 </div>
               </div>
             </div>
             {form.rehearsal && (
               <div style={{ marginTop: 8 }}>
-                <label style={{ fontSize: 11, color: '#1a1a1a', display: 'block', marginBottom: 6 }}>리허설 날짜</label>
+                <label style={{ fontSize: 11, color: 'var(--text)', display: 'block', marginBottom: 6 }}>리허설 날짜</label>
                 <input type="date" className="field" value={form.rehearsalDate}
                   onChange={e => set('rehearsalDate', e.target.value)}
                   style={{ width: '100%', boxSizing: 'border-box' }} />
@@ -1621,8 +1621,8 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
           {/* 시작일이 비어 있으면 기간·할인율을 계산할 수 없음 → 안내 */}
           {!form.startDate && form.endDate && (
             <div style={{
-              padding: '10px 14px', background: '#fff4f4', border: '1px solid #f3c7c7',
-              borderRadius: 8, marginTop: -8, fontSize: 12, color: '#b00020'
+              padding: '10px 14px', background: '#2A1216', border: '1px solid #6B2A33',
+              borderRadius: 8, marginTop: -8, fontSize: 12, color: '#FF9A9A'
             }}>
               대여 시작일을 골라야 대여 기간과 장기 렌탈 할인율이 계산돼요
             </div>
@@ -1631,11 +1631,11 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
           {form.startDate && form.endDate && (
             <div style={{
               display: 'flex', alignItems: 'center', gap: 10,
-              padding: '10px 14px', background: '#f4f4f3', border: '1px solid #e4e4e2',
+              padding: '10px 14px', background: 'var(--bg2)', border: '1px solid var(--border)',
               borderRadius: 8, marginTop: -8
             }}>
-              <span style={{ fontSize: 11, color: '#1a1a1a' }}>대여 기간</span>
-              <span style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 18, letterSpacing: '.04em', color: '#111111' }}>
+              <span style={{ fontSize: 11, color: 'var(--text)' }}>대여 기간</span>
+              <span style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 18, letterSpacing: '.04em', color: 'var(--text)' }}>
                 {formatDuration(days)}
               </span>
               {longDiscount.rate > 0 && (
@@ -1652,12 +1652,12 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
 
           {/* 현직 DJ 할인: DJ 장비 낱개를 담았을 때만 보임 */}
           {djGearSubtotal > 0 && (
-            <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '12px 14px', border: `1px solid ${form.djPro ? 'var(--accent)' : '#e4e4e2'}`, borderRadius: 8, cursor: 'pointer', fontSize: 13, color: '#111111' }}>
+            <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '12px 14px', border: `1px solid ${form.djPro ? 'var(--accent)' : 'var(--border)'}`, borderRadius: 8, cursor: 'pointer', fontSize: 13, color: 'var(--text)' }}>
               <input type="checkbox" checked={!!form.djPro} onChange={e => set('djPro', e.target.checked)}
                 style={{ width: 18, height: 18, marginTop: 1, flexShrink: 0, accentColor: 'var(--accent)' }} />
               <span>
                 <b>현직 DJ예요 · DJ 장비 20% 할인</b>
-                <span style={{ display: 'block', fontSize: 11, color: '#555', marginTop: 3, lineHeight: 1.5 }}>
+                <span style={{ display: 'block', fontSize: 11, color: 'var(--muted)', marginTop: 3, lineHeight: 1.5 }}>
                   {form.djPro && longDiscount.rate > 0
                     ? `지금 기간은 장기 렌탈 ${Math.round(longDiscount.rate * 100)}% 할인이 적용돼요 (중복 할인 불가)`
                     : '본인이 직접 예약·결제할 때 적용돼요. 확인을 위해 활동 계정을 여쭤볼 수 있어요.'}
@@ -1712,35 +1712,35 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                 {selectedItems.map(item => (
                   <div key={item.name} style={{
                     display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8,
-                    fontSize: 12, color: '#2b2b2b', padding: '6px 0',
-                    borderBottom: '1px solid #e4e4e2'
+                    fontSize: 12, color: 'var(--text)', padding: '6px 0',
+                    borderBottom: '1px solid var(--border)'
                   }}>
                     <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {item.name}
-                      {isLockedAddon(item) && <span style={{ display: 'block', fontSize: 10, color: '#d0021b', fontWeight: 700 }}>{item.requiredBy} 전용 앰프 · 필수 포함</span>}
+                      {isLockedAddon(item) && <span style={{ display: 'block', fontSize: 10, color: '#FF7A7A', fontWeight: 700 }}>{item.requiredBy} 전용 앰프 · 필수 포함</span>}
                       {!isLockedAddon(item) && getGearMeta(item.name)?.tag && <span style={{ display: 'block', fontSize: 10, color: 'var(--accent)', fontWeight: 700 }}>{getGearMeta(item.name).tag} · 1{getGearMeta(item.name).unit || '대'} 가격</span>}
                     </span>
                     {isLockedAddon(item) ? (
-                      <span style={{ fontSize: 13, fontWeight: 700, color: '#555555', flexShrink: 0, minWidth: 16, textAlign: 'center' }}>{item.qty || 1}대</span>
+                      <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--muted)', flexShrink: 0, minWidth: 16, textAlign: 'center' }}>{item.qty || 1}대</span>
                     ) : (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                       <button onClick={() => changeQty(item.name, (item.qty||1) - 1)}
-                        style={{ background: 'transparent', border: '1px solid #e4e4e2', color: '#1a1a1a', width: 32, height: 32, borderRadius: '50%', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}>−</button>
-                      <span style={{ fontSize: 13, fontWeight: 700, color: (item.qty||1) > 1 ? 'var(--accent)' : '#555555', minWidth: 16, textAlign: 'center' }}>{item.qty || 1}</span>
+                        style={{ background: 'transparent', border: '1px solid var(--border)', color: 'var(--text)', width: 32, height: 32, borderRadius: '50%', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}>−</button>
+                      <span style={{ fontSize: 13, fontWeight: 700, color: (item.qty||1) > 1 ? 'var(--accent)' : 'var(--muted)', minWidth: 16, textAlign: 'center' }}>{item.qty || 1}</span>
                       <button onClick={() => changeQty(item.name, (item.qty||1) + 1)}
-                        style={{ background: 'transparent', border: '1px solid #e4e4e2', color: '#1a1a1a', width: 32, height: 32, borderRadius: '50%', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}>+</button>
+                        style={{ background: 'transparent', border: '1px solid var(--border)', color: 'var(--text)', width: 32, height: 32, borderRadius: '50%', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}>+</button>
                     </div>
                     )}
-                    <span style={{ color: '#1a1a1a', flexShrink: 0, minWidth: 60, textAlign: 'right' }}>
+                    <span style={{ color: 'var(--text)', flexShrink: 0, minWidth: 60, textAlign: 'right' }}>
                       {item.price > 0 ? won(item.price * (item.qty || 1)) : '견적'}
                     </span>
                     {isLockedAddon(item) ? (
                       <span style={{ width: 23, flexShrink: 0 }} aria-hidden="true" />
                     ) : (
                     <button type="button" onClick={(e) => { e.stopPropagation(); removeCartItem(item.name) }}
-                      style={{ background: 'transparent', border: 'none', color: '#1a1a1a', cursor: 'pointer', padding: '2px 4px', fontSize: 15, lineHeight: 1, flexShrink: 0 }}
+                      style={{ background: 'transparent', border: 'none', color: 'var(--text)', cursor: 'pointer', padding: '2px 4px', fontSize: 15, lineHeight: 1, flexShrink: 0 }}
                       onMouseEnter={(e) => { e.currentTarget.style.color = '#ef4444' }}
-                      onMouseLeave={(e) => { e.currentTarget.style.color = '#6f6f6f' }}>×</button>
+                      onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--muted)' }}>×</button>
                     )}
                   </div>
                 ))}
@@ -1749,13 +1749,13 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
 
               {/* 계산 라인 */}
               {subtotal > 0 && (
-                <div style={{ borderTop: '1px solid #e4e4e2', paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#1a1a1a' }}>
+                <div style={{ borderTop: '1px solid var(--border)', paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--text)' }}>
                     <span>1일 단가 합계</span>
                     <span>{won(subtotal)}</span>
                   </div>
                   {days > 1 && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#1a1a1a' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--text)' }}>
                       <span>× {days}일</span>
                       <span>{won(grossTotal)}</span>
                     </div>
@@ -1767,11 +1767,11 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                     </div>
                   )}
                   {operatorFee > 0 && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#555555' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: 'var(--muted)' }}>
                       <span>오퍼레이터 (요청) × {days}일</span>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <span>+ {won(operatorFee)}</span>
-                        {<button onClick={() => set('operator', 'no')} style={{ background: 'transparent', border: 'none', color: '#1a1a1a', cursor: 'pointer', fontSize: 15, lineHeight: 1, padding: '0 2px' }} onMouseEnter={e => e.currentTarget.style.color='#ef4444'} onMouseLeave={e => e.currentTarget.style.color='#8f8f8f'}>×</button>}
+                        {<button onClick={() => set('operator', 'no')} style={{ background: 'transparent', border: 'none', color: 'var(--text)', cursor: 'pointer', fontSize: 15, lineHeight: 1, padding: '0 2px' }} onMouseEnter={e => e.currentTarget.style.color='#ef4444'} onMouseLeave={e => e.currentTarget.style.color='#8f8f8f'}>×</button>}
                       </div>
                     </div>
                   )}
@@ -1782,43 +1782,43 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
                     </div>
                   )}
                   {installFee > 0 && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#1a1a1a' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: 'var(--text)' }}>
                       <span>설치 / 철수{installRequired ? ' (패키지 필수)' : ''}</span>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <span>+ {won(installFee)}</span>
-                        {!installRequired && <button onClick={() => set('install', false)} style={{ background: 'transparent', border: 'none', color: '#1a1a1a', cursor: 'pointer', fontSize: 15, lineHeight: 1, padding: '0 2px' }} onMouseEnter={e => e.currentTarget.style.color='#ef4444'} onMouseLeave={e => e.currentTarget.style.color='#8f8f8f'}>×</button>}
+                        {!installRequired && <button onClick={() => set('install', false)} style={{ background: 'transparent', border: 'none', color: 'var(--text)', cursor: 'pointer', fontSize: 15, lineHeight: 1, padding: '0 2px' }} onMouseEnter={e => e.currentTarget.style.color='#ef4444'} onMouseLeave={e => e.currentTarget.style.color='#8f8f8f'}>×</button>}
                       </div>
                     </div>
                   )}
                   {staffFee > 0 && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#1a1a1a' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: 'var(--text)' }}>
                       <span>스텝 상주 {hasBundle ? `추가 ${billableStaff}` : effectiveStaff}명 ({days}일){staffMin > 0 && !hasBundle ? ' · 패키지 필수 ' + staffMin + '명' : ''}</span>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <span>+ {won(staffFee)}</span>
-                        {effectiveStaff > staffMin && <button onClick={() => set('staffCount', staffMin)} style={{ background: 'transparent', border: 'none', color: '#1a1a1a', cursor: 'pointer', fontSize: 15, lineHeight: 1, padding: '0 2px' }} onMouseEnter={e => e.currentTarget.style.color='#ef4444'} onMouseLeave={e => e.currentTarget.style.color='#8f8f8f'}>×</button>}
+                        {effectiveStaff > staffMin && <button onClick={() => set('staffCount', staffMin)} style={{ background: 'transparent', border: 'none', color: 'var(--text)', cursor: 'pointer', fontSize: 15, lineHeight: 1, padding: '0 2px' }} onMouseEnter={e => e.currentTarget.style.color='#ef4444'} onMouseLeave={e => e.currentTarget.style.color='#8f8f8f'}>×</button>}
                       </div>
                     </div>
                   )}
                   {rehearsalFee > 0 && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#1a1a1a' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: 'var(--text)' }}>
                       <span>리허설 (+50%){form.rehearsalDate ? ` · ${form.rehearsalDate}` : ''}</span>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <span>+ {won(rehearsalFee)}</span>
-                        <button onClick={() => set('rehearsal', false)} style={{ background: 'transparent', border: 'none', color: '#1a1a1a', cursor: 'pointer', fontSize: 15, lineHeight: 1, padding: '0 2px' }} onMouseEnter={e => e.currentTarget.style.color='#ef4444'} onMouseLeave={e => e.currentTarget.style.color='#8f8f8f'}>×</button>
+                        <button onClick={() => set('rehearsal', false)} style={{ background: 'transparent', border: 'none', color: 'var(--text)', cursor: 'pointer', fontSize: 15, lineHeight: 1, padding: '0 2px' }} onMouseEnter={e => e.currentTarget.style.color='#ef4444'} onMouseLeave={e => e.currentTarget.style.color='#8f8f8f'}>×</button>
                       </div>
                     </div>
                   )}
                   <div style={{
                     display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                    marginTop: 8, paddingTop: 12, borderTop: '1px solid #e4e4e2'
+                    marginTop: 8, paddingTop: 12, borderTop: '1px solid var(--border)'
                   }}>
-                    <span style={{ fontSize: 12, color: '#1a1a1a', letterSpacing: '.1em' }}>합계 (VAT 별도)</span>
+                    <span style={{ fontSize: 12, color: 'var(--text)', letterSpacing: '.1em' }}>합계 (VAT 별도)</span>
                     <span style={{
                       fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontSize: 28,
                       color: 'var(--accent)', letterSpacing: '.04em'
                     }}>{won(finalPrice)}</span>
                   </div>
-                  <div style={{ fontSize: 10, color: '#1a1a1a', lineHeight: 1.5, marginTop: 8, padding: '8px 10px', background: 'rgba(0,0,0,0.02)', borderRadius: 4, border: '1px solid #e4e4e2' }}>
+                  <div style={{ fontSize: 10, color: 'var(--text)', lineHeight: 1.5, marginTop: 8, padding: '8px 10px', background: 'var(--bg2)', borderRadius: 4, border: '1px solid var(--border)' }}>
                     {hasBundle
                       ? `* ${requiredServiceNames}에는 스텝 ${staffMin}명 현장 상주와 설치/철수가 포함됩니다 (${won(serviceBundleFee)}, 대여 기간과 관계없이 1회). 추가 스텝 인원과 음향 오퍼레이터 비용만 별도입니다.`
                       : '* 기본 대여는 직접 수령 / 반납 기준입니다. 배송 퀵비는 별도이며, 서울 기준 왕복 80,000원입니다 (시가에 따라 변동될 수 있어요). 설치/철수, 스텝 상주, 음향 오퍼레이터는 선택하거나 필요한 경우에만 위 합계에 더해집니다.'}
@@ -1838,7 +1838,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
 
           {/* 장비 선택 */}
           <div>
-            <label style={{ fontSize: 11, letterSpacing: '.12em', color: '#1a1a1a', display: 'block', marginBottom: 14 }}>관심 장비 선택 <span style={{ color: '#1a1a1a', fontSize: 10 }}>· 클릭해서 추가, 수량 조절 가능</span></label>
+            <label style={{ fontSize: 11, letterSpacing: '.12em', color: 'var(--text)', display: 'block', marginBottom: 14 }}>관심 장비 선택 <span style={{ color: 'var(--text)', fontSize: 10 }}>· 클릭해서 추가, 수량 조절 가능</span></label>
             {/* 담은 장비는 위에 한데 모아 크게 (체크 표시) */}
             {selectedGearMeta.length > 0 && (
               <div className="gear-picked">
@@ -1849,7 +1849,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
               </div>
             )}
             {selectedGearMeta.length > 0 && (
-              <div style={{ fontSize: 11, letterSpacing: '.12em', color: '#555', margin: '26px 0 12px', fontWeight: 600 }}>더 담을 수 있는 장비</div>
+              <div style={{ fontSize: 11, letterSpacing: '.12em', color: 'var(--muted)', margin: '26px 0 12px', fontWeight: 600 }}>더 담을 수 있는 장비</div>
             )}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
               {GEAR_GROUPS.filter(group => group.items.some(it => !isGearOn(it.name))).map(group => (
@@ -1867,7 +1867,7 @@ function Booking({ setPage, cartItems, removeFromCart, clearCart, updateCartQty 
 
           {/* 요청사항 */}
           <div>
-            <label style={{ fontSize: 11, letterSpacing: '.12em', color: '#1a1a1a', display: 'block', marginBottom: 7 }}>추가 요청사항</label>
+            <label style={{ fontSize: 11, letterSpacing: '.12em', color: 'var(--text)', display: 'block', marginBottom: 7 }}>추가 요청사항</label>
             <textarea className="field" rows={4} placeholder="행사 장소, 규모, 특이사항 등을 알려주세요"
               value={form.note} onChange={e => set('note', e.target.value)} style={{ resize: 'vertical' }} />
           </div>
@@ -3174,7 +3174,7 @@ function Nav({ page, setPage, cartCount = 0 }) {
     <nav className="nav">
       <div className="nav-inner">
         <div className="logo" onClick={() => go('landing')}>
-          <img src="/brand/logo-black.png" alt="" />
+          <img src="/brand/logo-white.png" alt="" />
           <span>EXTENDED STUDIO</span>
         </div>
 
@@ -3426,8 +3426,7 @@ export default function App() {
       {page === 'booking' && <Booking setPage={setPage} cartItems={cartItems} removeFromCart={removeFromCart} clearCart={clearCart} updateCartQty={updateCartQty} />}
       {page === 'privacy' && <Privacy setPage={setPage} />}
       {/* 처음·인력·견적·방침 화면은 화면 안에 하단 정보가 들어 있어서, 나머지 손님 화면에만 붙임 */}
-      {page === 'booking' && <SiteFooter setPage={setPage} />}
-      {['rental', 'portfolio'].includes(page) && <div className="rk rk-foot"><SiteFooter setPage={setPage} /></div>}
+      {['rental', 'portfolio', 'booking'].includes(page) && <div className="rk rk-foot"><SiteFooter setPage={setPage} /></div>}
       {page === 'admin' && (QUOTE_DEMO
         ? <div style={{ maxWidth: 900, margin: '0 auto', padding: '90px 16px 60px' }}><h1 style={{ fontSize: 28, letterSpacing: '.08em', marginBottom: 4 }}>ADMIN</h1><p style={{ color: '#6f6f6f', fontSize: 13, marginBottom: 16 }}>견적 만들기 · 미리보기 예시</p><QuoteBuilder groups={GEAR_GROUPS} withAddons={applyRequiredAddons} demo /></div>
         : ARCHIVE_DEMO

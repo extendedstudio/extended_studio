@@ -1014,6 +1014,15 @@
       "img": "/images/gear_ew845.jpg"
     },
     {
+      "id": "m15",
+      "cat": "디지털 무선",
+      "name": "Sennheiser 이어훅 마이크",
+      "sub": "귀에 거는 핸즈프리 마이크 · 발표 · MC · 강연용",
+      "spec": "무선 송신기에 연결해 사용 | EW-D 무선 세트와 함께 대여",
+      "qty": "보유",
+      "price": 20000
+    },
+    {
       "id": "m3",
       "cat": "아날로그 무선",
       "name": "Kanals BK-3002",

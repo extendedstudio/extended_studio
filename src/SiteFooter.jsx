@@ -23,6 +23,7 @@ export function SiteFooter({ setPage }) {
         <li>전화 <a href={tel}>{BIZ.phone}</a></li>
         <li>이메일 <a href={`mailto:${BIZ.email}`}>{BIZ.email}</a></li>
       </ul>
+      <a className="biz-privacy" href="/price" style={{ marginRight: 16 }}>전체 렌탈 가격표</a>
       <a className="biz-privacy" href="/?page=privacy" onClick={e => { e.preventDefault(); setPage('privacy') }}>개인정보처리방침</a>
       <div>© 2026 EXTENDED STUDIO all rights reserved.</div>
     </footer>

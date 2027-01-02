@@ -384,7 +384,7 @@ const RENTAL_TABS = ['패키지', '전체 가격표', 'DJ 장비', '스피커', 
 const LONG_TERM = [['3박 4일 이상', '20%'], ['6박 7일 이상', '30%'], ['10박 11일 이상', '50%'], ['20박 21일 이상', '60%'], ['1개월 이상', '70%'], ['2개월 이상', '80%']]
 const SERVICES = [['설치 · 철수 (라인어레이 · DJ FULL SET 별도)', '200,000원'], ['음향 오퍼레이터 (1일)', '500,000원'], ['현장 스텝 (1명 1일)', '200,000원'], ['퀵 배송 (서울 왕복, 시가 변동)', '80,000원부터'], ['전날 리허설', '장비값의 50%']]
 
-const GEAR_NOTES = { 'JBL 8340A': '전용 앰프 QSC DCA1824 100,000원 별도 (필수)', 'Behringer WING Rack': 'S16 스테이지박스 포함', 'Kanals BK-3002': '1세트에 마이크 2개', 'Sennheiser E908 B-EW': '팬텀 전원 어댑터 포함' }
+const GEAR_NOTES = { 'JBL 8340A': '전용 앰프 QSC DCA1824 100,000원 별도 (필수)', 'Behringer WING Rack': 'S16 스테이지박스 포함', 'Kanals BK-3002': '1세트에 마이크 2개' }
 
 function PriceTable({ title, head, rows }) {
   return (

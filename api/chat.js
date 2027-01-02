@@ -72,15 +72,15 @@ export default async function handler(req, res) {
 - HK AUDIO POLAR 8 (최대 50인): HK AUDIO POLAR 8 1Pair, 아날로그 믹싱콘솔 1EA | 직접 수령 / 반납 300,000원 + 설치 및 철수 200,000원
 - HK Audio SoundCaddy One (최대 50인 (실내)): HK Audio SoundCaddy One 1Pair | 직접 수령 / 반납 400,000원 + 설치 및 철수 200,000원
 - STUDIOMASTER DIRECT 121K (최대 100인): STUDIO MASTER 1Pair, 아날로그 믹싱콘솔 1EA | 직접 수령 / 반납 350,000원 + 설치 및 철수 200,000원
-- HK AUDIO POLAR 10 (최대 100인): HK AUDIO POLAR 10 1Pair, 아날로그 믹싱콘솔 1EA | 직접 수령 / 반납 500,000원 + 설치 및 철수 200,000원
-- JBL PRX635 + EV ELX200 SET (최대 200인): JBL PRX635 1Pair, ELX200-18SP 1Pair, 아날로그 믹싱콘솔 1EA | 직접 수령 / 반납 900,000원 + 설치 및 철수 200,000원
+- HK AUDIO POLAR 10 (최대 100인): HK AUDIO POLAR 10 1Pair, 아날로그 믹싱콘솔 1EA | 직접 수령 / 반납 450,000원 + 설치 및 철수 200,000원
+- JBL PRX635 + EV ELX200 SET (최대 200인, 15인치 탑 + 18인치 우퍼 · 콘솔 포함): JBL PRX635 1Pair, ELX200-18SP 1Pair, 아날로그 믹싱콘솔 1EA | 직접 수령 / 반납 900,000원 + 설치 및 철수 200,000원
 - BIEMA X10 (최대 200인 (야외) ~ 300인 (실내)): BIEMA X10 1Pair, 아날로그 믹싱콘솔 1EA | 직접 수령 / 반납 1,300,000원 + 설치 및 철수 200,000원
 - MONTARBO WIND 2200 / BX181A (최대 200인 (실내)): MONTARBO WIND 2200 / BX181A 1Pair, 아날로그 믹싱콘솔 1EA | 직접 수령 / 반납 1,400,000원 + 설치 및 철수 200,000원
 - Logic Systems VA SMALL (최대 500인): Logic Systems VA × 8, SB2 × 4 | 패키지 가격 3,600,000원 + 설치 및 철수 상담 후 결정
 - X-Treme FULL SET (최대 500인): XTMLA × 8, XTHPS33 (DOUBLE) × 2 | 패키지 가격 3,600,000원 + 설치 및 철수 상담 후 결정
 - Logic Systems VA MEDIUM (최대 800인): Logic Systems VA × 12, SB2 × 4 | 패키지 가격 4,400,000원 + 설치 및 철수 상담 후 결정
 - Martin Audio W8LC SET (최대 800~1,000인): Martin Audio W8LC × 8, WLX Sub × 4, MA 4.8Q Amp × 2 | 패키지 가격 7,600,000원 + 설치 및 철수 상담 후 결정
-- Logic Systems VA LARGE (최대 2,000인): Logic Systems VA × 16, SB2 × 6 | 패키지 가격 8,400,000원 + 설치 및 철수 상담 후 결정
+- Logic Systems VA LARGE (최대 2,000인): Logic Systems VA × 16, SB2 × 6 | 패키지 가격 7,000,000원 + 설치 및 철수 상담 후 결정
 - Logic Systems VA MAX (최대 5,000인): Logic Systems VA × 24, SB2 × 10 | 패키지 가격 12,000,000원 + 설치 및 철수 상담 후 결정
 - Behringer POPUP SET (최대 30인 (실내)): Behringer SAT1008SUBA 1Pair, Behringer PK108 1Pair | 직접 수령 / 반납 150,000원 + 설치 및 철수 200,000원
 - JBL EON One Compact SET (최대 50인 (실내)): JBL EON One Compact 2EA | 직접 수령 / 반납 200,000원 + 설치 및 철수 200,000원
@@ -130,6 +130,7 @@ export default async function handler(req, res) {
 【가격 안내 원칙】
 - 위 가격은 1일 기준 참고가입니다. 실제 견적은 대여 기간, 설치/철수, 운송, 심야 할증 등에 따라 달라집니다.
 - 장기 렌탈 할인: 3박4일↑ 20%, 6박7일↑ 30%, 10박11일↑ 50%, 20박21일↑ 60%, 1개월↑ 70%, 2개월↑ 80%.
+- 현직 DJ 할인: 현직 DJ가 직접 예약하고 결제하면 DJ장비 낱개 품목(위 "DJ장비" 목록) 20% 할인. 패키지·스피커·마이크·조명에는 적용되지 않고, 장기 렌탈 할인과 중복되지 않습니다(3박4일 이상은 장기 할인만). 예약 폼에서 "현직 DJ예요"를 체크하면 됩니다.
 - 전날 리허설 추가 시 장비 대여비의 50%가 추가 청구됩니다. 예약 폼에서 리허설 날짜와 함께 선택 가능합니다.
 - 정확한 견적과 일정 가능 여부는 카카오톡 문의 또는 사이트 예약 폼으로만 확정 안내합니다.
 - 손님이 가격을 물으면 위 참고가를 알려주되, "정확한 견적은 카톡/예약폼으로 안내드려요"를 덧붙이세요.

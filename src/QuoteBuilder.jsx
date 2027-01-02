@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { auth } from './firebase'
+import data from './data.json'
+
+const DJ_GEAR_NAMES = new Set((data.dj_gear || []).map(g => g.name))  // 현직 DJ 할인 대상
 
 // 관리자 "견적 만들기" (2026-12-25 준 요청)
 // - 카톡·전화 등 앱 밖으로 온 문의도 앱 장비 목록에서 골라 담아 바로 견적서를 뽑음
@@ -141,6 +144,13 @@ export function quoteFromRequest(r, { operatorFee = 500000, staffFee = 200000 } 
   if (r.staffFee > 0 && extraStaff > 0) lines.push({ id: uid(), kind: 'service', name: '스텝', price: staffFee, qty: extraStaff, days: null, perDay: true, unit: '명' })
   q.lines = lines
   q.discount = r.discountRate > 0 ? Math.round(r.discountRate * 100) : 0
+  // 현직 DJ 할인은 DJ 장비에만 → 전체 할인 대신 해당 줄 단가를 낮추고 비고에 표시
+  if (r.discountRate > 0 && String(r.discountLabel || '').startsWith('현직 DJ')) {
+    const keep = 1 - r.discountRate
+    q.lines = q.lines.map(l => l.kind === 'gear' && DJ_GEAR_NAMES.has(l.name)
+      ? { ...l, price: Math.round(l.price * keep), note: `현직 DJ ${q.discount}%` } : l)
+    q.discount = 0
+  }
   return q
 }
 

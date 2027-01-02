@@ -318,6 +318,7 @@ function GearCard({ item, onBook, inCart }) {
           style={{ objectFit: 'contain', objectPosition: 'center', background: 'transparent' }}
         />
       )}
+      {!item.img && <div className="gear-img gear-noimg">사진 준비 중</div>}
       <div className="gear-body">
         <div className="gear-cat">{item.cat}</div>
         <div className="gear-name">{item.name}</div>

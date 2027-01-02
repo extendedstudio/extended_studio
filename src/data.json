@@ -1066,6 +1066,24 @@
       "img": "/images/gear_sm58.jpg"
     },
     {
+      "id": "m10",
+      "cat": "유선 마이크",
+      "name": "AKG C1000S",
+      "sub": "합창 · 악기용 콘덴서 마이크",
+      "spec": "단일지향 | 팬텀 전원 또는 배터리",
+      "qty": "보유",
+      "price": 20000
+    },
+    {
+      "id": "m11",
+      "cat": "유선 마이크",
+      "name": "Blue Baby Bottle",
+      "sub": "보컬 · 악기 녹음용 콘덴서 마이크",
+      "spec": "단일지향 | 48V 팬텀 전원 필요",
+      "qty": "1ea",
+      "price": 30000
+    },
+    {
       "id": "m8",
       "cat": "인이어 모니터",
       "name": "Sennheiser 인이어",

@@ -2321,7 +2321,7 @@ function Agency({ setPage }) {
       <section className="wk-sec wk-contact">
         <h2 className="wk-h">Contact</h2>
         <div className="wk-contact-body">
-          <p className="ag-director">{AGENCY_DIRECTOR.title}<b>{AGENCY_DIRECTOR.name}</b></p>
+          <p className="ag-director">{AGENCY_DIRECTOR.title}<b>{AGENCY_DIRECTOR.name} 실장</b></p>
           <div className="ag-contact-btns">
             <a className="ag-btn ag-btn-kakao" href={CONTACT.kakao} target="_blank" rel="noreferrer">카카오톡 문의</a>
             <button className="ag-btn" onClick={scrollToForm}>사이트에서 문의하기</button>

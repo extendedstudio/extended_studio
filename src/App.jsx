@@ -318,6 +318,7 @@ function GearCard({ item, onBook, inCart }) {
           style={{ objectFit: 'contain', objectPosition: 'center', background: 'transparent' }}
         />
       )}
+      {!item.img && <div className="gear-img gear-noimg">사진 준비 중</div>}
       <div className="gear-body">
         <div className="gear-cat">{item.cat}</div>
         <div className="gear-name">{item.name}</div>
@@ -376,13 +377,14 @@ function GearCard({ item, onBook, inCart }) {
 }
 
 const PKG_CATS = ['전체', 'DJ PACKAGE', 'POPUP SET', 'PA SYSTEM', 'LINE ARRAY']
+const MIC_FILTERS = { '전체': null, '무선': ['디지털 무선', '아날로그 무선'], '유선 · 악기': ['유선 마이크'], '인이어': ['인이어 모니터'] }
 const RENTAL_TABS = ['패키지', '전체 가격표', 'DJ 장비', '스피커', '마이크', '콘솔', '액세서리']
 
 // ─── 전체 가격표 (data.json에서 자동 생성, 가격 낮은 순) ───
 const LONG_TERM = [['3박 4일 이상', '20%'], ['6박 7일 이상', '30%'], ['10박 11일 이상', '50%'], ['20박 21일 이상', '60%'], ['1개월 이상', '70%'], ['2개월 이상', '80%']]
 const SERVICES = [['설치 · 철수 (라인어레이 · DJ FULL SET 별도)', '200,000원'], ['음향 오퍼레이터 (1일)', '500,000원'], ['현장 스텝 (1명 1일)', '200,000원'], ['퀵 배송 (서울 왕복, 시가 변동)', '80,000원부터'], ['전날 리허설', '장비값의 50%']]
 
-const GEAR_NOTES = { 'JBL 8340A': '전용 앰프 QSC DCA1824 100,000원 별도 (필수)', 'Behringer WING Rack': 'S16 스테이지박스 포함', 'Kanals BK-3002': '1세트에 마이크 2개' }
+const GEAR_NOTES = { 'JBL 8340A': '전용 앰프 QSC DCA1824 100,000원 별도 (필수)', 'Behringer WING Rack': 'S16 스테이지박스 포함', 'Kanals BK-3002': '1세트에 마이크 2개', 'Sennheiser E908 B-EW': '팬텀 전원 어댑터 포함' }
 
 function PriceTable({ title, head, rows }) {
   return (
@@ -432,6 +434,7 @@ function PriceList({ onBook }) {
 function RentalGear({ setPage, addToCart, cartItems, clearCart, initialTab, initialCat, onViewChange }) {
   const [catFilter, setCatFilter] = useState(initialCat || '전체')
   const [selected, setSelected] = useState(null)
+  const [micFilter, setMicFilter] = useState('전체')
   const [tab, setTab] = useState(initialTab || '패키지')
   // 보던 탭·분류를 앱에 알려서 저장 (새로고침해도 유지)
   useEffect(() => { onViewChange && onViewChange(tab, catFilter) }, [tab, catFilter])  // eslint-disable-line react-hooks/exhaustive-deps
@@ -620,7 +623,10 @@ function RentalGear({ setPage, addToCart, cartItems, clearCart, initialTab, init
         {/* 마이크 탭 */}
         {tab === '마이크' && (
           <>
-            {['디지털 무선','아날로그 무선','유선 마이크','인이어 모니터'].map(cat => {
+            <div className="pf-tabs">
+              {Object.keys(MIC_FILTERS).map(f => <button key={f} className={`tab-btn${micFilter === f ? ' on' : ''}`} onClick={() => setMicFilter(f)}>{f}</button>)}
+            </div>
+            {['디지털 무선','아날로그 무선','유선 마이크','인이어 모니터'].filter(cat => !MIC_FILTERS[micFilter] || MIC_FILTERS[micFilter].includes(cat)).map(cat => {
               const items = data.mics.filter(m => m.cat === cat)
               if(!items.length) return null
               return (

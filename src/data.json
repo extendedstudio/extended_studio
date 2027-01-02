@@ -5,8 +5,8 @@
       "cat": "DJ PACKAGE",
       "cc": "#ff2d95",
       "name": "Special Package",
-      "sub": "DJ 최대 100인 추천",
-      "coverage": "최대 100인",
+      "sub": "50명 안팎 DJ 파티",
+      "coverage": "최적 50명",
       "items": [
         "STUDIOMASTER 121K 1Pair",
         "XDJ-XZ 1EA"
@@ -22,7 +22,7 @@
         }
       ],
       "note": "참고: 웨건 1대에 모두 실을 수 있는 분량이에요",
-      "img": "/images/pkg_special.jpg",
+      "img": "/images/set_special.jpg",
       "blogUrl": "https://m.blog.naver.com/extended-studio/224277854058"
     },
     {
@@ -31,7 +31,7 @@
       "cc": "#ff2d95",
       "name": "DJ FULL SET",
       "sub": "DJ FULL SET 추천 패키지",
-      "coverage": "최대 100인",
+      "coverage": "최적 50명",
       "items": [
         "STUDIOMASTER 121K 1Pair",
         "XDJ-XZ 1EA",
@@ -52,7 +52,7 @@
         }
       ],
       "note": "현장 상황에 따라 조명이 바뀔 수 있습니다",
-      "img": "/images/pkg_djfullset.jpg",
+      "img": "/images/set_djfullset.jpg",
       "blogUrl": "https://m.blog.naver.com/extended-studio/224222176637"
     },
     {
@@ -61,7 +61,7 @@
       "cc": "#6e9ec8",
       "name": "HK AUDIO POLAR 8",
       "sub": "소형 이벤트 / 실내 공연",
-      "coverage": "최대 50인",
+      "coverage": "최적 30명",
       "items": [
         "HK AUDIO POLAR 8 1Pair",
         "아날로그 믹싱콘솔 1EA"
@@ -77,7 +77,7 @@
         }
       ],
       "note": "소규모 실내 행사 / 버스킹에 최적화된 컴팩트 시스템",
-      "img": "/images/pkg_hk_polar8.jpg",
+      "img": "/images/set_hk_polar8.jpg",
       "blogUrl": "https://m.blog.naver.com/extended-studio/224216135458"
     },
     {
@@ -102,7 +102,7 @@
         }
       ],
       "note": "스피커 50,000원 × 4대 + 전용 앰프 100,000원 / 2대만 대여시 200,000원 (50,000원 × 2대 + 앰프 100,000원)",
-      "img": "/images/pkg_jbl_8340a.jpg",
+      "img": "/images/set_jbl_8340a.jpg",
       "blogUrl": "https://blog.naver.com/extended-studio/224502994387"
     },
     {
@@ -111,7 +111,7 @@
       "cc": "#7eb8c8",
       "name": "HK Audio SoundCaddy One",
       "sub": "소규모 팝업 / 브랜드 행사",
-      "coverage": "최대 50인 (실내)",
+      "coverage": "최적 실내 30명",
       "items": [
         "HK Audio SoundCaddy One 1Pair"
       ],
@@ -126,7 +126,7 @@
         }
       ],
       "note": "버튼 하나로 완성되는 올인원 PA / 팝업 행사 최적화 시스템",
-      "img": "/images/pkg_soundcaddy.jpg",
+      "img": "/images/set_soundcaddy.jpg",
       "blogUrl": "https://blog.naver.com/extended-studio/224367876049"
     },
     {
@@ -135,7 +135,7 @@
       "cc": "#6e9ec8",
       "name": "STUDIOMASTER DIRECT 121K",
       "sub": "소형 이벤트 / 실내 공연",
-      "coverage": "최대 100인",
+      "coverage": "최적 50명",
       "items": [
         "STUDIO MASTER 1Pair",
         "아날로그 믹싱콘솔 1EA"
@@ -151,7 +151,7 @@
         }
       ],
       "note": "가성비 높은 중소형 행사용 올라운더",
-      "img": "/images/pkg_studiomaster.jpg",
+      "img": "/images/set_studiomaster.jpg",
       "blogUrl": "https://m.blog.naver.com/extended-studio/224199133000"
     },
     {
@@ -160,7 +160,7 @@
       "cc": "#6e9ec8",
       "name": "HK AUDIO POLAR 10",
       "sub": "중형 이벤트 / 야외 행사",
-      "coverage": "최대 100인",
+      "coverage": "최적 50명",
       "items": [
         "HK AUDIO POLAR 10 1Pair",
         "아날로그 믹싱콘솔 1EA"
@@ -175,8 +175,8 @@
           "p": "200,000원"
         }
       ],
-      "note": "실내외 겸용 / 넉넉한 출력으로 100인 행사까지 커버",
-      "img": "/images/pkg_hk_polar10.jpg",
+      "note": "실내외 겸용 / 50명 행사에 여유 있는 출력",
+      "img": "/images/set_hk_polar10.jpg",
       "blogUrl": "https://m.blog.naver.com/extended-studio/224287533863"
     },
     {
@@ -184,7 +184,7 @@
       "cat": "PA SYSTEM",
       "name": "JBL PRX635 + EV ELX200 SET",
       "sub": "15인치 탑 + 18인치 우퍼 · 콘솔 포함",
-      "coverage": "최대 200인",
+      "coverage": "최적 100명",
       "items": [
         "JBL PRX635 1Pair",
         "ELX200-18SP 1Pair",
@@ -200,7 +200,7 @@
           "p": "200,000원"
         }
       ],
-      "img": "/images/pkg_jbl_ev.jpg",
+      "img": "/images/set_jbl_ev.jpg",
       "note": "서브우퍼 포함 풀 시스템 / 중형 야외 행사에 최적",
       "blogUrl": "https://blog.naver.com/extended-studio/224301287434"
     },
@@ -210,7 +210,7 @@
       "cc": "#6e9ec8",
       "name": "BIEMA X10",
       "sub": "야외 페스티벌 / 고음압 행사",
-      "coverage": "최대 200인 (야외) ~ 300인 (실내)",
+      "coverage": "최적 실내 200명, 야외 150명",
       "items": [
         "BIEMA X10 1Pair",
         "아날로그 믹싱콘솔 1EA"
@@ -226,7 +226,7 @@
         }
       ],
       "note": "강력한 출력으로 야외 대형 행사에 최적화",
-      "img": "/images/pkg_biema.jpg",
+      "img": "/images/set_biema.jpg",
       "blogUrl": "https://m.blog.naver.com/extended-studio/224277999234",
       "blogLinks": [
         {
@@ -245,7 +245,7 @@
       "cc": "#6e9ec8",
       "name": "MONTARBO WIND 2200 / BX181A",
       "sub": "웨딩 / 기업행사 / 음질 중심 실내",
-      "coverage": "최대 200인 (실내)",
+      "coverage": "최적 실내 150명",
       "items": [
         "MONTARBO WIND 2200 / BX181A 1Pair",
         "아날로그 믹싱콘솔 1EA"
@@ -261,7 +261,7 @@
         }
       ],
       "note": "클리어한 사운드로 웨딩 / 기업행사 등 음질이 중요한 행사에 추천",
-      "img": "/images/pkg_montarbo.jpg",
+      "img": "/images/set_montarbo.jpg",
       "blogUrl": "https://m.blog.naver.com/extended-studio/224157124104"
     },
     {
@@ -270,7 +270,7 @@
       "cc": "#9e6ec8",
       "name": "Logic Systems VA SMALL",
       "sub": "대형 페스티벌 / 콘서트",
-      "coverage": "최대 500인",
+      "coverage": "최적 300명",
       "items": [
         "Logic Systems VA × 8",
         "SB2 × 4"
@@ -286,7 +286,7 @@
         }
       ],
       "note": "*오퍼레이터 포함시 추가 금액이 발생할 수 있습니다",
-      "img": "/images/pkg_logic_va_small.jpg",
+      "img": "/images/set_logic_va_small.jpg",
       "blogUrl": "https://m.blog.naver.com/extended-studio/224189432770"
     },
     {
@@ -295,7 +295,7 @@
       "cc": "#9e6ec8",
       "name": "X-Treme FULL SET",
       "sub": "대형 페스티벌 / 콘서트",
-      "coverage": "최대 500인",
+      "coverage": "최적 300명",
       "items": [
         "XTMLA × 8",
         "XTHPS33 (DOUBLE) × 2"
@@ -311,7 +311,7 @@
         }
       ],
       "note": "*오퍼레이터 포함시 추가 금액이 발생할 수 있습니다",
-      "img": "https://static.wixstatic.com/media/2eff20_c58870bc5ead4e9a8613f026f6e16d12~mv2.jpg/v1/fill/w_979,h_555,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/X-Treme.jpg",
+      "img": "/images/set_xtreme.jpg",
       "blogUrl": "https://m.blog.naver.com/extended-studio/224155967251"
     },
     {
@@ -320,7 +320,7 @@
       "cc": "#9e6ec8",
       "name": "Logic Systems VA MEDIUM",
       "sub": "대형 콘서트 / 페스티벌",
-      "coverage": "최대 800인",
+      "coverage": "최적 500명",
       "items": [
         "Logic Systems VA × 12",
         "SB2 × 4"
@@ -336,7 +336,7 @@
         }
       ],
       "note": "*오퍼레이터 포함시 추가 금액이 발생할 수 있습니다",
-      "img": "https://static.wixstatic.com/media/2eff20_38b16db38f7d44baa9648a9bab524618~mv2.jpg/v1/fill/w_979,h_555,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/Logicmedium.jpg",
+      "img": "/images/set_logic_va_medium.jpg",
       "blogUrl": "https://m.blog.naver.com/extended-studio/224156967095"
     },
     {
@@ -345,7 +345,7 @@
       "cc": "#9e6ec8",
       "name": "Martin Audio W8LC SET",
       "sub": "클럽/EDM/테크노 최적화",
-      "coverage": "최대 800~1,000인",
+      "coverage": "최적 500명",
       "items": [
         "Martin Audio W8LC × 8",
         "WLX Sub × 4",
@@ -354,7 +354,7 @@
       "pricing": [
         {
           "l": "패키지 가격",
-          "p": "7,600,000원"
+          "p": "6,900,000원"
         },
         {
           "l": "설치 및 철수",
@@ -362,7 +362,7 @@
         }
       ],
       "note": "*오퍼레이터 포함시 추가 금액이 발생할 수 있습니다",
-      "img": "https://static.wixstatic.com/media/2eff20_57b8097e87994a7093266cb30b0b201a~mv2.jpg/v1/fill/w_979,h_555,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/Matin.jpg",
+      "img": "/images/set_martin_w8lc.jpg",
       "blogUrl": "https://m.blog.naver.com/extended-studio/224183694686"
     },
     {
@@ -371,7 +371,7 @@
       "cc": "#9e6ec8",
       "name": "Logic Systems VA LARGE",
       "sub": "초대형 페스티벌",
-      "coverage": "최대 2,000인",
+      "coverage": "최적 800명",
       "items": [
         "Logic Systems VA × 16",
         "SB2 × 6"
@@ -387,7 +387,7 @@
         }
       ],
       "note": "*오퍼레이터 포함시 추가 금액이 발생할 수 있습니다",
-      "img": "/images/pkg_logic_va_large.jpg",
+      "img": "/images/set_logic_va_large.jpg",
       "blogUrl": "https://m.blog.naver.com/extended-studio/224175155575"
     },
     {
@@ -396,7 +396,7 @@
       "cc": "#9e6ec8",
       "name": "Logic Systems VA MAX",
       "sub": "초대형 내한공연 / 페스티벌",
-      "coverage": "최대 5,000인",
+      "coverage": "최적 2,000명",
       "items": [
         "Logic Systems VA × 24",
         "SB2 × 10"
@@ -412,7 +412,7 @@
         }
       ],
       "note": "*오퍼레이터 포함시 추가 금액이 발생할 수 있습니다",
-      "img": "/images/pkg_logic_va_max.jpg",
+      "img": "/images/set_logic_va_max.jpg",
       "blogUrl": "https://m.blog.naver.com/extended-studio/224206730640"
     },
     {
@@ -421,7 +421,7 @@
       "cc": "#7eb8c8",
       "name": "Behringer POPUP SET",
       "sub": "팝업 부스 / 쇼룸",
-      "coverage": "최대 30인 (실내)",
+      "coverage": "최적 실내 20명",
       "items": [
         "Behringer SAT1008SUBA 1Pair",
         "Behringer PK108 1Pair"
@@ -437,7 +437,7 @@
         }
       ],
       "note": "서브우퍼 포함 초소형 셋업 / 팝업 부스 / 쇼룸 추천",
-      "img": "/images/pkg_behringer_popup.jpg",
+      "img": "/images/set_behringer_popup.jpg",
       "blogUrl": ""
     },
     {
@@ -446,7 +446,7 @@
       "cc": "#7eb8c8",
       "name": "JBL EON One Compact SET",
       "sub": "소규모 팝업 / 야외 행사",
-      "coverage": "최대 50인 (실내)",
+      "coverage": "최적 실내 30명",
       "items": [
         "JBL EON One Compact 2EA"
       ],
@@ -461,7 +461,7 @@
         }
       ],
       "note": "배터리 내장 스테레오 올인원 / 어디서든 빠른 셋업 가능",
-      "img": "/images/pkg_jbl_eon_compact.jpg",
+      "img": "/images/set_jbl_eon_compact.jpg",
       "blogUrl": ""
     }
   ],
@@ -1104,7 +1104,7 @@
       "sub": "40채널 디지털 콘솔",
       "spec": "40채널 | M32-Mix 앱 지원",
       "qty": "1ea",
-      "price": 100000,
+      "price": 120000,
       "img": "/images/midas_m32r.png"
     },
     {

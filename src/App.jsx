@@ -332,12 +332,12 @@ function GearCard({ item, onBook, inCart }) {
                 onClick={e => e.stopPropagation()}
                 style={{
                   flex: '1 1 auto', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  padding: '9px 10px', background: 'transparent', border: '1px solid #e4e4e2',
-                  borderRadius: 4, color: '#1a1a1a', fontSize: 12, fontWeight: 700, letterSpacing: '.04em',
+                  padding: '9px 10px', background: 'transparent', border: '1px solid var(--border)',
+                  borderRadius: 4, color: 'var(--text)', fontSize: 12, fontWeight: 700, letterSpacing: '.04em',
                   textDecoration: 'none', transition: 'all .15s ease', whiteSpace: 'nowrap',
                 }}
                 onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent)'; e.currentTarget.style.color = 'var(--accent)' }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = '#e4e4e2'; e.currentTarget.style.color = '#1a1a1a' }}>
+                onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text)' }}>
                 {l.label} →
               </a>
             ))}
@@ -376,7 +376,58 @@ function GearCard({ item, onBook, inCart }) {
 }
 
 const PKG_CATS = ['전체', 'DJ PACKAGE', 'POPUP SET', 'PA SYSTEM', 'LINE ARRAY']
-const RENTAL_TABS = ['패키지', 'DJ 장비', '스피커', '마이크', '콘솔', '액세서리']
+const RENTAL_TABS = ['패키지', '전체 가격표', 'DJ 장비', '스피커', '마이크', '콘솔', '액세서리']
+
+// ─── 전체 가격표 (data.json에서 자동 생성, 가격 낮은 순) ───
+const LONG_TERM = [['3박 4일 이상', '20%'], ['6박 7일 이상', '30%'], ['10박 11일 이상', '50%'], ['20박 21일 이상', '60%'], ['1개월 이상', '70%'], ['2개월 이상', '80%']]
+const SERVICES = [['설치 · 철수 (라인어레이 · DJ FULL SET 별도)', '200,000원'], ['음향 오퍼레이터 (1일)', '500,000원'], ['현장 스텝 (1명 1일)', '200,000원'], ['퀵 배송 (서울 왕복, 시가 변동)', '80,000원부터'], ['전날 리허설', '장비값의 50%']]
+
+const GEAR_NOTES = { 'JBL 8340A': '전용 앰프 QSC DCA1824 100,000원 별도 (필수)', 'Behringer WING Rack': 'S16 스테이지박스 포함', 'Kanals BK-3002': '1세트에 마이크 2개' }
+
+function PriceTable({ title, head, rows }) {
+  return (
+    <section className="pl-block">
+      <h2 className="pl-title">{title}</h2>
+      <table className="pl-table">
+        <thead><tr>{head.map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
+        <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody>
+      </table>
+    </section>
+  )
+}
+
+function PriceList({ onBook }) {
+  const won = n => `${n.toLocaleString('ko-KR')}원`
+  const sets = cats => data.packages.filter(p => cats.includes(p.cat))
+    .map(p => ({ p, price: parsePricingPrice(p.pricing) })).sort((a, b) => a.price - b.price)
+    .map(({ p, price }) => [<><b>{p.name}</b><small>{p.coverage}</small></>, won(price)])
+  const gear = list => list.filter(g => g.price > 0).sort((a, b) => a.price - b.price).map(g => [<><b>{g.name}</b>{GEAR_NOTES[g.name] && <small>{GEAR_NOTES[g.name]}</small>}</>, won(g.price)])
+  const isLine = g => g.cat.startsWith('라인어레이')
+  return (
+    <div className="pl">
+      <p className="pl-note">1일 기준, VAT 별도입니다. 설치·철수와 운송비는 따로 계산돼요. 인원은 여유 있게 잡은 최적 기준입니다.</p>
+      <div className="pl-grid">
+        <PriceTable title="스피커 세트" head={['세트', '1일 가격']} rows={sets(['POPUP SET', 'PA SYSTEM'])} />
+        <div>
+          <PriceTable title="라인어레이 세트" head={['세트', '1일 가격']} rows={sets(['LINE ARRAY'])} />
+          <PriceTable title="DJ 세트" head={['세트', '1일 가격']} rows={sets(['DJ PACKAGE'])} />
+        </div>
+        <PriceTable title="DJ 장비, 현직 DJ 20% 할인" head={['장비 (1대)', '기본가', '현직 DJ']}
+          rows={[...data.dj_gear].sort((a, b) => a.price - b.price).map(g => [<b>{g.name}</b>, won(g.price), won(Math.round(g.price * (1 - DJ_PRO_RATE)))])} />
+        <PriceTable title="콘솔 · 스테이지박스" head={['장비', '1일 가격']} rows={gear(data.consoles)} />
+        <PriceTable title="스피커 (1대)" head={['장비', '1일 가격']} rows={gear(data.speakers.filter(g => !isLine(g)))} />
+        <div>
+          <PriceTable title="라인어레이 (1대)" head={['장비', '1일 가격']} rows={gear(data.speakers.filter(isLine))} />
+          <PriceTable title="마이크 · 인이어" head={['장비', '1일 가격']} rows={gear(data.mics)} />
+        </div>
+        <PriceTable title="오래 빌릴수록 할인" head={['대여 기간', '장비 할인']} rows={LONG_TERM.map(([a, b]) => [<b>{a}</b>, b])} />
+        <PriceTable title="추가 서비스" head={['서비스', '비용']} rows={SERVICES.map(([a, b]) => [<b>{a}</b>, b])} />
+      </div>
+      <p className="pl-note">현직 DJ 할인은 본인이 직접 예약·결제할 때 적용되고, 장기 할인과 중복되지 않아요.</p>
+      <button className="btn-gold pl-cta" onClick={onBook}>예약 문의하기</button>
+    </div>
+  )
+}
 
 function RentalGear({ setPage, addToCart, cartItems, clearCart, initialTab, initialCat, onViewChange }) {
   const [catFilter, setCatFilter] = useState(initialCat || '전체')
@@ -421,7 +472,7 @@ function RentalGear({ setPage, addToCart, cartItems, clearCart, initialTab, init
   const filtered = catFilter === '전체' ? data.packages : data.packages.filter(p => p.cat === catFilter)
 
   return (
-    <div style={{ background: '#ffffff', minHeight: '100vh' }}>
+    <div className="rk">
       {/* ─── 커스텀 확인 모달 ─── */}
       {confirmModal && (
         <div style={{
@@ -475,7 +526,7 @@ function RentalGear({ setPage, addToCart, cartItems, clearCart, initialTab, init
               onClick={() => setSelected(selected === pkg.id ? null : pkg.id)}>
               {pkg.img ? (
                 <img className="pkg-img" src={pkg.img} alt={pkg.name}
-                  style={{ objectFit: pkg.cat === 'DJ PACKAGE' ? 'contain' : 'cover', objectPosition: 'center top', cursor: 'zoom-in' }}
+                  style={{ cursor: 'zoom-in', background: pkg.name === 'DJ FULL SET' ? '#ffffff' : undefined }}
                   onClick={e => { e.stopPropagation(); setZoomImg({ src: pkg.img, alt: pkg.name }); }} />
               ) : (
                 <div className="pkg-img-placeholder">{CAT_ICON[pkg.cat] || CAT_ICON.default}</div>
@@ -491,7 +542,7 @@ function RentalGear({ setPage, addToCart, cartItems, clearCart, initialTab, init
                 <div className="pkg-pricing">
                   <div className="pkg-price-row">
                     <span>시작가</span>
-                    <span className="price">₩{toWon(firstPrice(pkg))}~</span>
+                    <span className="price">{toWon(firstPrice(pkg))}원~</span>
                   </div>
                   <div className="pkg-price-note">설치·철수 및 운송비 별도 · 정확한 금액은 맞춤 견적으로 안내드려요</div>
                 </div>
@@ -502,13 +553,13 @@ function RentalGear({ setPage, addToCart, cartItems, clearCart, initialTab, init
                     style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       gap: 6, width: '100%', marginTop: i ? 8 : 16, padding: '11px 14px',
-                      background: 'transparent', border: '1px solid #e4e4e2',
-                      borderRadius: 4, color: '#1a1a1a', fontSize: 12,
+                      background: 'transparent', border: '1px solid var(--border)',
+                      borderRadius: 4, color: 'var(--text)', fontSize: 12,
                       letterSpacing: '.08em', textDecoration: 'none',
                       transition: 'all .15s ease', cursor: 'pointer',
                     }}
                     onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent)'; e.currentTarget.style.color = 'var(--accent)' }}
-                    onMouseLeave={e => { e.currentTarget.style.borderColor = '#e4e4e2'; e.currentTarget.style.color = '#1a1a1a' }}>
+                    onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text)' }}>
                     {l.label} →
                   </a>
                 ))}
@@ -536,10 +587,12 @@ function RentalGear({ setPage, addToCart, cartItems, clearCart, initialTab, init
         </div>
         </>}
 
+        {tab === '전체 가격표' && <PriceList onBook={() => setPage('booking')} />}
+
         {/* DJ 장비 탭 */}
         {tab === 'DJ 장비' && (
           <>
-          <div style={{ padding: '14px 16px', marginBottom: 20, border: '1px solid var(--accent)', borderRadius: 8, fontSize: 14, color: '#111111', lineHeight: 1.6 }}>
+          <div style={{ padding: '14px 16px', marginBottom: 20, border: '1px solid var(--accent)', borderRadius: 8, fontSize: 14, color: 'var(--text)', lineHeight: 1.6 }}>
             <b>현직 DJ 20% 할인</b> · 직접 예약·결제하시면 DJ 장비 전 품목에 적용돼요. 예약 화면에서 "현직 DJ예요"를 체크해 주세요.
           </div>
           <div className="pkg-grid">

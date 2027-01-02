@@ -1135,3 +1135,12 @@ input[type="time"]::-webkit-date-and-time-value { text-align: left; }
   .rk .pl-table { font-size: 14px; }
   .rk .pl-table td, .rk .pl-table th { padding-left: 8px; padding-right: 8px; }
 }
+
+/* 포트폴리오 화면 · 하단 정보도 같은 검정 */
+.rk .pf-venue { color: #D9D4D7; }
+.rk .pf-title { font-weight: 800; }
+.rk .btn-ghost { color: var(--text); border-color: var(--border); }
+.rk .btn-ghost:hover { border-color: var(--accent); }
+.rk .modal-content { background: #141113; border: 1px solid var(--border); }
+.rk.rk-foot { min-height: 0; --wk-ink: #F6F3F5; --wk-sub: #B9B3B7; --wk-line: #3A3639; }
+.rk.rk-foot .wk-foot { margin-top: 0; }

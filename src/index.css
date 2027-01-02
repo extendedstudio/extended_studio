@@ -1108,8 +1108,8 @@ input[type="time"]::-webkit-date-and-time-value { text-align: left; }
 .rk .section-title { font-family: var(--rk-head) !important; font-weight: 400; }
 .rk .btn-gold, .rk .tab-btn.on, .rk .tab-btn:hover { background: var(--accent) !important; color: #141113 !important; border-color: var(--accent) !important; }
 .rk .pkg-card, .rk .gear-card { border-radius: 4px; box-shadow: none; }
-.rk .pkg-img { aspect-ratio: 4 / 3; object-fit: contain; padding: 16px; }
-.rk .gear-img { background: #ffffff !important; }
+.rk .pkg-img { aspect-ratio: 4 / 3; object-fit: contain; }
+.rk .gear-img { aspect-ratio: 4 / 3; }
 .rk .pkg-body { display: flex; flex-direction: column; }
 .rk .pkg-coverage { order: -1; background: none; border: 0; padding: 0; margin-bottom: 6px; font-size: 16px; font-weight: 800; }
 .rk .pkg-cat { display: none; }
